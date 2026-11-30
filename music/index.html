@@ -43,15 +43,27 @@
           <span id="npRateFlag">1.0X</span>
         </div>
       </div>
+
+      <!-- Barra de ayuda contextual según la vista -->
+      <div class="screen-contextbar" id="screenContextBar">
+        <span id="ctxLeft">MENU: ATRAS</span>
+        <span id="ctxRight">OK: ENTRAR</span>
+      </div>
     </section>
 
     <section class="wheel-zone" aria-label="Rueda de control">
       <div class="clickwheel" id="clickWheel">
-        <button type="button" class="wheel-dir wheel-top" id="btnMenu">MENU</button>
-        <button type="button" class="wheel-dir wheel-right" id="btnNext">SIG</button>
-        <button type="button" class="wheel-dir wheel-bottom" id="btnPlayPause">PLAY</button>
-        <button type="button" class="wheel-dir wheel-left" id="btnPrev">ANT</button>
+        <button type="button" class="wheel-dir wheel-top" id="btnUp" aria-label="Subir">▲</button>
+        <button type="button" class="wheel-dir wheel-right" id="btnNext" aria-label="Siguiente">▶</button>
+        <button type="button" class="wheel-dir wheel-bottom" id="btnDown" aria-label="Bajar">▼</button>
+        <button type="button" class="wheel-dir wheel-left" id="btnPrev" aria-label="Anterior">◀</button>
         <button type="button" class="wheel-center" id="btnSelect">OK</button>
+      </div>
+
+      <!-- Teclas rápidas físicas debajo de la rueda -->
+      <div class="quick-bar">
+        <button type="button" class="q-btn" id="btnMenu">MENU / ATRAS</button>
+        <button type="button" class="q-btn q-btn-accent" id="btnPlayPause">PLAY / PAUSA</button>
       </div>
     </section>
 
