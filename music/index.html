@@ -27,7 +27,9 @@
         <div class="np-title" id="npTitle">Sin pista</div>
         <div class="np-artist" id="npArtist">Archivo local</div>
 
-        <div class="np-progress-wrap">
+        <div class="spotify-embed-box hidden" id="spotifyEmbedBox"></div>
+
+        <div class="np-progress-wrap" id="npProgressWrap">
           <div class="np-bar-bg" id="npBarBg">
             <div class="np-bar-fill" id="npBarFill"></div>
           </div>
@@ -37,14 +39,13 @@
           </div>
         </div>
 
-        <div class="np-footer-flags">
+        <div class="np-footer-flags" id="npFooterFlags">
           <span id="npStateFlag">PAUSA</span>
           <span id="npLoopFlag">REP: OFF</span>
           <span id="npRateFlag">1.0X</span>
         </div>
       </div>
 
-      <!-- Barra de ayuda contextual según la vista -->
       <div class="screen-contextbar" id="screenContextBar">
         <span id="ctxLeft">MENU: ATRAS</span>
         <span id="ctxRight">OK: ENTRAR</span>
@@ -60,12 +61,16 @@
         <button type="button" class="wheel-center" id="btnSelect">OK</button>
       </div>
 
-      <!-- Teclas rápidas físicas debajo de la rueda -->
       <div class="quick-bar">
         <button type="button" class="q-btn" id="btnMenu">MENU / ATRAS</button>
         <button type="button" class="q-btn q-btn-accent" id="btnPlayPause">PLAY / PAUSA</button>
       </div>
     </section>
+
+    <!-- Motor oculto de respaldo YouTube IFrame -->
+    <div id="ytHiddenHost" style="position:fixed;width:1px;height:1px;opacity:0.01;pointer-events:none;bottom:0;right:0;">
+      <div id="ytPlayerFrame"></div>
+    </div>
 
     <input type="file" id="filePicker" accept="audio/*" multiple hidden />
     <input type="file" id="folderPicker" webkitdirectory directory multiple hidden />
