@@ -1,4 +1,4 @@
-const CACHE_NAME = "bentokit-unified-v2";
+const CACHE_NAME = "bentokit-unified-v3";
 const MAP_TILE_CACHE = "bento-gps-tiles-v1";
 
 const HUB_ASSETS = [
@@ -48,7 +48,13 @@ const SUB_APPS = [
   "./nutri/",
   "./nutri/index.html",
   "./nutri/manifest.json",
-  "./nutri/icon.svg"
+  "./nutri/icon.svg",
+  "./music/",
+  "./music/index.html",
+  "./music/style.css",
+  "./music/app.js",
+  "./music/manifest.json",
+  "./music/icon.svg"
 ];
 
 const EXTERNAL_LIBS = [
@@ -68,7 +74,7 @@ const EXTERNAL_LIBS = [
   "https://docs.opencv.org/4.8.0/opencv.js",
   "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js",
   "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css",
-"https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"
+  "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"
 ];
 
 self.addEventListener("install", (event) => {
