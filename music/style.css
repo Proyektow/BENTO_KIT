@@ -61,7 +61,6 @@ body {
   gap: 14px;
 }
 
-/* MINI PANTALLA */
 .screen-frame {
   flex: 1;
   min-height: 220px;
@@ -145,7 +144,6 @@ body {
   opacity: 1;
 }
 
-/* VISTA REPRODUCIENDO */
 .now-playing-view {
   padding: 14px;
   justify-content: space-between;
@@ -205,7 +203,6 @@ body {
   color: var(--muted);
 }
 
-/* CÍRCULO DE NAVEGACIÓN */
 .wheel-zone {
   flex: 1.1;
   display: flex;
