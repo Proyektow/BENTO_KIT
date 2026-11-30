@@ -19,7 +19,6 @@ if (settings.theme === "dark") {
   document.body.classList.add("theme-dark");
 }
 
-// Estado de navegación de la mini pantalla
 let navStack = [];
 let currentScreen = {
   id: "root",
@@ -185,62 +184,6 @@ function openMostPlayedMenu() {
   pushScreen("top", "MAS ESCUCHADAS", items);
 }
 
-function openOptionsMenu() {
-  const rates = [0.75, 1, 1.25, 1.5];
-  const items = [
-    {
-      label: `Tema: ${settings.theme === "dark" ? "Oscuro" : "Claro"}`,
-      meta: "CAMBIAR",
-      action: () => {
-        settings.theme = settings.theme === "dark" ? "light" : "dark";
-        document.body.classList.toggle("theme-dark", settings.theme === "dark");
-        saveSettings();
-        currentScreen.items = openOptionsItems();
-        renderScreen();
-      }
-    },
-    {
-      label: `Repetir pista: ${settings.loop ? "ON" : "OFF"}`,
-      meta: "CAMBIAR",
-      action: () => {
-        settings.loop = !settings.loop;
-        audio.loop = settings.loop;
-        saveSettings();
-        updateNowPlayingUi();
-        currentScreen.items = openOptionsItems();
-        renderScreen();
-      }
-    },
-    {
-      label: `Velocidad: ${settings.rate}x`,
-      meta: "CAMBIAR",
-      action: () => {
-        const idx = rates.indexOf(settings.rate);
-        settings.rate = rates[(idx + 1) % rates.length];
-        audio.playbackRate = settings.rate;
-        saveSettings();
-        updateNowPlayingUi();
-        currentScreen.items = openOptionsItems();
-        renderScreen();
-      }
-    },
-    {
-      label: "Borrar biblioteca local",
-      meta: "VACIAR",
-      action: async () => {
-        audio.pause();
-        audio.removeAttribute("src");
-        currentTrackId = null;
-        await clearDbTracks();
-        await loadTracksFromDb();
-        notify("Biblioteca vaciada");
-        goRoot();
-      }
-    }
-  ];
-  pushScreen("opts", "OPCIONES", items);
-}
-
 function openOptionsItems() {
   const rates = [0.75, 1, 1.25, 1.5];
   return [
@@ -294,6 +237,10 @@ function openOptionsItems() {
       }
     }
   ];
+}
+
+function openOptionsMenu() {
+  pushScreen("opts", "OPCIONES", openOptionsItems());
 }
 
 function openNowPlaying() {
@@ -400,19 +347,22 @@ function moveCursor(step) {
   renderScreen();
 }
 
-// Botones de la rueda
-document.getElementById("btnMenu").onclick = () => {
+function stepBackMenu() {
   if (isNowPlayingScreen) {
     isNowPlayingScreen = false;
     renderScreen();
-    return;
+    return true;
   }
   if (navStack.length) {
     currentScreen = navStack.pop();
     renderScreen();
-  } else {
-    goRoot();
+    return true;
   }
+  return false;
+}
+
+document.getElementById("btnMenu").onclick = () => {
+  if (!stepBackMenu()) goRoot();
 };
 
 document.getElementById("btnSelect").onclick = () => {
@@ -441,7 +391,6 @@ function togglePlayPause() {
   renderScreen();
 }
 
-// Giro táctil en la rueda
 (function setupWheelGesture() {
   const wheel = document.getElementById("clickWheel");
   let lastAngle = null;
@@ -482,7 +431,6 @@ function togglePlayPause() {
   });
 })();
 
-// Importación por lotes (archivos sueltos o carpeta entera)
 async function importAudioFiles(fileList) {
   const audioFiles = [...fileList].filter((f) => f.type.startsWith("audio/") || /\.(mp3|m4a|wav|ogg|flac|aac)$/i.test(f.name));
   if (!audioFiles.length) {
@@ -524,7 +472,6 @@ document.getElementById("folderPicker").onchange = (e) => {
   e.target.value = "";
 };
 
-// Eventos de audio
 audio.ontimeupdate = () => {
   if (!isFinite(audio.duration) || audio.duration <= 0) return;
   const pct = (audio.currentTime / audio.duration) * 100;
@@ -552,7 +499,25 @@ function escapeHtml(str) {
   }[m]));
 }
 
-// Inicializar
+// Protección botón Atrás del móvil
+(function setupMobileBackGuard() {
+  if (!history.state || !history.state.bentoMusicGuard) {
+    history.replaceState({ bentoMusicGuard: true }, "");
+    history.pushState({ bentoMusicGuard: true, guard: 1 }, "");
+  }
+
+  window.addEventListener("popstate", () => {
+    if (stepBackMenu()) {
+      history.pushState({ bentoMusicGuard: true, guard: 1 }, "");
+      return;
+    }
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: "BENTOKIT_GO_HOME" }, "*");
+      history.pushState({ bentoMusicGuard: true, guard: 1 }, "");
+    }
+  });
+})();
+
 loadTracksFromDb().then(() => {
   goRoot();
 });
