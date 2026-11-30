@@ -1,14 +1,36 @@
 const DB_NAME = "BentoMusicDB_v1";
 const STORE_NAME = "tracks";
 const SETTINGS_KEY = "bentomusic_settings_v1";
+const STREAM_LINKS_KEY = "bentomusic_streams_v1";
+
+// Instancias públicas abiertas para búsqueda y extracción de flujo audio nativo (compatible Android + iOS)
+const SEARCH_INSTANCES = [
+  "https://pipedapi.kavin.rocks",
+  "https://pipedapi.tokhmi.xyz",
+  "https://pipedapi.moomoo.me",
+  "https://inv.nadeko.net",
+  "https://iv.datura.network"
+];
 
 const audio = new Audio();
-let savedTracks = [];   // Guardadas en IndexedDB (0 dependencia externa)
-let externalTracks = []; // Leídas directo desde pendrive / carpeta sin ocupar espacio
-let tracks = [];         // Vista combinada activa
+audio.preload = "auto";
+audio.setAttribute("playsinline", "");
+
+let savedTracks = [];
+let externalTracks = [];
+let streamLinks = JSON.parse(localStorage.getItem(STREAM_LINKS_KEY) || "[]");
+let tracks = [];
 let queue = [];
+let onlineQueue = [];
 let currentTrackId = null;
 let currentBlobUrl = null;
+let currentOnlineMeta = null;
+
+// Motor respaldo YouTube IFrame (solo si falla el flujo de audio directo)
+let ytPlayer = null;
+let ytReady = false;
+let ytTimer = null;
+let activeMode = "local"; // "local" | "online-audio" | "yt-fallback" | "spotify"
 
 let settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
 settings = {
@@ -38,7 +60,6 @@ const nowPlayingViewEl = document.getElementById("nowPlayingView");
 const ctxLeftEl = document.getElementById("ctxLeft");
 const ctxRightEl = document.getElementById("ctxRight");
 
-// Input adicional para lectura directa sin guardar en IndexedDB
 const usbPicker = document.createElement("input");
 usbPicker.type = "file";
 usbPicker.setAttribute("webkitdirectory", "");
@@ -59,11 +80,430 @@ function saveSettings() {
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
 }
 
+function saveStreamLinks() {
+  localStorage.setItem(STREAM_LINKS_KEY, JSON.stringify(streamLinks));
+}
+
 function syncCombinedTracks() {
   tracks = [...externalTracks, ...savedTracks].sort((a, b) =>
     a.title.localeCompare(b.title, "es")
   );
   if (!queue.length) queue = [...tracks];
+}
+
+// MediaSession API para pantalla apagada y controles en pantalla de bloqueo (Android + iOS)
+function updateMediaSession(title, artist, album = "BentoMusic") {
+  if (!("mediaSession" in navigator)) return;
+  try {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: title || "BentoMusic",
+      artist: artist || "Audio",
+      album: album
+    });
+    navigator.mediaSession.setActionHandler("play", () => {
+      if (activeMode === "yt-fallback" && ytPlayer && ytReady) ytPlayer.playVideo();
+      else audio.play().catch(() => {});
+      renderScreen();
+    });
+    navigator.mediaSession.setActionHandler("pause", () => {
+      if (activeMode === "yt-fallback" && ytPlayer && ytReady) ytPlayer.pauseVideo();
+      else audio.pause();
+      renderScreen();
+    });
+    navigator.mediaSession.setActionHandler("previoustrack", () => playPrevTrack());
+    navigator.mediaSession.setActionHandler("nexttrack", () => playNextTrack());
+  } catch (e) {}
+}
+
+function ensureYtApi() {
+  if (window.YT && window.YT.Player) {
+    if (!ytPlayer) initYtPlayer();
+    return;
+  }
+  if (document.getElementById("yt-iframe-api")) return;
+  const tag = document.createElement("script");
+  tag.id = "yt-iframe-api";
+  tag.src = "https://www.youtube.com/iframe_api";
+  document.head.appendChild(tag);
+}
+
+window.onYouTubeIframeAPIReady = function () {
+  initYtPlayer();
+};
+
+function initYtPlayer() {
+  ytPlayer = new YT.Player("ytPlayerFrame", {
+    height: "1",
+    width: "1",
+    playerVars: {
+      playsinline: 1,
+      controls: 0,
+      disablekb: 1
+    },
+    events: {
+      onReady: () => {
+        ytReady = true;
+      },
+      onStateChange: (e) => {
+        if (activeMode !== "yt-fallback") return;
+        if (e.data === YT.PlayerState.PLAYING) {
+          startYtProgressLoop();
+          renderScreen();
+        } else if (e.data === YT.PlayerState.PAUSED) {
+          stopYtProgressLoop();
+          renderScreen();
+        } else if (e.data === YT.PlayerState.ENDED) {
+          if (settings.loop && ytPlayer) {
+            ytPlayer.seekTo(0);
+            ytPlayer.playVideo();
+          } else if (ytPlayer && typeof ytPlayer.nextVideo === "function") {
+            ytPlayer.nextVideo();
+          }
+        }
+      },
+      onError: () => {
+        notify("Pista restringida o sin conexion");
+      }
+    }
+  });
+}
+
+function startYtProgressLoop() {
+  stopYtProgressLoop();
+  ytTimer = setInterval(() => {
+    if (activeMode !== "yt-fallback" || !ytPlayer || !ytReady) return;
+    const dur = ytPlayer.getDuration ? ytPlayer.getDuration() : 0;
+    const cur = ytPlayer.getCurrentTime ? ytPlayer.getCurrentTime() : 0;
+    if (dur > 0) {
+      document.getElementById("npBarFill").style.width = `${(cur / dur) * 100}%`;
+      document.getElementById("npCurrentTime").textContent = formatTime(cur);
+      document.getElementById("npDuration").textContent = formatTime(dur);
+    }
+    const data = ytPlayer.getVideoData ? ytPlayer.getVideoData() : null;
+    if (data && data.title) {
+      document.getElementById("npTitle").textContent = data.title;
+    }
+  }, 600);
+}
+
+function stopYtProgressLoop() {
+  if (ytTimer) {
+    clearInterval(ytTimer);
+    ytTimer = null;
+  }
+}
+
+function stopAllPlayback() {
+  audio.pause();
+  stopYtProgressLoop();
+  if (ytPlayer && ytReady && typeof ytPlayer.stopVideo === "function") {
+    try { ytPlayer.stopVideo(); } catch (e) {}
+  }
+  document.getElementById("spotifyEmbedBox").innerHTML = "";
+}
+
+// Buscador Online integrado en la mini pantalla
+async function searchOnlineCatalog(query) {
+  const encoded = encodeURIComponent(query);
+
+  for (const base of SEARCH_INSTANCES) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4500);
+    try {
+      const isPiped = base.includes("pipedapi");
+      const endpoint = isPiped
+        ? `${base}/search?q=${encoded}&filter=music_songs`
+        : `${base}/api/v1/search?q=${encoded}&type=video`;
+
+      const res = await fetch(endpoint, { signal: controller.signal });
+      clearTimeout(timer);
+      if (!res.ok) continue;
+
+      const data = await res.json();
+      const rawItems = isPiped ? (data.items || []) : (Array.isArray(data) ? data : []);
+      const normalized = rawItems
+        .map((it) => {
+          if (isPiped) {
+            const match = (it.url || "").match(/v=([a-zA-Z0-9_-]{11})/);
+            if (!match) return null;
+            return {
+              videoId: match[1],
+              title: it.title || "Sin titulo",
+              author: it.uploaderName || "",
+              duration: it.duration || 0
+            };
+          } else {
+            if (!it.videoId) return null;
+            return {
+              videoId: it.videoId,
+              title: it.title || "Sin titulo",
+              author: it.author || "",
+              duration: it.lengthSeconds || 0
+            };
+          }
+        })
+        .filter(Boolean)
+        .slice(0, 18);
+
+      if (normalized.length) return normalized;
+    } catch (e) {
+      clearTimeout(timer);
+    }
+  }
+  return [];
+}
+
+// Obtiene flujo de audio directo (prioriza M4A/MP4 compatible con iPhone Safari y Android)
+async function resolveDirectAudioStream(videoId) {
+  for (const base of SEARCH_INSTANCES) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4500);
+    try {
+      const isPiped = base.includes("pipedapi");
+      const endpoint = isPiped
+        ? `${base}/streams/${videoId}`
+        : `${base}/api/v1/videos/${videoId}`;
+
+      const res = await fetch(endpoint, { signal: controller.signal });
+      clearTimeout(timer);
+      if (!res.ok) continue;
+
+      const data = await res.json();
+      if (isPiped && Array.isArray(data.audioStreams) && data.audioStreams.length) {
+        const m4a = data.audioStreams.find((s) => (s.mimeType || "").includes("mp4"));
+        const chosen = m4a || data.audioStreams[0];
+        if (chosen && chosen.url) return chosen.url;
+      } else if (!isPiped && Array.isArray(data.adaptiveFormats) && data.adaptiveFormats.length) {
+        const audioOnly = data.adaptiveFormats.filter((f) => (f.type || "").startsWith("audio/"));
+        const m4a = audioOnly.find((f) => (f.type || "").includes("mp4"));
+        const chosen = m4a || audioOnly[0];
+        if (chosen && chosen.url) return chosen.url;
+      }
+    } catch (e) {
+      clearTimeout(timer);
+    }
+  }
+  return null;
+}
+
+async function openOnlineSearchPrompt(prefill = "") {
+  if (!navigator.onLine) {
+    notify("Necesitas conexion a internet para buscar online");
+    return;
+  }
+  const term = prefill || prompt("Que cancion o artista quieres escuchar?");
+  if (!term || !term.trim()) return;
+
+  const cleanTerm = term.trim();
+  pushScreen("online-loading", "BUSCANDO...", [
+    { label: `Buscando "${cleanTerm}"...`, meta: "RED", action: () => {} }
+  ]);
+
+  const results = await searchOnlineCatalog(cleanTerm);
+
+  if (!results.length) {
+    currentScreen = {
+      id: "online-empty",
+      title: "SIN CONEXION / ERROR",
+      cursor: 0,
+      items: [
+        {
+          label: "Reintentar busqueda",
+          meta: "RED",
+          action: () => {
+            navStack.pop();
+            openOnlineSearchPrompt(cleanTerm);
+          }
+        },
+        {
+          label: `Abrir "${cleanTerm}" en YouTube`,
+          meta: "WEB",
+          action: () => window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(cleanTerm)}`, "_blank", "noopener")
+        },
+        {
+          label: `Abrir "${cleanTerm}" en Spotify`,
+          meta: "EXT",
+          action: () => openInSpotify(cleanTerm)
+        }
+      ]
+    };
+    renderScreen();
+    return;
+  }
+
+  onlineQueue = [...results];
+  currentScreen = {
+    id: "online-results",
+    title: `ONLINE: ${cleanTerm.toUpperCase()}`,
+    cursor: 0,
+    items: results.map((r) => ({
+      label: r.title,
+      meta: r.duration > 0 ? formatTime(r.duration) : "PLAY",
+      isTrack: true,
+      action: () => playOnlineVideoResult(r)
+    }))
+  };
+  renderScreen();
+}
+
+async function playOnlineVideoResult(item) {
+  if (!navigator.onLine) {
+    notify("Sin conexion a internet");
+    return;
+  }
+  stopAllPlayback();
+  currentTrackId = `yt-${item.videoId}`;
+  currentOnlineMeta = item;
+  activeMode = "online-audio";
+  openNowPlaying();
+  notify("Conectando flujo de audio...");
+
+  const streamUrl = await resolveDirectAudioStream(item.videoId);
+  if (streamUrl) {
+    if (currentBlobUrl) {
+      URL.revokeObjectURL(currentBlobUrl);
+      currentBlobUrl = null;
+    }
+    audio.src = streamUrl;
+    audio.playbackRate = settings.rate;
+    audio.loop = settings.loop;
+    try {
+      await audio.play();
+      updateMediaSession(item.title, item.author || "BentoMusic Online", "Online");
+      renderScreen();
+      return;
+    } catch (e) {}
+  }
+
+  // Respaldo con reproductor oficial YouTube si el flujo directo está restringido
+  activeMode = "yt-fallback";
+  ensureYtApi();
+  renderScreen();
+
+  const launch = () => {
+    if (!ytReady || !ytPlayer) {
+      setTimeout(launch, 300);
+      return;
+    }
+    ytPlayer.setPlaybackRate(settings.rate);
+    ytPlayer.loadVideoById(item.videoId);
+  };
+  launch();
+}
+
+function saveCurrentOnlineTrack() {
+  if (!currentOnlineMeta) {
+    notify("No hay ninguna pista online sonando");
+    return;
+  }
+  const exists = streamLinks.some((s) => s.videoId === currentOnlineMeta.videoId);
+  if (exists) {
+    notify("Ya estaba guardada en Favoritos Online");
+    return;
+  }
+  streamLinks.unshift({
+    id: `stream-${Date.now()}`,
+    name: currentOnlineMeta.title,
+    author: currentOnlineMeta.author || "",
+    type: "yt-video",
+    videoId: currentOnlineMeta.videoId,
+    url: `https://www.youtube.com/watch?v=${currentOnlineMeta.videoId}`
+  });
+  saveStreamLinks();
+  notify("Guardada en Favoritos Online");
+}
+
+function parseStreamUrl(rawUrl) {
+  const url = rawUrl.trim();
+  if (/youtu\.be|youtube\.com/i.test(url)) {
+    const listMatch = url.match(/[?&]list=([a-zA-Z0-9_-]+)/);
+    const vidMatch = url.match(/(?:v=|youtu\.be\/|shorts\/)([a-zA-Z0-9_-]{11})/);
+    if (listMatch) {
+      return { type: "yt-list", listId: listMatch[1], videoId: vidMatch ? vidMatch[1] : null, url };
+    }
+    if (vidMatch) {
+      return { type: "yt-video", videoId: vidMatch[1], url };
+    }
+  }
+  const spMatch = url.match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?(track|playlist|album)\/([a-zA-Z0-9]+)/i);
+  if (spMatch) {
+    return { type: "spotify", kind: spMatch[1].toLowerCase(), spotifyId: spMatch[2], url };
+  }
+  return null;
+}
+
+function addAndPlayStreamPrompt() {
+  if (!navigator.onLine) {
+    notify("Necesitas conexion a internet para enlaces online");
+    return;
+  }
+  const raw = prompt("Pega un enlace de YouTube (video o playlist) o Spotify:");
+  if (!raw || !raw.trim()) return;
+
+  const parsed = parseStreamUrl(raw);
+  if (!parsed) {
+    notify("Enlace no valido");
+    return;
+  }
+
+  const labelInput = prompt("Nombre para guardar este enlace (opcional):") || "";
+  const defaultName =
+    parsed.type === "yt-list"
+      ? `Playlist YT (${parsed.listId.slice(0, 8)})`
+      : parsed.type === "yt-video"
+      ? `YouTube (${parsed.videoId})`
+      : `Spotify ${parsed.kind}`;
+
+  const item = {
+    id: `stream-${Date.now()}`,
+    name: labelInput.trim() || defaultName,
+    ...parsed
+  };
+
+  streamLinks.unshift(item);
+  saveStreamLinks();
+  playStreamItem(item);
+}
+
+function playStreamItem(item) {
+  if (!navigator.onLine) {
+    notify("Sin conexion a internet");
+    return;
+  }
+  stopAllPlayback();
+  currentTrackId = item.id;
+
+  if (item.type === "spotify") {
+    activeMode = "spotify";
+    const box = document.getElementById("spotifyEmbedBox");
+    box.innerHTML = `<iframe style="border:0;width:100%;height:80px;" src="https://open.spotify.com/embed/${item.kind}/${item.spotifyId}?utm_source=generator&theme=0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>`;
+    openNowPlaying();
+    return;
+  }
+
+  if (item.type === "yt-video" && item.videoId) {
+    playOnlineVideoResult({ videoId: item.videoId, title: item.name, author: item.author || "" });
+    return;
+  }
+
+  activeMode = "yt-fallback";
+  currentOnlineMeta = item.videoId ? { videoId: item.videoId, title: item.name } : null;
+  ensureYtApi();
+  openNowPlaying();
+
+  const launch = () => {
+    if (!ytReady || !ytPlayer) {
+      setTimeout(launch, 300);
+      return;
+    }
+    ytPlayer.setPlaybackRate(settings.rate);
+    ytPlayer.loadPlaylist({
+      list: item.listId,
+      listType: "playlist",
+      index: 0
+    });
+  };
+  launch();
 }
 
 function openDb() {
@@ -95,7 +535,7 @@ async function loadTracksFromDb() {
 }
 
 async function putTrackInDb(track) {
-  if (track.isExternal) return; // Las pistas del pendrive no se escriben en disco
+  if (track.isExternal) return;
   const db = await openDb();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE_NAME, "readwrite");
@@ -132,8 +572,8 @@ function openInSpotify(query = "") {
   window.open(`https://open.spotify.com/search/${encoded}`, "_blank", "noopener");
 }
 
-function searchSongPrompt() {
-  const term = prompt("Escribe el nombre de la cancion o artista:");
+function searchLocalAndOnlinePrompt() {
+  const term = prompt("Buscar cancion (local + online):");
   if (!term || !term.trim()) return;
 
   const q = term.trim().toLowerCase();
@@ -143,49 +583,67 @@ function searchSongPrompt() {
       (t.folder && t.folder.toLowerCase().includes(q))
   );
 
-  if (matches.length) {
-    const items = [
-      ...matches.map((t) => ({
-        label: t.title,
-        meta: t.isExternal ? `USB · ${t.folder}` : t.folder || "Local",
-        isTrack: true,
-        action: () => playFromList(matches, t.id)
-      })),
-      {
-        label: `Buscar "${term.trim()}" en Spotify`,
-        meta: "EXT",
-        action: () => openInSpotify(term)
-      }
-    ];
-    pushScreen("search-res", `BUSCAR: ${term.toUpperCase()}`, items);
-  } else {
-    pushScreen("search-empty", "SIN RESULTADOS", [
-      {
-        label: `Buscar "${term.trim()}" en Spotify`,
-        meta: "ABRIR",
-        action: () => openInSpotify(term)
-      },
-      {
-        label: "Volver atras",
-        meta: "MENU",
-        action: () => stepBackMenu()
-      }
-    ]);
+  if (!matches.length && navigator.onLine) {
+    openOnlineSearchPrompt(term.trim());
+    return;
   }
+
+  const items = [
+    ...matches.map((t) => ({
+      label: t.title,
+      meta: t.isExternal ? "USB" : (t.folder || "Local"),
+      isTrack: true,
+      action: () => playFromList(matches, t.id)
+    })),
+    {
+      label: `Buscar "${term.trim()}" online aqui`,
+      meta: "RED",
+      action: () => openOnlineSearchPrompt(term.trim())
+    },
+    {
+      label: `Buscar "${term.trim()}" en Spotify`,
+      meta: "EXT",
+      action: () => openInSpotify(term)
+    }
+  ];
+
+  pushScreen("search-res", `BUSCAR: ${term.toUpperCase()}`, items);
+}
+
+function openStreamsMenu() {
+  const items = [
+    {
+      label: "Buscar cancion online aqui",
+      meta: "LUPA",
+      action: () => openOnlineSearchPrompt()
+    },
+    {
+      label: "+ Pegar enlace YT o Spotify",
+      meta: "URL",
+      action: () => addAndPlayStreamPrompt()
+    },
+    ...streamLinks.map((st) => ({
+      label: st.name,
+      meta: st.type.startsWith("yt") ? "YT" : "SPOTIFY",
+      isTrack: true,
+      action: () => playStreamItem(st)
+    }))
+  ];
+  pushScreen("streams", "FAVORITOS ONLINE", items);
 }
 
 function buildRootMenu() {
   const folderSet = new Set(tracks.map((t) => t.folder || "General"));
   return [
     { label: "Reproduciendo ahora", meta: currentTrackId ? "VER" : "-", action: () => openNowPlaying() },
+    { label: "Buscador online (sin enlaces)", meta: "WEB", action: () => openOnlineSearchPrompt() },
     { label: "Abrir pendrive (sin guardar)", meta: externalTracks.length ? `${externalTracks.length} USB` : "0 MB", action: () => usbPicker.click() },
     { label: "Todas las canciones", meta: `${tracks.length}`, action: () => openAllTracksMenu() },
     { label: "Carpetas / Albumes", meta: `${folderSet.size}`, action: () => openFoldersMenu() },
-    { label: "Buscar cancion", meta: "LUPA", action: () => searchSongPrompt() },
+    { label: "Favoritos Online / Enlaces", meta: `${streamLinks.length}`, action: () => openStreamsMenu() },
+    { label: "Buscar en mi biblioteca", meta: "LUPA", action: () => searchLocalAndOnlinePrompt() },
     { label: "Mas escuchadas", meta: "TOP", action: () => openMostPlayedMenu() },
-    { label: "Abrir Spotify", meta: "EXT", action: () => openInSpotify() },
     { label: "Guardar carpeta offline", meta: "+ DIR", action: () => document.getElementById("folderPicker").click() },
-    { label: "Guardar archivos offline", meta: "+ MP3", action: () => document.getElementById("filePicker").click() },
     { label: "Opciones BentoMusic", meta: ">", action: () => openOptionsMenu() }
   ];
 }
@@ -271,6 +729,16 @@ function openOptionsItems() {
   const rates = [0.75, 1, 1.25, 1.5];
   return [
     {
+      label: "Guardar pista online actual",
+      meta: currentOnlineMeta ? "+ FAV" : "-",
+      action: () => saveCurrentOnlineTrack()
+    },
+    {
+      label: "Guardar archivos MP3 sueltos",
+      meta: "+ MP3",
+      action: () => document.getElementById("filePicker").click()
+    },
+    {
       label: `Tema: ${settings.theme === "dark" ? "Oscuro" : "Claro"}`,
       meta: "CAMBIAR",
       action: () => {
@@ -300,6 +768,9 @@ function openOptionsItems() {
         const idx = rates.indexOf(settings.rate);
         settings.rate = rates[(idx + 1) % rates.length];
         audio.playbackRate = settings.rate;
+        if (ytPlayer && ytReady && typeof ytPlayer.setPlaybackRate === "function") {
+          ytPlayer.setPlaybackRate(settings.rate);
+        }
         saveSettings();
         updateNowPlayingUi();
         currentScreen.items = openOptionsItems();
@@ -318,10 +789,20 @@ function openOptionsItems() {
       }
     },
     {
+      label: "Borrar favoritos online",
+      meta: `${streamLinks.length}`,
+      action: () => {
+        streamLinks = [];
+        saveStreamLinks();
+        notify("Favoritos online borrados");
+        goRoot();
+      }
+    },
+    {
       label: "Borrar guardadas offline",
       meta: "VACIAR",
       action: async () => {
-        audio.pause();
+        stopAllPlayback();
         audio.removeAttribute("src");
         currentTrackId = null;
         await clearDbTracks();
@@ -343,12 +824,25 @@ function openNowPlaying() {
   renderScreen();
 }
 
+function isAnyPlaying() {
+  if (activeMode === "yt-fallback" && ytPlayer && ytReady && typeof ytPlayer.getPlayerState === "function") {
+    return ytPlayer.getPlayerState() === 1;
+  }
+  if (activeMode === "spotify") return true;
+  return !audio.paused;
+}
+
 function renderScreen() {
-  const activeTr = tracks.find((t) => t.id === currentTrackId);
-  if (audio.paused) {
-    statusRightEl.textContent = externalTracks.length ? "USB LISTO" : "OFFLINE";
-  } else {
+  const playing = isAnyPlaying();
+  if (activeMode === "online-audio" || activeMode === "yt-fallback") {
+    statusRightEl.textContent = playing ? "ONLINE" : "PAUSA";
+  } else if (activeMode === "spotify") {
+    statusRightEl.textContent = "SPOTIFY";
+  } else if (playing) {
+    const activeTr = tracks.find((t) => t.id === currentTrackId);
     statusRightEl.textContent = activeTr && activeTr.isExternal ? "USB PLAY" : "SONANDO";
+  } else {
+    statusRightEl.textContent = externalTracks.length ? "USB LISTO" : "OFFLINE";
   }
 
   if (isNowPlayingScreen) {
@@ -391,19 +885,60 @@ function renderScreen() {
 }
 
 function updateNowPlayingUi() {
+  const spotifyBox = document.getElementById("spotifyEmbedBox");
+  const progWrap = document.getElementById("npProgressWrap");
+  const flagsWrap = document.getElementById("npFooterFlags");
+
+  if (activeMode === "spotify") {
+    const st = streamLinks.find((s) => s.id === currentTrackId);
+    document.getElementById("npFolder").textContent = "STREAMING · SPOTIFY";
+    document.getElementById("npTitle").textContent = st ? st.name : "Spotify";
+    document.getElementById("npArtist").textContent = "Controla desde el reproductor inferior";
+    spotifyBox.classList.remove("hidden");
+    progWrap.classList.add("hidden");
+    flagsWrap.classList.add("hidden");
+    return;
+  }
+
+  spotifyBox.classList.add("hidden");
+  progWrap.classList.remove("hidden");
+  flagsWrap.classList.remove("hidden");
+
+  if (activeMode === "online-audio" || activeMode === "yt-fallback") {
+    const st = streamLinks.find((s) => s.id === currentTrackId);
+    document.getElementById("npFolder").textContent =
+      activeMode === "online-audio" ? "ONLINE · 2DO PLANO (0 MB)" : "ONLINE · MODO WEB";
+    document.getElementById("npTitle").textContent = currentOnlineMeta
+      ? currentOnlineMeta.title
+      : st
+      ? st.name
+      : "Cargando...";
+    document.getElementById("npArtist").textContent =
+      currentOnlineMeta && currentOnlineMeta.author
+        ? currentOnlineMeta.author
+        : "Opciones > Guardar pista online actual";
+    document.getElementById("npStateFlag").textContent = isAnyPlaying() ? "PLAY" : "PAUSA";
+    document.getElementById("npLoopFlag").textContent = `REP: ${settings.loop ? "ON" : "OFF"}`;
+    document.getElementById("npRateFlag").textContent = `${settings.rate}X`;
+    return;
+  }
+
   const tr = tracks.find((t) => t.id === currentTrackId);
   const originPrefix = tr && tr.isExternal ? "USB · " : "CARPETA: ";
   document.getElementById("npFolder").textContent = tr ? `${originPrefix}${(tr.folder || "General").toUpperCase()}` : "CARPETA: -";
   document.getElementById("npTitle").textContent = tr ? tr.title : "Sin pista seleccionada";
   document.getElementById("npArtist").textContent = tr
     ? (tr.isExternal ? "Lectura directa (0 MB usados)" : `Reproducciones: ${tr.plays || 0}`)
-    : "Abre pendrive o importa archivos";
+    : "Usa Buscador online o abre pendrive";
   document.getElementById("npStateFlag").textContent = audio.paused ? "PAUSA" : "PLAY";
   document.getElementById("npLoopFlag").textContent = `REP: ${settings.loop ? "ON" : "OFF"}`;
   document.getElementById("npRateFlag").textContent = `${settings.rate}X`;
 }
 
 async function playFromList(list, trackId) {
+  stopAllPlayback();
+  activeMode = "local";
+  currentOnlineMeta = null;
   queue = [...list];
   const tr = tracks.find((t) => t.id === trackId);
   if (!tr) return;
@@ -420,14 +955,28 @@ async function playFromList(list, trackId) {
   audio.src = currentBlobUrl;
   audio.playbackRate = settings.rate;
   audio.loop = settings.loop;
-  audio.play().catch(() => {
-    notify("Error al leer archivo (comprueba conexion USB)");
-  });
+  audio.play()
+    .then(() => {
+      updateMediaSession(tr.title, tr.folder || "BentoMusic", tr.isExternal ? "USB" : "Offline");
+    })
+    .catch(() => {
+      notify("Error al leer archivo");
+    });
 
   openNowPlaying();
 }
 
 function playNextTrack() {
+  if (activeMode === "online-audio" && onlineQueue.length && currentOnlineMeta) {
+    const idx = onlineQueue.findIndex((t) => t.videoId === currentOnlineMeta.videoId);
+    const next = onlineQueue[(idx + 1) % onlineQueue.length];
+    if (next) playOnlineVideoResult(next);
+    return;
+  }
+  if (activeMode === "yt-fallback" && ytPlayer && ytReady && typeof ytPlayer.nextVideo === "function") {
+    ytPlayer.nextVideo();
+    return;
+  }
   if (!queue.length) queue = [...tracks];
   if (!queue.length) {
     notify("No hay canciones cargadas");
@@ -439,6 +988,20 @@ function playNextTrack() {
 }
 
 function playPrevTrack() {
+  if (activeMode === "online-audio" && onlineQueue.length && currentOnlineMeta) {
+    if (audio.currentTime > 4) {
+      audio.currentTime = 0;
+      return;
+    }
+    const idx = onlineQueue.findIndex((t) => t.videoId === currentOnlineMeta.videoId);
+    const prev = onlineQueue[(idx - 1 + onlineQueue.length) % onlineQueue.length];
+    if (prev) playOnlineVideoResult(prev);
+    return;
+  }
+  if (activeMode === "yt-fallback" && ytPlayer && ytReady && typeof ytPlayer.previousVideo === "function") {
+    ytPlayer.previousVideo();
+    return;
+  }
   if (!queue.length) queue = [...tracks];
   if (!queue.length) {
     notify("No hay canciones cargadas");
@@ -455,6 +1018,10 @@ function playPrevTrack() {
 
 function moveCursor(step) {
   if (isNowPlayingScreen) {
+    if (activeMode === "yt-fallback" && ytPlayer && ytReady && typeof ytPlayer.getCurrentTime === "function") {
+      ytPlayer.seekTo(Math.max(0, ytPlayer.getCurrentTime() + step * 5), true);
+      return;
+    }
     if (isFinite(audio.duration) && audio.duration > 0) {
       audio.currentTime = Math.max(0, Math.min(audio.duration, audio.currentTime + step * 5));
     }
@@ -518,11 +1085,22 @@ document.getElementById("btnSelect").onclick = () => {
 document.getElementById("btnPlayPause").onclick = togglePlayPause;
 
 function togglePlayPause() {
+  if (activeMode === "yt-fallback" && ytPlayer && ytReady) {
+    if (isAnyPlaying()) {
+      ytPlayer.pauseVideo();
+    } else {
+      ytPlayer.playVideo();
+    }
+    renderScreen();
+    return;
+  }
   if (!audio.src) {
     if (tracks.length) {
       playFromList(tracks, tracks[0].id);
+    } else if (streamLinks.length) {
+      playStreamItem(streamLinks[0]);
     } else {
-      notify("Abre el pendrive o importa canciones");
+      openOnlineSearchPrompt();
     }
     return;
   }
@@ -574,7 +1152,6 @@ function togglePlayPause() {
   });
 })();
 
-// MODO 1: Lectura directa desde Pendrive/Carpeta SIN copiar a IndexedDB (0 MB usados)
 function mountExternalFiles(fileList) {
   const audioFiles = [...fileList].filter(
     (f) => f.type.startsWith("audio/") || /\.(mp3|m4a|wav|ogg|flac|aac)$/i.test(f.name)
@@ -606,7 +1183,6 @@ function mountExternalFiles(fileList) {
   goRoot();
 }
 
-// MODO 2: Guardar copia offline permanente en IndexedDB
 async function importAudioFiles(fileList) {
   const audioFiles = [...fileList].filter(
     (f) => f.type.startsWith("audio/") || /\.(mp3|m4a|wav|ogg|flac|aac)$/i.test(f.name)
@@ -658,7 +1234,7 @@ document.getElementById("folderPicker").onchange = (e) => {
 };
 
 audio.ontimeupdate = () => {
-  if (!isFinite(audio.duration) || audio.duration <= 0) return;
+  if ((activeMode !== "local" && activeMode !== "online-audio") || !isFinite(audio.duration) || audio.duration <= 0) return;
   const pct = (audio.currentTime / audio.duration) * 100;
   document.getElementById("npBarFill").style.width = `${pct}%`;
   document.getElementById("npCurrentTime").textContent = formatTime(audio.currentTime);
@@ -672,9 +1248,13 @@ audio.onended = () => {
 };
 
 document.getElementById("npBarBg").onclick = (e) => {
-  if (!isFinite(audio.duration) || audio.duration <= 0) return;
   const rect = e.currentTarget.getBoundingClientRect();
   const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  if (activeMode === "yt-fallback" && ytPlayer && ytReady && typeof ytPlayer.getDuration === "function") {
+    ytPlayer.seekTo(ratio * ytPlayer.getDuration(), true);
+    return;
+  }
+  if (!isFinite(audio.duration) || audio.duration <= 0) return;
   audio.currentTime = ratio * audio.duration;
 };
 
