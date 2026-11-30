@@ -3,14 +3,14 @@ const STORE_NAME = "tracks";
 const SETTINGS_KEY = "bentomusic_settings_v1";
 const STREAM_LINKS_KEY = "bentomusic_streams_v1";
 
-// Instancias públicas abiertas para búsqueda y extracción de flujo audio nativo (compatible Android + iOS)
-const SEARCH_INSTANCES = [
-  "https://pipedapi.kavin.rocks",
-  "https://pipedapi.tokhmi.xyz",
-  "https://pipedapi.moomoo.me",
+// Lista base + autodescubrimiento dinámico de instancias Invidious/Piped activas
+let dynamicInstances = [
   "https://inv.nadeko.net",
-  "https://iv.datura.network"
+  "https://invidious.nerdvpn.de",
+  "https://pipedapi.kavin.rocks",
+  "https://pipedapi.adminforge.de"
 ];
+let instancesRefreshed = false;
 
 const audio = new Audio();
 audio.preload = "auto";
@@ -202,15 +202,35 @@ function stopAllPlayback() {
   document.getElementById("spotifyEmbedBox").innerHTML = "";
 }
 
-// Buscador Online integrado en la mini pantalla
-async function searchOnlineCatalog(query) {
-  const encoded = encodeURIComponent(query);
+async function refreshLiveInstances() {
+  if (instancesRefreshed) return;
+  instancesRefreshed = true;
+  try {
+    const res = await fetch("https://api.invidious.io/instances.json?sort_by=health");
+    if (!res.ok) return;
+    const list = await res.json();
+    const healthy = list
+      .filter((entry) => Array.isArray(entry) && entry[1] && entry[1].api === true && entry[1].type === "https")
+      .map((entry) => entry[1].uri)
+      .slice(0, 6);
+    if (healthy.length) {
+      dynamicInstances = [...new Set([...healthy, ...dynamicInstances])];
+    }
+  } catch (e) {}
+}
 
-  for (const base of SEARCH_INSTANCES) {
+// Buscador unificado: 1º YouTube (vía instancias vivas) + 2º Audius (catálogo gratuito directo)
+async function searchOnlineCatalog(query) {
+  await refreshLiveInstances();
+  const encoded = encodeURIComponent(query);
+  let results = [];
+
+  // 1. Intentar búsqueda de YouTube en instancias activas
+  for (const base of dynamicInstances) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 4500);
+    const timer = setTimeout(() => controller.abort(), 3500);
     try {
-      const isPiped = base.includes("pipedapi");
+      const isPiped = base.includes("piped");
       const endpoint = isPiped
         ? `${base}/search?q=${encoded}&filter=music_songs`
         : `${base}/api/v1/search?q=${encoded}&type=video`;
@@ -227,6 +247,7 @@ async function searchOnlineCatalog(query) {
             const match = (it.url || "").match(/v=([a-zA-Z0-9_-]{11})/);
             if (!match) return null;
             return {
+              source: "yt",
               videoId: match[1],
               title: it.title || "Sin titulo",
               author: it.uploaderName || "",
@@ -235,6 +256,7 @@ async function searchOnlineCatalog(query) {
           } else {
             if (!it.videoId) return null;
             return {
+              source: "yt",
               videoId: it.videoId,
               title: it.title || "Sin titulo",
               author: it.author || "",
@@ -243,26 +265,51 @@ async function searchOnlineCatalog(query) {
           }
         })
         .filter(Boolean)
-        .slice(0, 18);
+        .slice(0, 14);
 
-      if (normalized.length) return normalized;
+      if (normalized.length) {
+        results = normalized;
+        break;
+      }
     } catch (e) {
       clearTimeout(timer);
     }
   }
-  return [];
+
+  // 2. Añadir resultados de Audius (música libre directa sin bloqueo ni API key)
+  try {
+    const audRes = await fetch(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encoded}&limit=8`);
+    if (audRes.ok) {
+      const audData = await audRes.json();
+      const audTracks = (audData.data || []).map((t) => ({
+        source: "audius",
+        videoId: `aud-${t.id}`,
+        streamUrl: `https://discoveryprovider.audius.co/v1/tracks/${t.id}/stream`,
+        title: t.title || "Sin titulo",
+        author: (t.user && t.user.name) || "Audius",
+        duration: t.duration || 0
+      }));
+      results = [...results, ...audTracks];
+    }
+  } catch (e) {}
+
+  return results;
 }
 
-// Obtiene flujo de audio directo (prioriza M4A/MP4 compatible con iPhone Safari y Android)
-async function resolveDirectAudioStream(videoId) {
-  for (const base of SEARCH_INSTANCES) {
+// Obtiene flujo de audio directo (Audius directo o M4A compatible con Android e iPhone)
+async function resolveDirectAudioStream(item) {
+  if (item.source === "audius" && item.streamUrl) {
+    return item.streamUrl;
+  }
+
+  for (const base of dynamicInstances) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 4500);
+    const timer = setTimeout(() => controller.abort(), 3500);
     try {
-      const isPiped = base.includes("pipedapi");
+      const isPiped = base.includes("piped");
       const endpoint = isPiped
-        ? `${base}/streams/${videoId}`
-        : `${base}/api/v1/videos/${videoId}`;
+        ? `${base}/streams/${item.videoId}`
+        : `${base}/api/v1/videos/${item.videoId}`;
 
       const res = await fetch(endpoint, { signal: controller.signal });
       clearTimeout(timer);
@@ -358,7 +405,7 @@ async function playOnlineVideoResult(item) {
   openNowPlaying();
   notify("Conectando flujo de audio...");
 
-  const streamUrl = await resolveDirectAudioStream(item.videoId);
+  const streamUrl = await resolveDirectAudioStream(item);
   if (streamUrl) {
     if (currentBlobUrl) {
       URL.revokeObjectURL(currentBlobUrl);
@@ -376,6 +423,11 @@ async function playOnlineVideoResult(item) {
   }
 
   // Respaldo con reproductor oficial YouTube si el flujo directo está restringido
+  if (item.source === "audius") {
+    notify("No se pudo reproducir la pista de Audius");
+    return;
+  }
+
   activeMode = "yt-fallback";
   ensureYtApi();
   renderScreen();
@@ -405,9 +457,11 @@ function saveCurrentOnlineTrack() {
     id: `stream-${Date.now()}`,
     name: currentOnlineMeta.title,
     author: currentOnlineMeta.author || "",
-    type: "yt-video",
+    source: currentOnlineMeta.source || "yt",
+    type: currentOnlineMeta.source === "audius" ? "audius-track" : "yt-video",
     videoId: currentOnlineMeta.videoId,
-    url: `https://www.youtube.com/watch?v=${currentOnlineMeta.videoId}`
+    streamUrl: currentOnlineMeta.streamUrl || null,
+    url: currentOnlineMeta.streamUrl || `https://www.youtube.com/watch?v=${currentOnlineMeta.videoId}`
   });
   saveStreamLinks();
   notify("Guardada en Favoritos Online");
@@ -481,13 +535,24 @@ function playStreamItem(item) {
     return;
   }
 
+  if (item.type === "audius-track" && item.streamUrl) {
+    playOnlineVideoResult({
+      source: "audius",
+      videoId: item.videoId,
+      streamUrl: item.streamUrl,
+      title: item.name,
+      author: item.author || "Audius"
+    });
+    return;
+  }
+
   if (item.type === "yt-video" && item.videoId) {
-    playOnlineVideoResult({ videoId: item.videoId, title: item.name, author: item.author || "" });
+    playOnlineVideoResult({ source: "yt", videoId: item.videoId, title: item.name, author: item.author || "" });
     return;
   }
 
   activeMode = "yt-fallback";
-  currentOnlineMeta = item.videoId ? { videoId: item.videoId, title: item.name } : null;
+  currentOnlineMeta = item.videoId ? { source: "yt", videoId: item.videoId, title: item.name } : null;
   ensureYtApi();
   openNowPlaying();
 
@@ -624,7 +689,7 @@ function openStreamsMenu() {
     },
     ...streamLinks.map((st) => ({
       label: st.name,
-      meta: st.type.startsWith("yt") ? "YT" : "SPOTIFY",
+      meta: st.type === "spotify" ? "SPOTIFY" : (st.source === "audius" ? "AUDIUS" : "YT"),
       isTrack: true,
       action: () => playStreamItem(st)
     }))
