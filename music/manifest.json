@@ -1,7 +1,9 @@
 {
+  "id": "/BentoKit/music/",
   "name": "BentoMusic",
   "short_name": "BentoMusic",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#f5f5f3",
   "theme_color": "#f5f5f3",
