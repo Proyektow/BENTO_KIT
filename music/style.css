@@ -185,6 +185,19 @@ body {
   color: var(--muted);
 }
 
+.spotify-embed-box {
+  width: 100%;
+  height: 82px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.spotify-embed-box.hidden,
+.np-progress-wrap.hidden,
+.np-footer-flags.hidden {
+  display: none;
+}
+
 .np-progress-wrap {
   display: flex;
   flex-direction: column;
