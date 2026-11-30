@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#f5f5f3" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>BentoMusic</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <main class="device-shell">
+    <!-- MINI PANTALLA -->
+    <section class="screen-frame" aria-label="Pantalla">
+      <div class="screen-statusbar">
+        <span class="status-title" id="screenHeaderTitle">BENTOMUSIC</span>
+        <span class="status-right" id="screenStatusRight">OFFLINE</span>
+      </div>
+
+      <!-- Vista de listas / menús -->
+      <div class="screen-body" id="menuView">
+        <ul class="menu-list" id="menuList"></ul>
+      </div>
+
+      <!-- Vista de reproducción activa -->
+      <div class="screen-body now-playing-view hidden" id="nowPlayingView">
+        <div class="np-folder" id="npFolder">CARPETA: GENERAL</div>
+        <div class="np-title" id="npTitle">Sin pista</div>
+        <div class="np-artist" id="npArtist">Archivo local</div>
+
+        <div class="np-progress-wrap">
+          <div class="np-bar-bg" id="npBarBg">
+            <div class="np-bar-fill" id="npBarFill"></div>
+          </div>
+          <div class="np-times">
+            <span id="npCurrentTime">00:00</span>
+            <span id="npDuration">00:00</span>
+          </div>
+        </div>
+
+        <div class="np-footer-flags">
+          <span id="npStateFlag">PAUSA</span>
+          <span id="npLoopFlag">REP: OFF</span>
+          <span id="npRateFlag">1.0X</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- CÍRCULO DE NAVEGACIÓN -->
+    <section class="wheel-zone" aria-label="Rueda de control">
+      <div class="clickwheel" id="clickWheel">
+        <button type="button" class="wheel-dir wheel-top" id="btnMenu">MENU</button>
+        <button type="button" class="wheel-dir wheel-right" id="btnNext">SIG</button>
+        <button type="button" class="wheel-dir wheel-bottom" id="btnPlayPause">PLAY</button>
+        <button type="button" class="wheel-dir wheel-left" id="btnPrev">ANT</button>
+        <button type="button" class="wheel-center" id="btnSelect">OK</button>
+      </div>
+    </section>
+
+    <!-- Inputs ocultos para importar archivos o carpetas completas -->
+    <input type="file" id="filePicker" accept="audio/*" multiple hidden />
+    <input type="file" id="folderPicker" webkitdirectory directory multiple hidden />
+  </main>
+
+  <div class="toast" id="toast"></div>
+  <script src="./app.js"></script>
+</body>
+</html>
