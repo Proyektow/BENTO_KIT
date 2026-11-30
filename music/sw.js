@@ -1,4 +1,4 @@
-const CACHE_NAME = "bento-music-v1";
+const CACHE_NAME = "bento-music-v2";
 const ASSETS = ["./", "./index.html", "./style.css", "./app.js", "./manifest.json", "./icon.svg"];
 
 self.addEventListener("install", (event) => {
