@@ -141,7 +141,6 @@
       color: #ffffff;
     }
 
-    /* Buscador rápido del Hub */
     .search-bar {
       display: flex;
       gap: 8px;
@@ -171,7 +170,6 @@
       background: var(--bg);
     }
 
-    /* Banner de aviso sin conexión */
     .offline-banner {
       display: none;
       background: var(--ink);
@@ -187,7 +185,6 @@
       display: block;
     }
 
-    /* Cuadrícula Bento de Apps */
     .bento-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -286,7 +283,6 @@
       margin-top: 6px;
     }
 
-    /* Visor de App Integrada */
     .viewer {
       display: none;
       flex-direction: column;
@@ -343,7 +339,6 @@
       display: block;
     }
 
-    /* Modal de información (?) */
     .modal {
       display: none;
       position: fixed;
@@ -447,21 +442,17 @@
       </div>
     </header>
 
-    <!-- Buscador instantáneo del Hub -->
     <div class="search-bar" id="searchBar">
-      <input type="text" id="hubSearchInput" placeholder="Buscar herramienta (ej: pdf, gastos, super, gps, firma, ocr)..." autocomplete="off" />
+      <input type="text" id="hubSearchInput" placeholder="Buscar herramienta (ej: pdf, musica, gastos, super, gps, ocr)..." autocomplete="off" />
       <span class="search-kbd">/ o Ctrl+K</span>
     </div>
 
-    <!-- Aviso dinámico si el dispositivo pierde la conexión -->
     <div class="offline-banner" id="offlineBanner">
       <strong>MODO SIN CONEXIÓN DETECTADO:</strong> Las herramientas marcadas con icono de Wi-Fi tachado funcionan 100 % en local si ya las abriste una vez. Las que usan GPS, mapas o base de datos externa requieren señal o primera carga con red.
     </div>
 
-    <!-- Menú de Apps -->
     <main class="bento-grid" id="hubGrid"></main>
 
-    <!-- Visor de la App Seleccionada -->
     <section class="viewer" id="viewer">
       <div class="viewer-bar">
         <span class="viewer-title" id="viewerTitle">APP</span>
@@ -477,11 +468,10 @@
 
     <footer>
       <span><strong class="card-bento">BENTO</strong>KIT HUB · <span id="netStatusTxt">EN LÍNEA</span></span>
-      <span>Apps activas: <strong id="appCount">10</strong></span>
+      <span>Apps activas: <strong id="appCount">11</strong></span>
     </footer>
   </div>
 
-  <!-- Modal de ayuda (?) -->
   <div class="modal" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle">
     <div class="modal-box">
       <div class="modal-header">
@@ -518,7 +508,7 @@
     const ICON_WIFI_OFF = `<svg viewBox="0 0 24 24" aria-hidden="true"><line x1="2" y1="2" x2="22" y2="22"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M2 8.82a15 15 0 0 1 4.17-2.65"/><path d="M10.66 5c4.01-.36 8.14.9 11.34 3.76"/><path d="M16.85 11.25a10 10 0 0 1 2.22 1.68"/><path d="M5 13a10 10 0 0 1 5.24-2.76"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>`;
     const ICON_WIFI_ON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>`;
 
-  const TOOLS = [
+    const TOOLS = [
       {
         id: "bento-pdf",
         code: "01 · PDF",
@@ -618,6 +608,16 @@
         url: "./nutri/index.html",
         offlineReady: false,
         offlineNote: "Aviso: Consultar productos nuevos requiere conexión a internet; tu historial y listas sí funcionan sin cobertura."
+      },
+      {
+        id: "bento-music",
+        code: "11 · MÚSICA",
+        name: "Bento Music",
+        desc: "Reproductor local offline con carpetas, rueda central tipo iPod y guardado en dispositivo.",
+        keywords: "bentomusic musica canciones mp3 carpetas ipod podium audio offline",
+        url: "./music/index.html",
+        offlineReady: true,
+        offlineNote: ""
       }
     ];
 
@@ -639,7 +639,6 @@
 
     document.getElementById("appCount").textContent = TOOLS.length;
 
-    // Control de estado de red
     function updateNetworkStatus() {
       const online = navigator.onLine;
       document.getElementById("offlineBanner").classList.toggle("show", !online);
@@ -651,7 +650,6 @@
     window.addEventListener("offline", updateNetworkStatus);
     updateNetworkStatus();
 
-    // Modal de ayuda (?)
     document.getElementById("helpBtn").onclick = () => helpModal.classList.add("open");
     document.getElementById("closeHelpBtn").onclick = () => helpModal.classList.remove("open");
     helpModal.addEventListener("click", (e) => {
@@ -707,7 +705,6 @@
       }
     });
 
-    // Atajos de teclado (/ o Ctrl+K) para enfocar buscador
     window.addEventListener("keydown", (e) => {
       if (viewer.classList.contains("active")) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
@@ -735,6 +732,7 @@
       }
 
       appFrame.src = tool.url;
+      history.pushState({ bentoHub: true, appOpen: true }, "");
     }
 
     function closeTool() {
@@ -749,9 +747,35 @@
     homeBtn.onclick = closeTool;
     logoHome.onclick = closeTool;
 
+    window.addEventListener("message", (event) => {
+      if (event.data && event.data.type === "BENTOKIT_GO_HOME" && viewer.classList.contains("active")) {
+        closeTool();
+      }
+    });
+
+    (function setupHubBackNavigation() {
+      if (!history.state || !history.state.bentoHub) {
+        history.replaceState({ bentoHub: true, appOpen: false }, "");
+        history.pushState({ bentoHub: true, appOpen: false, guard: 1 }, "");
+      }
+
+      window.addEventListener("popstate", () => {
+        if (viewer.classList.contains("active")) {
+          closeTool();
+          history.pushState({ bentoHub: true, appOpen: false, guard: 1 }, "");
+          return;
+        }
+        const confirmExit = confirm("Estás en el menú principal de BentoKit. ¿Quieres salir?");
+        if (!confirmExit) {
+          history.pushState({ bentoHub: true, appOpen: false, guard: 1 }, "");
+        } else {
+          history.back();
+        }
+      });
+    })();
+
     renderHub();
 
-    // Registro del Service Worker del Hub
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
         navigator.serviceWorker.register("./sw.js").catch(() => {});
