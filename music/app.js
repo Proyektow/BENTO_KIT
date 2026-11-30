@@ -3,7 +3,9 @@ const STORE_NAME = "tracks";
 const SETTINGS_KEY = "bentomusic_settings_v1";
 
 const audio = new Audio();
-let tracks = [];
+let savedTracks = [];   // Guardadas en IndexedDB (0 dependencia externa)
+let externalTracks = []; // Leídas directo desde pendrive / carpeta sin ocupar espacio
+let tracks = [];         // Vista combinada activa
 let queue = [];
 let currentTrackId = null;
 let currentBlobUrl = null;
@@ -36,6 +38,15 @@ const nowPlayingViewEl = document.getElementById("nowPlayingView");
 const ctxLeftEl = document.getElementById("ctxLeft");
 const ctxRightEl = document.getElementById("ctxRight");
 
+// Input adicional para lectura directa sin guardar en IndexedDB
+const usbPicker = document.createElement("input");
+usbPicker.type = "file";
+usbPicker.setAttribute("webkitdirectory", "");
+usbPicker.setAttribute("directory", "");
+usbPicker.multiple = true;
+usbPicker.hidden = true;
+document.body.appendChild(usbPicker);
+
 function notify(text) {
   const el = document.getElementById("toast");
   el.textContent = text;
@@ -46,6 +57,13 @@ function notify(text) {
 
 function saveSettings() {
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+}
+
+function syncCombinedTracks() {
+  tracks = [...externalTracks, ...savedTracks].sort((a, b) =>
+    a.title.localeCompare(b.title, "es")
+  );
+  if (!queue.length) queue = [...tracks];
 }
 
 function openDb() {
@@ -68,8 +86,8 @@ async function loadTracksFromDb() {
     const tx = db.transaction(STORE_NAME, "readonly");
     const req = tx.objectStore(STORE_NAME).getAll();
     req.onsuccess = () => {
-      tracks = (req.result || []).sort((a, b) => a.title.localeCompare(b.title, "es"));
-      if (!queue.length) queue = [...tracks];
+      savedTracks = req.result || [];
+      syncCombinedTracks();
       resolve(tracks);
     };
     req.onerror = () => reject(req.error);
@@ -77,6 +95,7 @@ async function loadTracksFromDb() {
 }
 
 async function putTrackInDb(track) {
+  if (track.isExternal) return; // Las pistas del pendrive no se escriben en disco
   const db = await openDb();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE_NAME, "readwrite");
@@ -103,15 +122,70 @@ function formatTime(sec) {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
+function openInSpotify(query = "") {
+  const cleanQuery = query.trim();
+  if (!cleanQuery) {
+    window.open("https://open.spotify.com/", "_blank", "noopener");
+    return;
+  }
+  const encoded = encodeURIComponent(cleanQuery);
+  window.open(`https://open.spotify.com/search/${encoded}`, "_blank", "noopener");
+}
+
+function searchSongPrompt() {
+  const term = prompt("Escribe el nombre de la cancion o artista:");
+  if (!term || !term.trim()) return;
+
+  const q = term.trim().toLowerCase();
+  const matches = tracks.filter(
+    (t) =>
+      t.title.toLowerCase().includes(q) ||
+      (t.folder && t.folder.toLowerCase().includes(q))
+  );
+
+  if (matches.length) {
+    const items = [
+      ...matches.map((t) => ({
+        label: t.title,
+        meta: t.isExternal ? `USB · ${t.folder}` : t.folder || "Local",
+        isTrack: true,
+        action: () => playFromList(matches, t.id)
+      })),
+      {
+        label: `Buscar "${term.trim()}" en Spotify`,
+        meta: "EXT",
+        action: () => openInSpotify(term)
+      }
+    ];
+    pushScreen("search-res", `BUSCAR: ${term.toUpperCase()}`, items);
+  } else {
+    pushScreen("search-empty", "SIN RESULTADOS", [
+      {
+        label: `Buscar "${term.trim()}" en Spotify`,
+        meta: "ABRIR",
+        action: () => openInSpotify(term)
+      },
+      {
+        label: "Volver atras",
+        meta: "MENU",
+        action: () => stepBackMenu()
+      }
+    ]);
+  }
+}
+
 function buildRootMenu() {
   const folderSet = new Set(tracks.map((t) => t.folder || "General"));
   return [
     { label: "Reproduciendo ahora", meta: currentTrackId ? "VER" : "-", action: () => openNowPlaying() },
-    { label: "Canciones descargadas", meta: `${tracks.length}`, action: () => openAllTracksMenu() },
+    { label: "Abrir pendrive (sin guardar)", meta: externalTracks.length ? `${externalTracks.length} USB` : "0 MB", action: () => usbPicker.click() },
+    { label: "Todas las canciones", meta: `${tracks.length}`, action: () => openAllTracksMenu() },
     { label: "Carpetas / Albumes", meta: `${folderSet.size}`, action: () => openFoldersMenu() },
+    { label: "Buscar cancion", meta: "LUPA", action: () => searchSongPrompt() },
     { label: "Mas escuchadas", meta: "TOP", action: () => openMostPlayedMenu() },
-    { label: "Importar archivos", meta: "+ MP3", action: () => document.getElementById("filePicker").click() },
-    { label: "Importar carpeta", meta: "+ DIR", action: () => document.getElementById("folderPicker").click() },
+    { label: "Abrir Spotify", meta: "EXT", action: () => openInSpotify() },
+    { label: "Guardar carpeta offline", meta: "+ DIR", action: () => document.getElementById("folderPicker").click() },
+    { label: "Guardar archivos offline", meta: "+ MP3", action: () => document.getElementById("filePicker").click() },
     { label: "Opciones BentoMusic", meta: ">", action: () => openOptionsMenu() }
   ];
 }
@@ -139,25 +213,28 @@ function openAllTracksMenu() {
   const items = tracks.length
     ? tracks.map((t) => ({
         label: t.title,
-        meta: t.folder || "General",
+        meta: t.isExternal ? "USB" : (t.folder || "Local"),
         isTrack: true,
         action: () => playFromList(tracks, t.id)
       }))
-    : [{ label: "Sin canciones guardadas", meta: "+ MP3", action: () => document.getElementById("filePicker").click() }];
-  pushScreen("all", "DESCARGADAS", items);
+    : [{ label: "Sin canciones cargadas", meta: "USB", action: () => usbPicker.click() }];
+  pushScreen("all", "CANCIONES", items);
 }
 
 function openFoldersMenu() {
   const map = new Map();
   tracks.forEach((t) => {
     const f = t.folder || "General";
-    map.set(f, (map.get(f) || 0) + 1);
+    const entry = map.get(f) || { count: 0, isUsb: false };
+    entry.count += 1;
+    if (t.isExternal) entry.isUsb = true;
+    map.set(f, entry);
   });
 
   const items = map.size
-    ? [...map.entries()].map(([folderName, count]) => ({
+    ? [...map.entries()].map(([folderName, info]) => ({
         label: folderName,
-        meta: `${count}`,
+        meta: info.isUsb ? `${info.count} USB` : `${info.count}`,
         action: () => {
           const list = tracks.filter((t) => (t.folder || "General") === folderName);
           pushScreen(
@@ -165,14 +242,14 @@ function openFoldersMenu() {
             folderName.toUpperCase(),
             list.map((t) => ({
               label: t.title,
-              meta: `${t.plays || 0}x`,
+              meta: t.isExternal ? "USB" : `${t.plays || 0}x`,
               isTrack: true,
               action: () => playFromList(list, t.id)
             }))
           );
         }
       }))
-    : [{ label: "No hay carpetas", meta: "+ DIR", action: () => document.getElementById("folderPicker").click() }];
+    : [{ label: "No hay carpetas", meta: "USB", action: () => usbPicker.click() }];
 
   pushScreen("folders", "CARPETAS", items);
 }
@@ -230,16 +307,27 @@ function openOptionsItems() {
       }
     },
     {
-      label: "Borrar biblioteca local",
+      label: "Desconectar pendrive virtual",
+      meta: `${externalTracks.length}`,
+      action: () => {
+        externalTracks = [];
+        syncCombinedTracks();
+        queue = [...tracks];
+        notify("Lista USB liberada");
+        goRoot();
+      }
+    },
+    {
+      label: "Borrar guardadas offline",
       meta: "VACIAR",
       action: async () => {
         audio.pause();
         audio.removeAttribute("src");
         currentTrackId = null;
-        queue = [];
         await clearDbTracks();
         await loadTracksFromDb();
-        notify("Biblioteca vaciada");
+        queue = [...tracks];
+        notify("Memoria local vaciada");
         goRoot();
       }
     }
@@ -256,7 +344,12 @@ function openNowPlaying() {
 }
 
 function renderScreen() {
-  statusRightEl.textContent = audio.paused ? "OFFLINE" : "SONANDO";
+  const activeTr = tracks.find((t) => t.id === currentTrackId);
+  if (audio.paused) {
+    statusRightEl.textContent = externalTracks.length ? "USB LISTO" : "OFFLINE";
+  } else {
+    statusRightEl.textContent = activeTr && activeTr.isExternal ? "USB PLAY" : "SONANDO";
+  }
 
   if (isNowPlayingScreen) {
     headerTitleEl.textContent = "REPRODUCIENDO";
@@ -299,9 +392,12 @@ function renderScreen() {
 
 function updateNowPlayingUi() {
   const tr = tracks.find((t) => t.id === currentTrackId);
-  document.getElementById("npFolder").textContent = tr ? `CARPETA: ${(tr.folder || "General").toUpperCase()}` : "CARPETA: -";
+  const originPrefix = tr && tr.isExternal ? "USB · " : "CARPETA: ";
+  document.getElementById("npFolder").textContent = tr ? `${originPrefix}${(tr.folder || "General").toUpperCase()}` : "CARPETA: -";
   document.getElementById("npTitle").textContent = tr ? tr.title : "Sin pista seleccionada";
-  document.getElementById("npArtist").textContent = tr ? `Reproducciones: ${tr.plays || 0}` : "Importa archivos en el menu";
+  document.getElementById("npArtist").textContent = tr
+    ? (tr.isExternal ? "Lectura directa (0 MB usados)" : `Reproducciones: ${tr.plays || 0}`)
+    : "Abre pendrive o importa archivos";
   document.getElementById("npStateFlag").textContent = audio.paused ? "PAUSA" : "PLAY";
   document.getElementById("npLoopFlag").textContent = `REP: ${settings.loop ? "ON" : "OFF"}`;
   document.getElementById("npRateFlag").textContent = `${settings.rate}X`;
@@ -314,7 +410,9 @@ async function playFromList(list, trackId) {
 
   currentTrackId = tr.id;
   tr.plays = (tr.plays || 0) + 1;
-  await putTrackInDb(tr);
+  if (!tr.isExternal) {
+    await putTrackInDb(tr);
+  }
 
   if (currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
   currentBlobUrl = URL.createObjectURL(tr.blob);
@@ -322,7 +420,9 @@ async function playFromList(list, trackId) {
   audio.src = currentBlobUrl;
   audio.playbackRate = settings.rate;
   audio.loop = settings.loop;
-  audio.play().catch(() => {});
+  audio.play().catch(() => {
+    notify("Error al leer archivo (comprueba conexion USB)");
+  });
 
   openNowPlaying();
 }
@@ -380,7 +480,6 @@ function stepBackMenu() {
   return false;
 }
 
-// Flechas de la rueda y botones físicos
 document.getElementById("btnUp").onclick = () => moveCursor(-1);
 document.getElementById("btnDown").onclick = () => moveCursor(1);
 
@@ -389,7 +488,6 @@ document.getElementById("btnPrev").onclick = () => {
     playPrevTrack();
     return;
   }
-  // En menús: retrocede al menú anterior si existe, o sube una opción
   if (!stepBackMenu()) {
     moveCursor(-1);
   }
@@ -400,7 +498,6 @@ document.getElementById("btnNext").onclick = () => {
     playNextTrack();
     return;
   }
-  // En menús: entra en la opción seleccionada
   const item = currentScreen.items[currentScreen.cursor];
   if (item && item.action) item.action();
 };
@@ -425,7 +522,7 @@ function togglePlayPause() {
     if (tracks.length) {
       playFromList(tracks, tracks[0].id);
     } else {
-      notify("Importa primero alguna cancion");
+      notify("Abre el pendrive o importa canciones");
     }
     return;
   }
@@ -437,7 +534,6 @@ function togglePlayPause() {
   renderScreen();
 }
 
-// Giro táctil en el anillo de la rueda
 (function setupWheelGesture() {
   const wheel = document.getElementById("clickWheel");
   let lastAngle = null;
@@ -478,14 +574,49 @@ function togglePlayPause() {
   });
 })();
 
+// MODO 1: Lectura directa desde Pendrive/Carpeta SIN copiar a IndexedDB (0 MB usados)
+function mountExternalFiles(fileList) {
+  const audioFiles = [...fileList].filter(
+    (f) => f.type.startsWith("audio/") || /\.(mp3|m4a|wav|ogg|flac|aac)$/i.test(f.name)
+  );
+  if (!audioFiles.length) {
+    notify("No se detectaron archivos de audio en el USB");
+    return;
+  }
+
+  const now = Date.now();
+  externalTracks = audioFiles.map((file, i) => {
+    const relPath = file.webkitRelativePath || "";
+    const parts = relPath.split("/").filter(Boolean);
+    const folderName = parts.length >= 2 ? parts[parts.length - 2] : "Pendrive";
+    const cleanTitle = file.name.replace(/\.[^/.]+$/, "");
+    return {
+      id: `usb-${now}-${i}`,
+      title: cleanTitle,
+      folder: folderName,
+      plays: 0,
+      isExternal: true,
+      blob: file
+    };
+  });
+
+  syncCombinedTracks();
+  queue = [...externalTracks];
+  notify(`${externalTracks.length} pistas listas desde USB (0 MB)`);
+  goRoot();
+}
+
+// MODO 2: Guardar copia offline permanente en IndexedDB
 async function importAudioFiles(fileList) {
-  const audioFiles = [...fileList].filter((f) => f.type.startsWith("audio/") || /\.(mp3|m4a|wav|ogg|flac|aac)$/i.test(f.name));
+  const audioFiles = [...fileList].filter(
+    (f) => f.type.startsWith("audio/") || /\.(mp3|m4a|wav|ogg|flac|aac)$/i.test(f.name)
+  );
   if (!audioFiles.length) {
     notify("No se detectaron archivos de audio");
     return;
   }
 
-  notify(`Importando ${audioFiles.length} pistas...`);
+  notify(`Guardando ${audioFiles.length} pistas offline...`);
   const now = Date.now();
 
   for (let i = 0; i < audioFiles.length; i++) {
@@ -500,6 +631,7 @@ async function importAudioFiles(fileList) {
       title: cleanTitle,
       folder: folderName,
       plays: 0,
+      isExternal: false,
       blob: file
     });
   }
@@ -509,6 +641,11 @@ async function importAudioFiles(fileList) {
   notify(`${audioFiles.length} canciones guardadas offline`);
   goRoot();
 }
+
+usbPicker.onchange = (e) => {
+  mountExternalFiles(e.target.files);
+  e.target.value = "";
+};
 
 document.getElementById("filePicker").onchange = (e) => {
   importAudioFiles(e.target.files);
