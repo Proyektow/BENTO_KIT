@@ -33,6 +33,8 @@ const statusRightEl = document.getElementById("screenStatusRight");
 const menuViewEl = document.getElementById("menuView");
 const menuListEl = document.getElementById("menuList");
 const nowPlayingViewEl = document.getElementById("nowPlayingView");
+const ctxLeftEl = document.getElementById("ctxLeft");
+const ctxRightEl = document.getElementById("ctxRight");
 
 function notify(text) {
   const el = document.getElementById("toast");
@@ -67,6 +69,7 @@ async function loadTracksFromDb() {
     const req = tx.objectStore(STORE_NAME).getAll();
     req.onsuccess = () => {
       tracks = (req.result || []).sort((a, b) => a.title.localeCompare(b.title, "es"));
+      if (!queue.length) queue = [...tracks];
       resolve(tracks);
     };
     req.onerror = () => reject(req.error);
@@ -103,7 +106,7 @@ function formatTime(sec) {
 function buildRootMenu() {
   const folderSet = new Set(tracks.map((t) => t.folder || "General"));
   return [
-    { label: "Reproduciendo ahora", meta: currentTrackId ? "ACTIVO" : "-", action: () => openNowPlaying() },
+    { label: "Reproduciendo ahora", meta: currentTrackId ? "VER" : "-", action: () => openNowPlaying() },
     { label: "Canciones descargadas", meta: `${tracks.length}`, action: () => openAllTracksMenu() },
     { label: "Carpetas / Albumes", meta: `${folderSet.size}`, action: () => openFoldersMenu() },
     { label: "Mas escuchadas", meta: "TOP", action: () => openMostPlayedMenu() },
@@ -137,9 +140,10 @@ function openAllTracksMenu() {
     ? tracks.map((t) => ({
         label: t.title,
         meta: t.folder || "General",
+        isTrack: true,
         action: () => playFromList(tracks, t.id)
       }))
-    : [{ label: "Sin canciones guardadas", meta: "", action: () => document.getElementById("filePicker").click() }];
+    : [{ label: "Sin canciones guardadas", meta: "+ MP3", action: () => document.getElementById("filePicker").click() }];
   pushScreen("all", "DESCARGADAS", items);
 }
 
@@ -162,12 +166,13 @@ function openFoldersMenu() {
             list.map((t) => ({
               label: t.title,
               meta: `${t.plays || 0}x`,
+              isTrack: true,
               action: () => playFromList(list, t.id)
             }))
           );
         }
       }))
-    : [{ label: "No hay carpetas", meta: "", action: () => document.getElementById("folderPicker").click() }];
+    : [{ label: "No hay carpetas", meta: "+ DIR", action: () => document.getElementById("folderPicker").click() }];
 
   pushScreen("folders", "CARPETAS", items);
 }
@@ -178,6 +183,7 @@ function openMostPlayedMenu() {
     ? sorted.slice(0, 30).map((t) => ({
         label: t.title,
         meta: `${t.plays} rep`,
+        isTrack: true,
         action: () => playFromList(sorted, t.id)
       }))
     : [{ label: "Aun sin reproducciones", meta: "", action: () => {} }];
@@ -230,6 +236,7 @@ function openOptionsItems() {
         audio.pause();
         audio.removeAttribute("src");
         currentTrackId = null;
+        queue = [];
         await clearDbTracks();
         await loadTracksFromDb();
         notify("Biblioteca vaciada");
@@ -255,6 +262,8 @@ function renderScreen() {
     headerTitleEl.textContent = "REPRODUCIENDO";
     menuViewEl.classList.add("hidden");
     nowPlayingViewEl.classList.remove("hidden");
+    ctxLeftEl.textContent = "◀▶ ANT/SIG · MENU: LISTA";
+    ctxRightEl.textContent = "OK: PLAY/PAUSA";
     updateNowPlayingUi();
     return;
   }
@@ -266,6 +275,10 @@ function renderScreen() {
   if (currentScreen.id === "root") {
     currentScreen.items = buildRootMenu();
   }
+
+  const activeItem = currentScreen.items[currentScreen.cursor];
+  ctxLeftEl.textContent = navStack.length ? "◀ / MENU: VOLVER" : "▲▼: MOVER";
+  ctxRightEl.textContent = activeItem && activeItem.isTrack ? "OK: PLAY" : "OK / ▶: ENTRAR";
 
   menuListEl.innerHTML = "";
   currentScreen.items.forEach((item, idx) => {
@@ -316,7 +329,10 @@ async function playFromList(list, trackId) {
 
 function playNextTrack() {
   if (!queue.length) queue = [...tracks];
-  if (!queue.length) return;
+  if (!queue.length) {
+    notify("No hay canciones cargadas");
+    return;
+  }
   const idx = queue.findIndex((t) => t.id === currentTrackId);
   const next = queue[(idx + 1) % queue.length];
   if (next) playFromList(queue, next.id);
@@ -324,7 +340,10 @@ function playNextTrack() {
 
 function playPrevTrack() {
   if (!queue.length) queue = [...tracks];
-  if (!queue.length) return;
+  if (!queue.length) {
+    notify("No hay canciones cargadas");
+    return;
+  }
   if (audio.currentTime > 4) {
     audio.currentTime = 0;
     return;
@@ -361,6 +380,31 @@ function stepBackMenu() {
   return false;
 }
 
+// Flechas de la rueda y botones físicos
+document.getElementById("btnUp").onclick = () => moveCursor(-1);
+document.getElementById("btnDown").onclick = () => moveCursor(1);
+
+document.getElementById("btnPrev").onclick = () => {
+  if (isNowPlayingScreen) {
+    playPrevTrack();
+    return;
+  }
+  // En menús: retrocede al menú anterior si existe, o sube una opción
+  if (!stepBackMenu()) {
+    moveCursor(-1);
+  }
+};
+
+document.getElementById("btnNext").onclick = () => {
+  if (isNowPlayingScreen) {
+    playNextTrack();
+    return;
+  }
+  // En menús: entra en la opción seleccionada
+  const item = currentScreen.items[currentScreen.cursor];
+  if (item && item.action) item.action();
+};
+
 document.getElementById("btnMenu").onclick = () => {
   if (!stepBackMenu()) goRoot();
 };
@@ -375,12 +419,14 @@ document.getElementById("btnSelect").onclick = () => {
 };
 
 document.getElementById("btnPlayPause").onclick = togglePlayPause;
-document.getElementById("btnNext").onclick = playNextTrack;
-document.getElementById("btnPrev").onclick = playPrevTrack;
 
 function togglePlayPause() {
   if (!audio.src) {
-    if (tracks.length) playFromList(tracks, tracks[0].id);
+    if (tracks.length) {
+      playFromList(tracks, tracks[0].id);
+    } else {
+      notify("Importa primero alguna cancion");
+    }
     return;
   }
   if (audio.paused) {
@@ -391,6 +437,7 @@ function togglePlayPause() {
   renderScreen();
 }
 
+// Giro táctil en el anillo de la rueda
 (function setupWheelGesture() {
   const wheel = document.getElementById("clickWheel");
   let lastAngle = null;
@@ -458,6 +505,7 @@ async function importAudioFiles(fileList) {
   }
 
   await loadTracksFromDb();
+  queue = [...tracks];
   notify(`${audioFiles.length} canciones guardadas offline`);
   goRoot();
 }
@@ -499,7 +547,6 @@ function escapeHtml(str) {
   }[m]));
 }
 
-// Protección botón Atrás del móvil
 (function setupMobileBackGuard() {
   if (!history.state || !history.state.bentoMusicGuard) {
     history.replaceState({ bentoMusicGuard: true }, "");
