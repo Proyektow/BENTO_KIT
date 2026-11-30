@@ -5,24 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#f5f5f3" />
   <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
   <title>BentoMusic</title>
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
   <main class="device-shell">
-    <!-- MINI PANTALLA -->
     <section class="screen-frame" aria-label="Pantalla">
       <div class="screen-statusbar">
         <span class="status-title" id="screenHeaderTitle">BENTOMUSIC</span>
         <span class="status-right" id="screenStatusRight">OFFLINE</span>
       </div>
 
-      <!-- Vista de listas / menús -->
       <div class="screen-body" id="menuView">
         <ul class="menu-list" id="menuList"></ul>
       </div>
 
-      <!-- Vista de reproducción activa -->
       <div class="screen-body now-playing-view hidden" id="nowPlayingView">
         <div class="np-folder" id="npFolder">CARPETA: GENERAL</div>
         <div class="np-title" id="npTitle">Sin pista</div>
@@ -46,7 +45,6 @@
       </div>
     </section>
 
-    <!-- CÍRCULO DE NAVEGACIÓN -->
     <section class="wheel-zone" aria-label="Rueda de control">
       <div class="clickwheel" id="clickWheel">
         <button type="button" class="wheel-dir wheel-top" id="btnMenu">MENU</button>
@@ -57,7 +55,6 @@
       </div>
     </section>
 
-    <!-- Inputs ocultos para importar archivos o carpetas completas -->
     <input type="file" id="filePicker" accept="audio/*" multiple hidden />
     <input type="file" id="folderPicker" webkitdirectory directory multiple hidden />
   </main>
