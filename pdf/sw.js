@@ -1,4 +1,4 @@
-const CACHE_NAME = "bento-pdf-v8";
+const CACHE_NAME = "bento-pdf-v9";
 
 const LOCAL_ASSETS = [
   "./",
