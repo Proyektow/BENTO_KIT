@@ -224,6 +224,17 @@
       color: #ffffff;
     }
 
+    .btn-ok {
+      background: var(--ok);
+      border-color: var(--ok);
+      color: #ffffff;
+    }
+
+    .btn-ok:hover:not(:disabled) {
+      opacity: 0.9;
+      color: #ffffff;
+    }
+
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
 
     .sig-box {
@@ -248,7 +259,7 @@
       border: 1px solid var(--ink);
       background: #eaeae4;
       padding: 10px;
-      max-height: 460px;
+      max-height: 540px;
       overflow: auto;
     }
 
@@ -269,6 +280,49 @@
       max-width: 100%;
       height: auto;
       touch-action: none;
+    }
+
+    .editor-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 8px;
+      background: var(--bg);
+      border: 1px solid var(--ink);
+    }
+
+    .tool-chip {
+      background: var(--surface);
+      border: 1px solid var(--ink);
+      padding: 6px 10px;
+      font-family: var(--mono);
+      font-size: 0.66rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .tool-chip.active {
+      background: var(--ink);
+      color: var(--surface);
+      border-bottom: 2px solid var(--accent);
+    }
+
+    .acroform-box {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      border: 1px solid var(--ink);
+      background: var(--bg);
+      padding: 10px;
+    }
+
+    .acroform-box.active { display: flex; }
+
+    .acroform-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 8px;
     }
 
     .toast {
@@ -462,10 +516,67 @@
     </section>
 
     <!-- ===================================================================== -->
-    <!-- 03 · EDICIÓN (NUMERACIÓN, MARCA DE AGUA APLANADA, RECORTE, FIRMA)     -->
+    <!-- 03 · EDICIÓN (EDITOR VISUAL, NUMERACIÓN, MARCA DE AGUA, RECORTE, FIRMA)-->
     <!-- ===================================================================== -->
     <section class="panel" id="tab-edicion">
       <div class="grid-2">
+
+        <!-- 03.0 · NUEVO EDITOR VISUAL DE PDF (ESCRIBIR, RELLENAR, DIBUJAR Y ENVIAR) -->
+        <div class="card full">
+          <span class="card-tag">03.0 · Editor Interactivo Completo</span>
+          <h2>Escribir, Rellenar y Editar PDF</h2>
+          <p>Abre cualquier PDF para escribir texto encima, rellenar campos, tapar errores en blanco, subrayar o hacer marcas con el dedo, y después descárgalo o envíalo directo por WhatsApp/Email.</p>
+
+          <div class="row">
+            <div class="field-group" style="flex:2; min-width:190px;">
+              <label>Archivo PDF a editar</label>
+              <input type="file" id="editPdfFile" accept="application/pdf" />
+            </div>
+            <div class="field-group" style="width:95px;">
+              <label>Página</label>
+              <input type="number" id="editPageNum" value="1" min="1" />
+            </div>
+            <div class="field-group" style="width:95px;">
+              <label>Tamaño pt</label>
+              <input type="number" id="editFontSize" value="14" min="8" max="48" />
+            </div>
+            <div class="field-group" style="flex:1; min-width:120px;">
+              <label>Color tinta</label>
+              <select id="editColor">
+                <option value="#111111">Negro</option>
+                <option value="#0b4ea2">Azul bolígrafo</option>
+                <option value="#d9381e">Rojo corrección</option>
+                <option value="#1b7a3d">Verde</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="editor-toolbar">
+            <button type="button" class="tool-chip active" data-edit-tool="text">T · Escribir Texto</button>
+            <button type="button" class="tool-chip" data-edit-tool="draw">✎ · Dibujo / Check</button>
+            <button type="button" class="tool-chip" data-edit-tool="whiteout">▭ · Tapar (Blanco)</button>
+            <button type="button" class="tool-chip" data-edit-tool="highlight">▬ · Subrayar</button>
+            <button type="button" class="tool-chip" id="btnEditUndo">↶ Deshacer</button>
+            <button type="button" class="tool-chip" id="btnEditClearPage">✕ Limpiar pág.</button>
+          </div>
+
+          <!-- Campos AcroForm nativos si el PDF los trae -->
+          <div class="acroform-box" id="acroformBox">
+            <label>Campos rellenables detectados en este formulario PDF:</label>
+            <div class="acroform-grid" id="acroformGrid"></div>
+          </div>
+
+          <div class="preview-stage" id="editPreviewStage">
+            <div class="preview-hint" id="editPreviewInfo">Toca en cualquier punto de la página para escribir texto</div>
+            <canvas id="editPreviewCanvas" class="preview-canvas"></canvas>
+          </div>
+
+          <div class="row">
+            <button type="button" class="btn btn-accent" id="btnEditDownload">Descargar PDF Editado</button>
+            <button type="button" class="btn btn-ok" id="btnEditShare">Enviar / Compartir PDF</button>
+          </div>
+        </div>
+
         <div class="card">
           <span class="card-tag">03.1 · Paginación</span>
           <h2>Numerar páginas</h2>
@@ -495,7 +606,6 @@
           <button type="button" class="btn btn-accent" id="btnNum">Añadir Números</button>
         </div>
 
-        <!-- Marca de agua APLANADA (imposible de quitar en Word) -->
         <div class="card">
           <span class="card-tag">03.2 · Protección Anti-Edición</span>
           <h2>Marca de agua permanente</h2>
@@ -653,7 +763,6 @@
           </div>
         </div>
 
-        <!-- Censura APLANADA (destruye el texto subyacente para que no se recupere en Word) -->
         <div class="card full">
           <span class="card-tag">04.4 · Privacidad Visual Irreversible (Redactar)</span>
           <h2>Censurar zonas dibujando rectángulos</h2>
@@ -718,6 +827,14 @@
       a.download = filename;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+
+    function hexToRgbNorm(hex) {
+      const clean = hex.replace("#", "");
+      const r = parseInt(clean.substring(0, 2), 16) / 255;
+      const g = parseInt(clean.substring(2, 4), 16) / 255;
+      const b = parseInt(clean.substring(4, 6), 16) / 255;
+      return rgb(r, g, b);
     }
 
     function parsePageRange(str, total) {
@@ -1028,7 +1145,364 @@
     };
 
     // =========================================================================
-    // 03 · EDICIÓN (NUMERACIÓN, MARCA DE AGUA APLANADA, RECORTE, FIRMA)
+    // 03.0 · EDITOR VISUAL DE PDF (ESCRIBIR, RELLENAR, DIBUJAR, DESCARGAR Y ENVIAR)
+    // =========================================================================
+    let editTool = "text"; // "text" | "draw" | "whiteout" | "highlight"
+    let editBaseImg = null;
+    let editOpsByPage = {}; // { [pageNum]: Array<{ type, ... }> }
+    let currentEditPage = 1;
+    let editDrawing = false;
+    let editStart = null;
+    let editCurrentStroke = null;
+    let editAcroValues = {};
+
+    document.querySelectorAll("[data-edit-tool]").forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll("[data-edit-tool]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        editTool = btn.dataset.editTool;
+        const hints = {
+          text: "Toca en cualquier punto de la página para escribir texto",
+          draw: "Arrastra con el dedo o ratón para dibujar o marcar casillas",
+          whiteout: "Arrastra para tapar con un bloque blanco antes de escribir",
+          highlight: "Arrastra para subrayar en amarillo"
+        };
+        document.getElementById("editPreviewInfo").textContent = hints[editTool];
+      };
+    });
+
+    async function inspectAcroFormFields(file) {
+      const box = document.getElementById("acroformBox");
+      const grid = document.getElementById("acroformGrid");
+      grid.innerHTML = "";
+      editAcroValues = {};
+      try {
+        const doc = await PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true });
+        const form = doc.getForm();
+        const fields = form.getFields();
+        if (!fields.length) {
+          box.classList.remove("active");
+          return;
+        }
+        let count = 0;
+        fields.forEach((f) => {
+          const name = f.getName();
+          if (typeof f.getText === "function") {
+            count++;
+            const wrap = document.createElement("div");
+            wrap.className = "field-group";
+            const lbl = document.createElement("label");
+            lbl.textContent = name;
+            const inp = document.createElement("input");
+            inp.type = "text";
+            inp.value = f.getText() || "";
+            inp.placeholder = `Rellenar ${name}...`;
+            editAcroValues[name] = inp.value;
+            inp.oninput = () => { editAcroValues[name] = inp.value; };
+            wrap.appendChild(lbl);
+            wrap.appendChild(inp);
+            grid.appendChild(wrap);
+          }
+        });
+        if (count > 0) box.classList.add("active");
+        else box.classList.remove("active");
+      } catch (e) {
+        box.classList.remove("active");
+      }
+    }
+
+    async function renderEditPreview(resetAll = false) {
+      const file = document.getElementById("editPdfFile").files[0];
+      if (!file) return;
+      if (resetAll) {
+        editOpsByPage = {};
+        await inspectAcroFormFields(file);
+      }
+      try {
+        const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+        const pageInput = document.getElementById("editPageNum");
+        pageInput.max = pdf.numPages;
+        const pNum = Math.min(pdf.numPages, Math.max(1, Number(pageInput.value) || 1));
+        pageInput.value = pNum;
+        currentEditPage = pNum;
+
+        const page = await pdf.getPage(pNum);
+        const vp = page.getViewport({ scale: 1.25 });
+        const c = document.getElementById("editPreviewCanvas");
+        c.width = vp.width;
+        c.height = vp.height;
+        await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
+        editBaseImg = c.getContext("2d").getImageData(0, 0, c.width, c.height);
+
+        document.getElementById("editPreviewStage").classList.add("active");
+        redrawEditPreview();
+      } catch (err) {
+        notify("No se pudo abrir la vista previa del PDF.");
+      }
+    }
+
+    function redrawEditPreview(tempOp = null) {
+      if (!editBaseImg) return;
+      const c = document.getElementById("editPreviewCanvas");
+      const ctx = c.getContext("2d");
+      ctx.putImageData(editBaseImg, 0, 0);
+
+      const ops = [...(editOpsByPage[currentEditPage] || [])];
+      if (tempOp) ops.push(tempOp);
+
+      ops.forEach((op) => {
+        if (op.type === "whiteout") {
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(op.x * c.width, op.y * c.height, op.w * c.width, op.h * c.height);
+        } else if (op.type === "highlight") {
+          ctx.fillStyle = "rgba(255, 230, 0, 0.38)";
+          ctx.fillRect(op.x * c.width, op.y * c.height, op.w * c.width, op.h * c.height);
+        } else if (op.type === "draw" && op.points && op.points.length > 1) {
+          ctx.save();
+          ctx.strokeStyle = op.color;
+          ctx.lineWidth = Math.max(2, c.width * 0.004);
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          ctx.beginPath();
+          ctx.moveTo(op.points[0].x * c.width, op.points[0].y * c.height);
+          for (let i = 1; i < op.points.length; i++) {
+            ctx.lineTo(op.points[i].x * c.width, op.points[i].y * c.height);
+          }
+          ctx.stroke();
+          ctx.restore();
+        } else if (op.type === "text") {
+          ctx.save();
+          const scaledPx = (op.size / 595) * c.width;
+          ctx.font = `600 ${Math.max(10, scaledPx)}px Helvetica, Arial, sans-serif`;
+          ctx.fillStyle = op.color;
+          ctx.textBaseline = "top";
+          const lines = op.text.split("\n");
+          lines.forEach((ln, idx) => {
+            ctx.fillText(ln, op.x * c.width, op.y * c.height + idx * (scaledPx * 1.2));
+          });
+          ctx.restore();
+        }
+      });
+    }
+
+    document.getElementById("editPdfFile").onchange = () => renderEditPreview(true);
+    document.getElementById("editPageNum").onchange = () => renderEditPreview(false);
+
+    document.getElementById("btnEditUndo").onclick = () => {
+      const list = editOpsByPage[currentEditPage];
+      if (list && list.length) {
+        list.pop();
+        redrawEditPreview();
+      }
+    };
+
+    document.getElementById("btnEditClearPage").onclick = () => {
+      editOpsByPage[currentEditPage] = [];
+      redrawEditPreview();
+    };
+
+    const editCanvas = document.getElementById("editPreviewCanvas");
+
+    editCanvas.addEventListener("pointerdown", (e) => {
+      const r = editCanvas.getBoundingClientRect();
+      const nx = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+      const ny = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
+      const color = document.getElementById("editColor").value;
+      const size = Number(document.getElementById("editFontSize").value) || 14;
+
+      if (editTool === "text") {
+        const text = prompt("Escribe el texto a insertar en este punto:");
+        if (!text || !text.trim()) return;
+        if (!editOpsByPage[currentEditPage]) editOpsByPage[currentEditPage] = [];
+        editOpsByPage[currentEditPage].push({
+          type: "text",
+          x: nx,
+          y: ny,
+          text: text.trim(),
+          size,
+          color
+        });
+        redrawEditPreview();
+        return;
+      }
+
+      editDrawing = true;
+      editStart = { x: nx, y: ny };
+      if (editTool === "draw") {
+        editCurrentStroke = {
+          type: "draw",
+          color,
+          points: [{ x: nx, y: ny }]
+        };
+      }
+    });
+
+    editCanvas.addEventListener("pointermove", (e) => {
+      if (!editDrawing || !editStart) return;
+      const r = editCanvas.getBoundingClientRect();
+      const cx = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+      const cy = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
+
+      if (editTool === "draw" && editCurrentStroke) {
+        editCurrentStroke.points.push({ x: cx, y: cy });
+        redrawEditPreview(editCurrentStroke);
+      } else if (editTool === "whiteout" || editTool === "highlight") {
+        redrawEditPreview({
+          type: editTool,
+          x: Math.min(editStart.x, cx),
+          y: Math.min(editStart.y, cy),
+          w: Math.abs(cx - editStart.x),
+          h: Math.abs(cy - editStart.y)
+        });
+      }
+    });
+
+    window.addEventListener("pointerup", (e) => {
+      if (!editDrawing || !editStart) return;
+      editDrawing = false;
+      const r = editCanvas.getBoundingClientRect();
+      const cx = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+      const cy = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
+
+      if (!editOpsByPage[currentEditPage]) editOpsByPage[currentEditPage] = [];
+
+      if (editTool === "draw" && editCurrentStroke && editCurrentStroke.points.length > 1) {
+        editOpsByPage[currentEditPage].push(editCurrentStroke);
+      } else if (editTool === "whiteout" || editTool === "highlight") {
+        const box = {
+          type: editTool,
+          x: Math.min(editStart.x, cx),
+          y: Math.min(editStart.y, cy),
+          w: Math.abs(cx - editStart.x),
+          h: Math.abs(cy - editStart.y)
+        };
+        if (box.w > 0.008 && box.h > 0.008) {
+          editOpsByPage[currentEditPage].push(box);
+        }
+      }
+
+      editStart = null;
+      editCurrentStroke = null;
+      redrawEditPreview();
+    });
+
+    async function buildEditedPdfBytes() {
+      const file = document.getElementById("editPdfFile").files[0];
+      if (!file) {
+        notify("Selecciona primero un archivo PDF para editar.");
+        return null;
+      }
+
+      const doc = await PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true });
+      const font = await doc.embedFont(StandardFonts.Helvetica);
+
+      // 1. Aplicar valores de AcroForm si existen
+      try {
+        const form = doc.getForm();
+        Object.entries(editAcroValues).forEach(([fieldName, val]) => {
+          try {
+            const tf = form.getTextField(fieldName);
+            if (tf) tf.setText(val);
+          } catch (e) {}
+        });
+      } catch (e) {}
+
+      // 2. Aplicar anotaciones visuales por página
+      const pages = doc.getPages();
+      pages.forEach((page, idx) => {
+        const pNum = idx + 1;
+        const ops = editOpsByPage[pNum] || [];
+        if (!ops.length) return;
+
+        const { width, height } = page.getSize();
+
+        ops.forEach((op) => {
+          if (op.type === "whiteout") {
+            page.drawRectangle({
+              x: op.x * width,
+              y: height - (op.y + op.h) * height,
+              width: op.w * width,
+              height: op.h * height,
+              color: rgb(1, 1, 1)
+            });
+          } else if (op.type === "highlight") {
+            page.drawRectangle({
+              x: op.x * width,
+              y: height - (op.y + op.h) * height,
+              width: op.w * width,
+              height: op.h * height,
+              color: rgb(1, 0.9, 0),
+              opacity: 0.38
+            });
+          } else if (op.type === "draw" && op.points && op.points.length > 1) {
+            const strokeColor = hexToRgbNorm(op.color);
+            for (let i = 1; i < op.points.length; i++) {
+              const p1 = op.points[i - 1];
+              const p2 = op.points[i];
+              page.drawLine({
+                start: { x: p1.x * width, y: height - p1.y * height },
+                end: { x: p2.x * width, y: height - p2.y * height },
+                thickness: Math.max(1.6, width * 0.0035),
+                color: strokeColor
+              });
+            }
+          } else if (op.type === "text") {
+            const textColor = hexToRgbNorm(op.color);
+            const scaledFontSize = (op.size / 595) * width;
+            const lines = op.text.split("\n");
+            lines.forEach((ln, lineIdx) => {
+              page.drawText(ln, {
+                x: op.x * width,
+                y: height - op.y * height - scaledFontSize * (lineIdx + 0.85),
+                size: scaledFontSize,
+                font,
+                color: textColor
+              });
+            });
+          }
+        });
+      });
+
+      return {
+        bytes: await doc.save(),
+        filename: file.name.replace(/\.pdf$/i, "") + "_editado.pdf"
+      };
+    }
+
+    document.getElementById("btnEditDownload").onclick = async () => {
+      notify("Generando PDF editado...");
+      const res = await buildEditedPdfBytes();
+      if (!res) return;
+      downloadBytes(res.bytes, res.filename);
+      notify("PDF editado descargado.");
+    };
+
+    document.getElementById("btnEditShare").onclick = async () => {
+      notify("Preparando archivo para enviar...");
+      const res = await buildEditedPdfBytes();
+      if (!res) return;
+
+      const pdfFile = new File([res.bytes], res.filename, { type: "application/pdf" });
+      if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+        try {
+          await navigator.share({
+            title: res.filename,
+            text: "Documento editado con Bento PDF",
+            files: [pdfFile]
+          });
+          notify("Documento enviado.");
+          return;
+        } catch (e) {
+          if (e.name === "AbortError") return;
+        }
+      }
+
+      downloadBytes(res.bytes, res.filename);
+      notify("Tu navegador no soporta envío directo; PDF descargado para adjuntar.");
+    };
+
+    // =========================================================================
+    // 03.1 · NUMERAR PÁGINAS
     // =========================================================================
     document.getElementById("btnNum").onclick = async () => {
       const file = document.getElementById("numFile").files[0];
@@ -1077,7 +1551,7 @@
         for (let i = 1; i <= srcPdf.numPages; i++) {
           const page = await srcPdf.getPage(i);
           const origVp = page.getViewport({ scale: 1.0 });
-          const renderVp = page.getViewport({ scale: 2.0 }); // Alta nitidez (~150-200 DPI)
+          const renderVp = page.getViewport({ scale: 2.0 });
           canvas.width = renderVp.width;
           canvas.height = renderVp.height;
 
@@ -1126,7 +1600,6 @@
         downloadBytes(await outDoc.save(), "BentoPDF_MarcaAgua_Protegido.pdf");
         notify("PDF protegido y aplanado descargado (marca inseparable).");
       } catch (err) {
-        console.error(err);
         notify("Error al aplicar la marca de agua permanente.");
       }
     };
@@ -1379,7 +1852,6 @@
       }
     };
 
-    // 04.4 · CENSURA VISUAL INTERACTIVA APLANADA (DESTRUYE TEXTO SUBYACENTE)
     let redactBaseImg = null;
     let redactBoxesByPage = {};
     let currentRedactPage = 1;
