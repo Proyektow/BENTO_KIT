@@ -2,7 +2,7 @@
   "id": "/BENTO_KIT/",
   "name": "BentoKit — Suite de Aplicaciones Locales",
   "short_name": "BentoKit",
-  "description": "Suite modular de 11 aplicaciones locales y sin conexión: PDF, escáner, música, finanzas, nutrición, GPS, claves, notas, voz y envío P2P.",
+  "description": "Suite modular de 13 aplicaciones locales y sin conexión: PDF, escáner, música, finanzas, nutrición, GPS, claves, notas, voz, calculadora, gastos compartidos y envío P2P.",
   "start_url": "./index.html",
   "scope": "./",
   "lang": "es-ES",

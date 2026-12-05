@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#111111" />
+  <meta name="theme-color" content="#f5f5f3" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Bento GPS" />
   <title>Bento GPS · Brújula, Parking, Rutas y Mapas Sin Conexión</title>
@@ -539,7 +539,6 @@
   <div class="app">
     <header class="app-header">
       <div class="brand">
-        <img class="brand-icon" src="./icon.svg" alt="Bento GPS" />
         <div>
           <h1>Bento GPS</h1>
           <div class="sub">
@@ -578,7 +577,7 @@
     </div>
 
     <div class="main-grid">
-      <!-- Visor Mapa / 3D / Offline / AR -->
+      <!-- Visor Mapa / 3D / AR -->
       <section class="map-card">
         <div class="map-toolbar">
           <div class="mode-pills">
@@ -590,7 +589,6 @@
             <select id="mapStyleSelect" aria-label="Estilo de mapa">
               <option value="street">Callejero</option>
               <option value="topo">Topográfico</option>
-              <option value="night">Nocturno</option>
             </select>
             <button type="button" class="btn btn-sm" id="btnCenterMe">Mi posición</button>
           </div>
@@ -681,7 +679,7 @@
           </div>
           <div class="panel-title">
             <span id="pinsCountTitle">Puntos guardados (0)</span>
-            <button type="button" class="btn btn-sm" id="btnClearPins">Vaciar</button>
+            <span hidden aria-hidden="true"><button type="button" id="btnClearPins">Vaciar</button></span>
           </div>
           <div class="item-list" id="pinsList"></div>
         </div>
@@ -712,9 +710,9 @@
           <div class="item-list" id="savedTracksList"></div>
         </div>
 
-        <!-- TAB 4: PARQUÍMETRO Y MAPAS OFFLINE -->
+        <!-- TAB 4: PARQUÍMETRO Y MAPAS -->
         <div class="tab-panel" id="tab-tools">
-          <div class="panel-box">
+          <div class="panel-box" id="parkPanelBox">
             <div class="panel-title"><span>Aviso de Parquímetro (ORA / Zona Azul)</span></div>
             <div class="park-timer" id="parkTimerDisplay">00:00:00</div>
             <div class="input-inline">
@@ -730,10 +728,8 @@
             <div id="tileCacheInfo" style="font-family:var(--mono);font-size:0.68rem;color:var(--muted);">
               Calculando teselas almacenadas...
             </div>
-            <div class="quick-grid">
-              <button type="button" class="btn btn-primary btn-sm" id="btnDownloadAreaTiles">Descargar zona vista (Z15-17)</button>
-              <button type="button" class="btn btn-sm" id="btnClearTileCache">Vaciar caché mapas</button>
-            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="btnDownloadAreaTiles" style="width:100%;">Descargar zona vista (Z15-17)</button>
+            <span hidden aria-hidden="true"><button type="button" id="btnClearTileCache">Vaciar caché mapas</button></span>
             <div id="tileDownloadStatus" style="font-family:var(--mono);font-size:0.65rem;color:var(--ok);"></div>
           </div>
         </div>
@@ -811,6 +807,11 @@
       BentoCore.mountAppBar({
         appId: "gps",
         appName: "Bento GPS",
+        extraActions: [
+          { label: "Abrir Parquímetro / Zona Azul", onClick: () => document.querySelector('.tab-btn[data-tab="tools"]')?.click() },
+          { label: "Vaciar puntos guardados", onClick: () => document.getElementById("btnClearPins").click() },
+          { label: "Vaciar caché de mapas", onClick: () => document.getElementById("btnClearTileCache").click() }
+        ],
         onBack: () => {
           if (qrModalBackdrop.classList.contains("open")) {
             qrModalBackdrop.classList.remove("open");
@@ -950,12 +951,11 @@
         canvas.width = w;
         canvas.height = h;
         const ctx = canvas.getContext("2d");
-        const isDark = BentoCore.getTheme() === "dark";
 
-        ctx.fillStyle = isDark ? "#141916" : "#f0efe9";
+        ctx.fillStyle = "#f5f5f3";
         ctx.fillRect(0, 0, w, h);
 
-        ctx.strokeStyle = isDark ? "#28332c" : "#d5d5cc";
+        ctx.strokeStyle = "#d6d6ce";
         ctx.lineWidth = 1;
         for (let x = 0; x < w; x += 32) {
           ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
@@ -968,11 +968,11 @@
         [45, 90, 135].forEach((r) => {
           ctx.beginPath();
           ctx.arc(cx, cy, r, 0, Math.PI * 2);
-          ctx.strokeStyle = isDark ? "#35453c" : "#bcbcb2";
+          ctx.strokeStyle = "#bcbcb2";
           ctx.stroke();
         });
 
-        ctx.fillStyle = isDark ? "#2da862" : "#1b6b3a";
+        ctx.fillStyle = "#1b7a3d";
         ctx.beginPath();
         ctx.arc(cx, cy, 7, 0, Math.PI * 2);
         ctx.fill();
@@ -985,19 +985,19 @@
             const pxR = Math.min(130, Math.max(18, dist / 6));
             const px = cx + Math.cos(rad) * pxR;
             const py = cy + Math.sin(rad) * pxR;
-            ctx.fillStyle = "#eb5e28";
+            ctx.fillStyle = "#e85d1a";
             ctx.beginPath();
             ctx.arc(px, py, 6, 0, Math.PI * 2);
             ctx.fill();
             ctx.font = "bold 10px monospace";
-            ctx.fillStyle = isDark ? "#f2f2ec" : "#111111";
+            ctx.fillStyle = "#111111";
             ctx.fillText(pin.name.slice(0, 12), px + 8, py + 3);
           });
         }
 
         ctx.font = "bold 11px monospace";
-        ctx.fillStyle = isDark ? "#9da6a0" : "#565650";
-        ctx.fillText("RADAR LOCAL SIN MAPA ONLINE", 12, 22);
+        ctx.fillStyle = "#565650";
+        ctx.fillText("RADAR LOCAL SIN CONEXIÓN", 12, 22);
       }
 
       function initMap3D() {
@@ -1078,20 +1078,9 @@
       document.getElementById("mode3dBtn").onclick = () => setMapMode("3d");
       document.getElementById("modeArBtn").onclick = () => setMapMode("ar");
 
-      mapStyleSelect.value = prefs.mapStyle || "street";
+      const initStyle = prefs.mapStyle === "topo" ? "topo" : "street";
+      mapStyleSelect.value = initStyle;
       mapStyleSelect.onchange = () => applyMapStyle(mapStyleSelect.value);
-
-      BentoCore.onThemeChange((theme) => {
-        if (theme === "dark" && mapStyleSelect.value === "street") {
-          applyMapStyle("night");
-          mapStyleSelect.value = "night";
-        } else if (theme === "light" && mapStyleSelect.value === "night") {
-          applyMapStyle("street");
-          mapStyleSelect.value = "street";
-        }
-        renderElevationChart(currentTrackPoints);
-        if (typeof L === "undefined") drawOfflineRadarCanvas();
-      });
 
       document.getElementById("btnCenterMe").onclick = () => {
         if (!myPos) {
@@ -1707,9 +1696,8 @@
       function renderElevationChart(pts) {
         const svg = document.getElementById("elevSvg");
         if (!svg) return;
-        const isDark = BentoCore.getTheme() === "dark";
-        const stroke = isDark ? "#2da862" : "#1b6b3a";
-        const gridColor = isDark ? "#2e3832" : "#d6d6ce";
+        const stroke = "#1b7a3d";
+        const gridColor = "#d6d6ce";
         if (!pts || pts.length < 2) {
           svg.innerHTML = `<line x1="0" y1="80" x2="320" y2="80" stroke="${gridColor}" stroke-dasharray="4 4"/>`;
           return;
@@ -1907,6 +1895,11 @@
       updateParkCountdown();
       renderElevationChart([]);
       registerServiceWorker();
+
+      if (BentoCore.getActionParam() === "park") {
+        document.querySelector('.tab-btn[data-tab="tools"]')?.click();
+        setTimeout(() => document.getElementById("parkPanelBox")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
+      }
     })();
   </script>
 </body>

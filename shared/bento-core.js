@@ -1,8 +1,9 @@
 (function (global) {
   "use strict";
 
-  const THEME_KEY = "bentokit_theme_v1";
   const PERSIST_ASKED_KEY = "bentokit_persist_asked_v1";
+  const HANDOFF_DB_NAME = "BentoHandoffDB_v1";
+  const HANDOFF_STORE = "items";
 
   const BACKUP_REGISTRY = {
     pdf: {
@@ -99,7 +100,8 @@
         "bentonutri_diary_v1",
         "bentonutri_goals_v1",
         "bentonutri_recipes_v1",
-        "bentonutri_body_v1"
+        "bentonutri_body_v1",
+        "bentonutri_favmeals_v1"
       ],
       dbs: [
         { name: "BentoNutriDB_v1", version: 1, stores: ["snapshots"] }
@@ -107,15 +109,28 @@
     },
     music: {
       name: "Bento Music",
-      lsKeys: ["bentomusic_settings_v1", "bentomusic_streams_v1"],
+      lsKeys: ["bentomusic_settings_v1", "bentomusic_streams_v1", "bentomusic_search_hist_v1"],
       dbs: [
         { name: "BentoMusicDB_v1", version: 1, stores: ["tracks"] }
+      ]
+    },
+    calc: {
+      name: "Bento Calc",
+      lsKeys: ["bentocalc_tape_v1", "bentocalc_rates_v1", "bentocalc_prefs_v1"],
+      dbs: [
+        { name: "BentoCalcDB_v1", version: 1, stores: ["history"] }
+      ]
+    },
+    split: {
+      name: "Bento Split",
+      lsKeys: ["bentosplit_groups_v1", "bentosplit_prefs_v1"],
+      dbs: [
+        { name: "BentoSplitDB_v1", version: 1, stores: ["archives"] }
       ]
     }
   };
 
   let deferredInstallPrompt = null;
-  let themeListeners = [];
   let backGuardInstalled = false;
   let customBackHandler = null;
   let currentAppId = "hub";
@@ -123,7 +138,30 @@
   let barControls = null;
 
   // =========================================================================
-  // 1. UTILIDADES DE ALMACENAMIENTO SEGURO
+  // 0. MODO CLARO ÚNICO ESTRICTO (LIMPIEZA DE RESTOS DE MODO OSCURO)
+  // =========================================================================
+  function enforceLightPalette() {
+    try {
+      localStorage.removeItem("bentokit_theme_v1");
+    } catch (e) {}
+    if (document.documentElement) {
+      document.documentElement.removeAttribute("data-theme");
+    }
+    if (document.body) {
+      document.body.classList.remove("theme-dark");
+    }
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute("content", "#f5f5f3");
+    }
+  }
+  enforceLightPalette();
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", enforceLightPalette);
+  }
+
+  // =========================================================================
+  // 1. UTILIDADES DE ALMACENAMIENTO SEGURO Y HELPERS
   // =========================================================================
   const storage = {
     getRaw(key, fallback = null) {
@@ -167,6 +205,22 @@
       } catch (e) {}
     }
   };
+
+  function debounce(fn, delayMs = 80) {
+    let t = null;
+    return function (...args) {
+      clearTimeout(t);
+      t = setTimeout(() => fn.apply(this, args), delayMs);
+    };
+  }
+
+  function getActionParam() {
+    try {
+      return new URLSearchParams(global.location.search).get("action") || "";
+    } catch (e) {
+      return "";
+    }
+  }
 
   // =========================================================================
   // 2. INDEXEDDB WRAPPER LIGERO
@@ -248,86 +302,68 @@
   }
 
   // =========================================================================
-  // 3. GESTIÓN DE TEMA CLARO / OSCURO SINCRONIZADA
+  // 3. PUENTE INTER-APLICACIONES LOCAL (INDEXEDDB HANDOFF STORE)
   // =========================================================================
-  function getTheme() {
-    const saved = storage.getRaw(THEME_KEY, null);
-    if (saved === "dark" || saved === "light") return saved;
-    if (global.matchMedia && global.matchMedia("(prefers-color-scheme: dark)").matches) {
-      return "dark";
-    }
-    return "light";
+  function openHandoffDb() {
+    return idb.open(HANDOFF_DB_NAME, 1, (db) => {
+      if (!db.objectStoreNames.contains(HANDOFF_STORE)) {
+        db.createObjectStore(HANDOFF_STORE, { keyPath: "id" });
+      }
+    });
   }
 
-  function applyTheme(theme, options = {}) {
-    const clean = theme === "dark" ? "dark" : "light";
-    const isDark = clean === "dark";
-    document.documentElement.dataset.theme = clean;
-    if (document.body) {
-      document.body.classList.toggle("theme-dark", isDark);
-    }
-    const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) {
-      metaTheme.setAttribute("content", isDark ? "#111412" : "#f5f5f3");
-    }
-    if (barControls && barControls.themeBtn) {
-      barControls.themeBtn.textContent = isDark ? "☀ Claro" : "☾ Oscuro";
-      barControls.themeBtn.title = isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro";
-    }
-    if (options.persist !== false) {
-      storage.setRaw(THEME_KEY, clean);
-    }
-    if (options.broadcast !== false) {
-      try {
+  const handoff = {
+    async send(payload) {
+      if (!payload || !payload.targetApp || !payload.blob) {
+        throw new Error("Falta el documento o la aplicación de destino.");
+      }
+      const db = await openHandoffDb();
+      const record = {
+        id: payload.targetApp,
+        targetApp: payload.targetApp,
+        sourceApp: payload.sourceApp || currentAppId,
+        kind: payload.kind || "pdf",
+        filename: payload.filename || "documento.pdf",
+        mime: payload.mime || payload.blob.type || "application/pdf",
+        blob: payload.blob,
+        targetAction: payload.targetAction || "",
+        meta: payload.meta || {},
+        createdAt: Date.now()
+      };
+      await idb.put(db, HANDOFF_STORE, record);
+      db.close();
+
+      if (payload.navigate !== false) {
+        const actionSuffix = record.targetAction ? `?action=${encodeURIComponent(record.targetAction)}` : "";
         if (global.parent && global.parent !== global) {
-          global.parent.postMessage({ type: "BENTOKIT_THEME", theme: clean }, "*");
+          global.parent.postMessage(
+            { type: "BENTOKIT_OPEN_APP", appId: record.targetApp, action: record.targetAction || "" },
+            "*"
+          );
+        } else {
+          global.location.href = `../${record.targetApp}/index.html${actionSuffix}`;
         }
-        const frames = document.querySelectorAll("iframe");
-        frames.forEach((fr) => {
-          if (fr.contentWindow) {
-            fr.contentWindow.postMessage({ type: "BENTOKIT_THEME", theme: clean }, "*");
-          }
-        });
-      } catch (e) {}
+      }
+      return record;
+    },
+    async consume(targetApp) {
+      try {
+        const db = await openHandoffDb();
+        const rec = await idb.get(db, HANDOFF_STORE, targetApp);
+        if (rec) {
+          await idb.del(db, HANDOFF_STORE, targetApp);
+        }
+        db.close();
+        if (!rec) return null;
+        if (rec.createdAt && Date.now() - rec.createdAt > 30 * 60 * 1000) {
+          return null;
+        }
+        return rec;
+      } catch (e) {
+        return null;
+      }
     }
-    themeListeners.forEach((cb) => {
-      try { cb(clean); } catch (e) {}
-    });
-  }
-
-  function setTheme(theme) {
-    applyTheme(theme, { persist: true, broadcast: true });
-  }
-
-  function toggleTheme() {
-    const next = getTheme() === "dark" ? "light" : "dark";
-    setTheme(next);
-    return next;
-  }
-
-  function onThemeChange(cb) {
-    if (typeof cb === "function") themeListeners.push(cb);
-  }
-
-  global.addEventListener("storage", (e) => {
-    if (e.key === THEME_KEY && (e.newValue === "dark" || e.newValue === "light")) {
-      applyTheme(e.newValue, { persist: false, broadcast: false });
-    }
-  });
-
-  global.addEventListener("message", (e) => {
-    if (e.data && e.data.type === "BENTOKIT_THEME" && (e.data.theme === "dark" || e.data.theme === "light")) {
-      applyTheme(e.data.theme, { persist: true, broadcast: false });
-    }
-  });
-
-  // Aplicar tema inicial tan pronto como cargue el script
-  applyTheme(getTheme(), { persist: false, broadcast: false });
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => {
-      applyTheme(getTheme(), { persist: false, broadcast: false });
-    });
-  }
+  };
 
   // =========================================================================
   // 4. ALMACENAMIENTO PERSISTENTE AUTOMÁTICO
@@ -496,16 +532,10 @@
   global.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
     deferredInstallPrompt = e;
-    if (barControls && barControls.installBtn && !isStandalone()) {
-      barControls.installBtn.style.display = "inline-flex";
-    }
   });
 
   global.addEventListener("appinstalled", () => {
     deferredInstallPrompt = null;
-    if (barControls && barControls.installBtn) {
-      barControls.installBtn.style.display = "none";
-    }
     toast("Aplicación instalada en tu pantalla de inicio.");
   });
 
@@ -677,15 +707,9 @@
       schema: "bentokit-backup-v1",
       scope,
       exportedAt: new Date().toISOString(),
-      theme: getTheme(),
       localStorage: {},
       indexedDB: {}
     };
-
-    if (scope === "all") {
-      const rawTheme = storage.getRaw(THEME_KEY);
-      if (rawTheme) payload.localStorage[THEME_KEY] = rawTheme;
-    }
 
     let blobCounter = 0;
 
@@ -785,13 +809,13 @@
       spec.lsKeys.forEach((k) => allowedKeys.add(k));
       spec.dbs.forEach((d) => { dbSpecMap[d.name] = d; });
     });
-    if (scopes.length > 1) allowedKeys.add(THEME_KEY);
 
     let restoredKeys = 0;
     let restoredRecords = 0;
 
     if (payload.localStorage && typeof payload.localStorage === "object") {
       Object.entries(payload.localStorage).forEach(([k, v]) => {
+        if (k === "bentokit_theme_v1") return;
         if (allowedKeys.size === 0 || allowedKeys.has(k) || !options.scope || options.scope === "all") {
           storage.setRaw(k, v);
           restoredKeys++;
@@ -821,7 +845,6 @@
       }
     }
 
-    if (payload.theme) applyTheme(payload.theme, { persist: true, broadcast: true });
     toast(`Copia restaurada (${restoredKeys} claves, ${restoredRecords} archivos/registros).`);
     return { restoredKeys, restoredRecords };
   }
@@ -865,7 +888,7 @@
 
         <div class="bk-modal-section">
           <strong>Exportar copia de seguridad</strong>
-          <p style="color:var(--muted);">Guarda todos tus datos locales (${scope === "all" ? "las 11 herramientas" : BACKUP_REGISTRY[scope]?.name || scope}) para cambiar de móvil o evitar pérdidas al limpiar caché.</p>
+          <p style="color:var(--muted);">Guarda todos tus datos locales (${scope === "all" ? "todas las herramientas BentoKit" : BACKUP_REGISTRY[scope]?.name || scope}) para cambiar de móvil o evitar pérdidas al limpiar caché.</p>
           <div class="bk-btn-row">
             <button type="button" class="bk-btn bk-btn-accent" id="bkExportJsonBtn">Exportar .JSON</button>
             ${hasZip ? `<button type="button" class="bk-btn bk-btn-ok" id="bkExportZipBtn">Exportar .ZIP completo</button>` : ""}
@@ -931,7 +954,7 @@
       const statusEl = overlay.querySelector("#bkBackupStatus");
       statusEl.textContent = "Restaurando datos...";
       try {
-        const res = await importBackup(file, { scope: scope === "all" ? "all" : "all", mode: "replace" });
+        const res = await importBackup(file, { scope: "all", mode: "replace" });
         statusEl.textContent = `Restaurado (${res.restoredKeys} ajustes y ${res.restoredRecords} archivos). Recargando...`;
         setTimeout(() => global.location.reload(), 900);
       } catch (err) {
@@ -945,12 +968,97 @@
   }
 
   // =========================================================================
-  // 8. NAVEGACIÓN POPSTATE + BARRA UTILITARIA DE SUB-APP
+  // 8. HOJA DE OPCIONES PROGRESIVA (⋮ OPCIONES)
+  // =========================================================================
+  function openOptionsSheet(options = {}) {
+    const appId = options.appId || currentAppId || "hub";
+    const appName = options.appName || "BentoKit";
+    const isHub = !!options.isHub;
+    const extraActions = Array.isArray(options.extraActions) ? options.extraActions : [];
+
+    const prev = document.getElementById("bkOptionsSheet");
+    if (prev) prev.remove();
+
+    const overlay = document.createElement("div");
+    overlay.id = "bkOptionsSheet";
+    overlay.className = "bk-sheet-overlay open";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+
+    const box = document.createElement("div");
+    box.className = "bk-sheet-box";
+    box.innerHTML = `
+      <div class="bk-sheet-head">
+        <h2>Opciones · ${escapeHtml(appName)}</h2>
+        <button type="button" class="bk-btn bk-btn-sm" id="bkCloseSheetBtn">Cerrar</button>
+      </div>
+      <div class="bk-sheet-list" id="bkSheetList"></div>
+    `;
+
+    const list = box.querySelector("#bkSheetList");
+
+    function appendActionItem({ label, desc = "", badge = "", accent = false, onClick }) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "bk-sheet-item" + (accent ? " accent" : "");
+      btn.innerHTML = `
+        <span>
+          <strong>${escapeHtml(label)}</strong>
+          ${desc ? `<span class="bk-sheet-desc">${escapeHtml(desc)}</span>` : ""}
+        </span>
+        ${badge ? `<span class="bk-badge">${escapeHtml(badge)}</span>` : `<span>›</span>`}
+      `;
+      btn.onclick = () => {
+        overlay.remove();
+        if (typeof onClick === "function") onClick();
+      };
+      list.appendChild(btn);
+    }
+
+    extraActions.forEach((act) => {
+      if (!act || (typeof act.visible === "function" && !act.visible())) return;
+      appendActionItem(act);
+    });
+
+    appendActionItem({
+      label: isHub ? "Copia de seguridad global (.JSON / .ZIP)" : "Copia de seguridad y almacenamiento",
+      desc: "Exportar o restaurar datos locales sin conexión",
+      badge: "Local",
+      onClick: () => openBackupModal({ scope: isHub ? "all" : appId })
+    });
+
+    if (!isStandalone()) {
+      appendActionItem({
+        label: isHub ? "Instalar BentoKit Hub" : `Instalar ${appName} por separado`,
+        desc: "Añadir acceso directo independiente en tu pantalla de inicio",
+        badge: "PWA",
+        accent: true,
+        onClick: () => openInstallModal(appName)
+      });
+    }
+
+    appendActionItem({
+      label: "Proteger almacenamiento persistente",
+      desc: "Evita que el navegador borre tus datos por poco espacio",
+      badge: "Seguro",
+      onClick: () => requestPersistentStorage(false)
+    });
+
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) overlay.remove();
+    });
+    box.querySelector("#bkCloseSheetBtn").onclick = () => overlay.remove();
+    overlay.appendChild(box);
+    document.body.appendChild(overlay);
+  }
+
+  // =========================================================================
+  // 9. NAVEGACIÓN POPSTATE + BARRA UTILITARIA ANTI-SATURACIÓN
   // =========================================================================
   function closeAnyOpenModal() {
-    const bkModals = document.querySelectorAll(".bk-modal-overlay.open");
-    if (bkModals.length) {
-      bkModals.forEach((m) => m.remove());
+    const bkOverlays = document.querySelectorAll(".bk-modal-overlay.open, .bk-sheet-overlay.open");
+    if (bkOverlays.length) {
+      bkOverlays.forEach((m) => m.remove());
       return true;
     }
     const openMods = document.querySelectorAll(".modal.open, .modal-overlay.open");
@@ -1012,6 +1120,7 @@
     const appName = options.appName || "BentoKit";
     const isHub = !!options.isHub;
     const compact = !!options.compact;
+    const extraActions = Array.isArray(options.extraActions) ? options.extraActions : [];
     currentAppId = appId;
 
     if (options.onBack && !isHub) {
@@ -1040,40 +1149,16 @@
       bar.appendChild(hubBtn);
     }
 
-    const isDark = getTheme() === "dark";
-    const themeBtn = document.createElement("button");
-    themeBtn.type = "button";
-    themeBtn.className = "bk-btn bk-btn-sm";
-    themeBtn.id = "bkThemeBtn";
-    themeBtn.textContent = isDark ? "☀ Claro" : "☾ Oscuro";
-    themeBtn.title = "Cambiar entre modo claro y modo oscuro";
-    themeBtn.onclick = () => toggleTheme();
-    bar.appendChild(themeBtn);
+    const optionsBtn = document.createElement("button");
+    optionsBtn.type = "button";
+    optionsBtn.className = "bk-btn bk-btn-sm";
+    optionsBtn.id = "bkOptionsBtn";
+    optionsBtn.textContent = isHub ? "⋮ Ajustes" : "⋮ Opciones";
+    optionsBtn.title = isHub ? "Abrir ajustes, copia global e instalación" : `Abrir opciones de ${appName}`;
+    optionsBtn.onclick = () => openOptionsSheet({ appId, appName, isHub, extraActions });
+    bar.appendChild(optionsBtn);
 
-    const backupBtn = document.createElement("button");
-    backupBtn.type = "button";
-    backupBtn.className = "bk-btn bk-btn-sm";
-    backupBtn.id = "bkBackupBtn";
-    backupBtn.textContent = isHub ? "Copia Global" : "Copia";
-    backupBtn.title = "Exportar o importar copia de seguridad local";
-    backupBtn.onclick = () => openBackupModal({ scope: isHub ? "all" : appId });
-    bar.appendChild(backupBtn);
-
-    let installBtn = null;
-    if (!isStandalone()) {
-      installBtn = document.createElement("button");
-      installBtn.type = "button";
-      installBtn.className = "bk-btn bk-btn-sm bk-btn-accent";
-      installBtn.id = "bkInstallBtn";
-      installBtn.textContent = isHub ? "Instalar Hub" : "Instalar app";
-      installBtn.title = isHub
-        ? "Instalar BentoKit en tu pantalla de inicio"
-        : `Instalar ${appName} por separado en tu pantalla de inicio`;
-      installBtn.onclick = () => openInstallModal(appName);
-      bar.appendChild(installBtn);
-    }
-
-    barControls = { bar, hubBtn, themeBtn, backupBtn, installBtn };
+    barControls = { bar, hubBtn, optionsBtn };
 
     if (options.container) {
       options.container.appendChild(bar);
@@ -1088,13 +1173,11 @@
 
   global.BentoCore = {
     BACKUP_REGISTRY,
-    THEME_KEY,
     storage,
     idb,
-    getTheme,
-    setTheme,
-    toggleTheme,
-    onThemeChange,
+    handoff,
+    debounce,
+    getActionParam,
     requestPersistentStorage,
     getStorageStatus,
     toast,
@@ -1106,6 +1189,7 @@
     formatBytes,
     isStandalone,
     openInstallModal,
+    openOptionsSheet,
     exportBackup,
     importBackup,
     openBackupModal,

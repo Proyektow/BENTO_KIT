@@ -610,11 +610,14 @@
       <section class="pages-header">
         <h2>Páginas guardadas (<span id="pageCount">0</span>)</h2>
         <div class="action-row">
-          <button type="button" class="btn" id="ocrAllBtn">OCR Todo</button>
-          <button type="button" class="btn" id="clearAllBtn">Vaciar</button>
-          <button type="button" class="btn" id="exportZipBtn">Descargar ZIP</button>
           <button type="button" class="btn btn-accent" id="exportPdfBtn">Exportar PDF</button>
-          <button type="button" class="btn btn-ok" id="sharePdfBtn">Compartir PDF</button>
+          <button type="button" class="btn btn-ok" id="sendToPdfBtn">Enviar a Bento PDF</button>
+          <span hidden aria-hidden="true">
+            <button type="button" id="ocrAllBtn">OCR Todo</button>
+            <button type="button" id="clearAllBtn">Vaciar</button>
+            <button type="button" id="exportZipBtn">Descargar ZIP</button>
+            <button type="button" id="sharePdfBtn">Compartir PDF</button>
+          </span>
         </div>
       </section>
 
@@ -1968,10 +1971,36 @@
       });
     };
 
+    document.getElementById("sendToPdfBtn").onclick = async () => {
+      if (!scannedPages.length) return notify("Escanea o importa al menos una página primero.");
+      try {
+        notify("Preparando documento para Bento PDF...");
+        const blob = await Promise.resolve(buildScanerPdfBlob());
+        if (!blob) return notify("No se pudo generar el PDF.");
+        await BentoCore.handoff.send({
+          targetApp: "pdf",
+          sourceApp: "scaner",
+          kind: "pdf",
+          filename: "Bento-Scaner-Plus.pdf",
+          mime: "application/pdf",
+          blob,
+          targetAction: "editor"
+        });
+      } catch (err) {
+        notify("Error al enviar a Bento PDF.");
+      }
+    };
+
     BentoCore.mountAppBar({
       appId: "scaner",
       appName: "Bento Scaner+",
       container: document.getElementById("scanerHeaderRight"),
+      extraActions: [
+        { label: "Compartir PDF", onClick: () => document.getElementById("sharePdfBtn").click() },
+        { label: "Extraer texto (OCR Todo)", onClick: () => document.getElementById("ocrAllBtn").click() },
+        { label: "Descargar ZIP de páginas", onClick: () => document.getElementById("exportZipBtn").click() },
+        { label: "Vaciar páginas escaneadas", onClick: () => document.getElementById("clearAllBtn").click() }
+      ],
       onBack: () => {
         if (document.getElementById("editorModal").classList.contains("open")) {
           document.getElementById("editorModal").classList.remove("open");
@@ -1988,6 +2017,11 @@
         return false;
       }
     });
+
+    if (BentoCore.getActionParam() === "qr") {
+      const qrTabBtn = document.querySelector('.tab-btn[data-tab="tab-qr"]');
+      if (qrTabBtn) qrTabBtn.click();
+    }
 
     loadPagesFromDb();
     renderQrHistory();

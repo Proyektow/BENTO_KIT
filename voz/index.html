@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#111111" />
+  <meta name="theme-color" content="#f5f5f3" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Bento Voz" />
   <title>Bento Voz · Grabadora Sin Conexión y Marcadores de Audio</title>
@@ -271,16 +271,15 @@
   <div class="app">
     <header class="app-header">
       <div class="brand">
-        <img class="brand-icon" src="./icon.svg" alt="Bento Voz" />
         <div>
           <h1>Bento Voz</h1>
           <div class="sub" id="recSubtitle">Grabadora Local · Persistente en IndexedDB</div>
         </div>
       </div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;">
-        <button type="button" class="btn btn-sm" id="btnImportAudio">Importar audio</button>
-        <input type="file" id="audioImportInput" accept="audio/*" style="display:none;" />
-      </div>
+      <span hidden aria-hidden="true">
+        <button type="button" id="btnImportAudio">Importar audio</button>
+        <input type="file" id="audioImportInput" accept="audio/*" />
+      </span>
     </header>
 
     <!-- Módulo Grabadora -->
@@ -338,7 +337,7 @@
     <section class="card">
       <div class="card-head">
         <span class="card-title" id="clipsCountTitle">Notas de Voz Guardadas (0)</span>
-        <button type="button" class="btn btn-sm" id="btnClearAllClips" style="display:none;">Vaciar todo</button>
+        <span hidden aria-hidden="true"><button type="button" id="btnClearAllClips">Vaciar todo</button></span>
       </div>
       <div class="clips-list" id="clipsList"></div>
     </section>
@@ -399,6 +398,10 @@
       BentoCore.mountAppBar({
         appId: "voz",
         appName: "Bento Voz",
+        extraActions: [
+          { label: "Importar archivo de audio", onClick: () => document.getElementById("btnImportAudio").click() },
+          { label: "Vaciar notas guardadas", onClick: () => document.getElementById("btnClearAllClips").click() }
+        ],
         onBack: () => {
           if (playerCard.classList.contains("active") && !audioEl.paused) {
             audioEl.pause();
@@ -444,7 +447,7 @@
         renderClips();
       }
 
-      // --- Canvas HiDPI Forma de Onda ---
+      // --- Canvas HiDPI Forma de Onda (Light) ---
       function drawWaveIdle() {
         const dpr = window.devicePixelRatio || 1;
         const rect = waveCanvas.getBoundingClientRect();
@@ -455,10 +458,9 @@
         const ctx = waveCanvas.getContext("2d");
         ctx.scale(dpr, dpr);
 
-        const isDark = BentoCore.getTheme() === "dark";
-        ctx.fillStyle = isDark ? "#212824" : "#eaeae4";
+        ctx.fillStyle = "#f5f5f3";
         ctx.fillRect(0, 0, w, h);
-        ctx.strokeStyle = isDark ? "#46544b" : "#b8b8b0";
+        ctx.strokeStyle = "#111111";
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(0, h / 2);
@@ -479,15 +481,14 @@
         const ctx = waveCanvas.getContext("2d");
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-        const isDark = BentoCore.getTheme() === "dark";
-        ctx.fillStyle = isDark ? "#212824" : "#eaeae4";
+        ctx.fillStyle = "#f5f5f3";
         ctx.fillRect(0, 0, w, h);
 
         const data = new Uint8Array(analyserNode.frequencyBinCount);
         analyserNode.getByteTimeDomainData(data);
 
         ctx.lineWidth = 2.5;
-        ctx.strokeStyle = isPaused ? (isDark ? "#9da6a0" : "#565650") : (isDark ? "#eb5e28" : "#d9461a");
+        ctx.strokeStyle = isPaused ? "#1b7a3d" : "#e85d1a";
         ctx.beginPath();
         const slice = w / data.length;
         for (let i = 0; i < data.length; i++) {
@@ -499,10 +500,6 @@
         ctx.stroke();
         rafId = requestAnimationFrame(drawWaveLoop);
       }
-
-      BentoCore.onThemeChange(() => {
-        if (!isRecording) drawWaveIdle();
-      });
 
       // --- Wake Lock ---
       async function acquireWakeLock() {

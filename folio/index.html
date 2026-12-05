@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#111111" />
+  <meta name="theme-color" content="#f5f5f3" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Bento Folio" />
   <title>Bento Folio · Escáner de Documentos y Marca de Agua</title>
@@ -567,7 +567,6 @@
   <div class="app">
     <header class="app-header">
       <div class="brand">
-        <img class="brand-icon" src="./icon.svg" alt="Bento Folio" />
         <div>
           <h1>Bento Folio</h1>
           <div class="subtitle" id="statusSubtitle">Escáner PDF Local · Sin Servidor</div>
@@ -719,7 +718,6 @@
     <section class="card">
       <div class="card-head">
         <span class="card-title" id="pagesCountTitle">Páginas en cola (0)</span>
-        <button type="button" class="btn btn-sm" id="clearAllBtn" style="display:none;">Vaciar cola</button>
       </div>
       <div id="pagesContainer"></div>
     </section>
@@ -732,15 +730,19 @@
       </div>
       <div class="export-bar">
         <button type="button" class="btn btn-accent" id="downloadPdfBtn" disabled>Generar y Descargar PDF</button>
-        <button type="button" class="btn btn-primary" id="sharePdfBtn" disabled>Compartir PDF</button>
+        <button type="button" class="btn btn-ok" id="sendToPdfBtn" disabled>Enviar a Bento PDF</button>
       </div>
+      <span hidden aria-hidden="true">
+        <button type="button" id="sharePdfBtn" disabled>Compartir PDF</button>
+        <button type="button" id="clearAllBtn">Vaciar cola</button>
+        <button type="button" id="clearRecentBtn">Limpiar historial</button>
+      </span>
     </section>
 
     <!-- Historial Reciente Local -->
     <section class="card" id="recentPdfsSection" style="display:none;">
       <div class="card-head">
         <span class="card-title">05 · PDFs Recientes Guardados</span>
-        <button type="button" class="btn btn-sm" id="clearRecentBtn">Limpiar historial</button>
       </div>
       <div class="recent-list" id="recentList"></div>
     </section>
@@ -801,6 +803,7 @@
       const pagesContainer = document.getElementById("pagesContainer");
       const pdfSizeEstimate = document.getElementById("pdfSizeEstimate");
       const downloadPdfBtn = document.getElementById("downloadPdfBtn");
+      const sendToPdfBtn = document.getElementById("sendToPdfBtn");
       const sharePdfBtn = document.getElementById("sharePdfBtn");
 
       const recentPdfsSection = document.getElementById("recentPdfsSection");
@@ -811,6 +814,11 @@
       BentoCore.mountAppBar({
         appId: "folio",
         appName: "Bento Folio",
+        extraActions: [
+          { label: "Compartir PDF generado", onClick: () => { if (!pages.length) return BentoCore.toast("Añade al menos una página."); sharePdfBtn.click(); } },
+          { label: "Vaciar cola de páginas", onClick: () => clearAllBtn.click() },
+          { label: "Limpiar historial reciente", onClick: () => clearRecentBtn.click() }
+        ],
         onBack: () => {
           if (cropSection.classList.contains("active")) {
             cancelCropFlow();
@@ -1615,6 +1623,7 @@
         const hasPages = pages.length > 0;
         pagesCountTitle.textContent = `Páginas en cola (${pages.length})`;
         downloadPdfBtn.disabled = !hasPages;
+        sendToPdfBtn.disabled = !hasPages;
         sharePdfBtn.disabled = !hasPages;
         clearAllBtn.style.display = hasPages ? "inline-flex" : "none";
         updatePdfEstimate();
@@ -1805,6 +1814,7 @@
 
       function setExportLoading(isLoading) {
         downloadPdfBtn.disabled = isLoading || pages.length === 0;
+        sendToPdfBtn.disabled = isLoading || pages.length === 0;
         sharePdfBtn.disabled = isLoading || pages.length === 0;
         statusSubtitle.textContent = isLoading ? "Generando PDF protegido..." : "Escáner PDF Local · Sin Servidor";
       }
@@ -1818,6 +1828,27 @@
           BentoCore.toast(`PDF guardado: ${fileName}`);
         } catch (err) {
           BentoCore.toast("Error al generar el PDF.");
+        } finally {
+          setExportLoading(false);
+        }
+      };
+
+      sendToPdfBtn.onclick = async () => {
+        if (!pages.length) return BentoCore.toast("Añade al menos una página primero.");
+        setExportLoading(true);
+        try {
+          const { blob, fileName } = await generatePdfFile();
+          await BentoCore.handoff.send({
+            targetApp: "pdf",
+            sourceApp: "folio",
+            kind: "pdf",
+            filename: fileName,
+            mime: "application/pdf",
+            blob,
+            targetAction: "sign"
+          });
+        } catch (err) {
+          BentoCore.toast("Error al enviar a Bento PDF.");
         } finally {
           setExportLoading(false);
         }

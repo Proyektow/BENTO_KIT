@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "bento-claves-";
-const CACHE_NAME = "bento-claves-v10";
+const CACHE_NAME = "bento-claves-v11";
 
 const LOCAL_ASSETS = [
   "./",

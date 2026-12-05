@@ -9,7 +9,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
-  <title>Bento Music · Reproductor Local</title>
+  <title>Bento Music · Reproductor Clásico y Búsqueda Local</title>
   <link rel="stylesheet" href="../shared/bento-core.css" />
   <link rel="stylesheet" href="./style.css" />
   <script src="../shared/bento-core.js"></script>
@@ -19,16 +19,18 @@
     <div id="musicTopBar" class="music-top-bar"></div>
 
     <main class="device-shell">
-      <section class="screen-frame" aria-label="Pantalla">
+      <section class="screen-frame" aria-label="Pantalla del reproductor">
         <div class="screen-statusbar">
           <span class="status-title" id="screenHeaderTitle">BENTO MUSIC</span>
           <span class="status-right" id="screenStatusRight">SIN RED</span>
         </div>
 
+        <!-- Vista Menú Virtualizada -->
         <div class="screen-body" id="menuView">
           <ul class="menu-list" id="menuList"></ul>
         </div>
 
+        <!-- Vista Reproduciendo -->
         <div class="screen-body now-playing-view hidden" id="nowPlayingView">
           <div class="np-top-row">
             <div class="np-folder" id="npFolder">CARPETA: GENERAL</div>
@@ -57,10 +59,25 @@
           </div>
         </div>
 
-        <!-- Panel de entrada integrado en pantalla (sin prompt() bloqueante) -->
+        <!-- Buscador Musical Integrado en LCD -->
+        <div class="screen-body search-lcd-view hidden" id="searchView">
+          <div class="lcd-search-top">
+            <input type="search" id="lcdSearchInput" placeholder="Buscar canción, artista o álbum..." autocomplete="off" />
+            <button type="button" class="lcd-search-go" id="lcdSearchBtn">Buscar</button>
+          </div>
+          <div class="lcd-cat-row" id="lcdSearchCats">
+            <button type="button" class="lcd-cat active" data-scat="all">Todo</button>
+            <button type="button" class="lcd-cat" data-scat="songs">Canciones</button>
+            <button type="button" class="lcd-cat" data-scat="albums">Sesiones / Álbumes</button>
+            <button type="button" class="lcd-cat" data-scat="free">Catálogo Libre</button>
+          </div>
+          <div class="lcd-search-list" id="lcdSearchResults"></div>
+        </div>
+
+        <!-- Panel inline para enlaces YT/Spotify -->
         <div class="screen-body inline-input-view hidden" id="inlineInputView">
-          <div class="inline-prompt-title" id="inlinePromptTitle">BUSCAR</div>
-          <input type="text" id="inlinePromptMain" class="inline-prompt-input" placeholder="Escribe aquí..." autocomplete="off" />
+          <div class="inline-prompt-title" id="inlinePromptTitle">ENLACE DIRECTO</div>
+          <input type="text" id="inlinePromptMain" class="inline-prompt-input" placeholder="Pega URL..." autocomplete="off" />
           <input type="text" id="inlinePromptExtra" class="inline-prompt-input hidden" placeholder="Nombre opcional..." autocomplete="off" />
           <div class="inline-prompt-actions">
             <button type="button" class="q-btn" id="inlinePromptCancel">Cancelar</button>
@@ -74,18 +91,14 @@
         </div>
       </section>
 
+      <!-- Rueda Clásica Táctil -->
       <section class="wheel-zone" aria-label="Rueda de control">
         <div class="clickwheel" id="clickWheel">
-          <button type="button" class="wheel-dir wheel-top" id="btnUp" aria-label="Subir">▲</button>
-          <button type="button" class="wheel-dir wheel-right" id="btnNext" aria-label="Siguiente">▶</button>
-          <button type="button" class="wheel-dir wheel-bottom" id="btnDown" aria-label="Bajar">▼</button>
-          <button type="button" class="wheel-dir wheel-left" id="btnPrev" aria-label="Anterior">◀</button>
-          <button type="button" class="wheel-center" id="btnSelect">OK</button>
-        </div>
-
-        <div class="quick-bar">
-          <button type="button" class="q-btn" id="btnMenu">MENÚ / ATRÁS</button>
-          <button type="button" class="q-btn q-btn-accent" id="btnPlayPause">REPROD. / PAUSA</button>
+          <button type="button" class="wheel-dir wheel-top" id="btnMenu" aria-label="Menú o volver">MENÚ</button>
+          <button type="button" class="wheel-dir wheel-right" id="btnNext" aria-label="Siguiente pista">▶▶</button>
+          <button type="button" class="wheel-dir wheel-bottom" id="btnPlayPause" aria-label="Reproducir o pausar">▶❚❚</button>
+          <button type="button" class="wheel-dir wheel-left" id="btnPrev" aria-label="Pista anterior">◀◀</button>
+          <button type="button" class="wheel-center" id="btnSelect" aria-label="Seleccionar">OK</button>
         </div>
       </section>
 

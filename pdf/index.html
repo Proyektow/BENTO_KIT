@@ -450,6 +450,92 @@
       .docx-wrapper > section.docx { box-shadow: none !important; margin: 0 !important; }
     }
 
+    .thumb-strip {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+
+    .thumb-item {
+      border: 1.5px solid var(--border);
+      background: #ffffff;
+      padding: 3px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      cursor: pointer;
+      flex-shrink: 0;
+      font-family: var(--mono);
+      font-size: 0.56rem;
+    }
+
+    .thumb-item.active {
+      border-color: var(--accent);
+      background: var(--danger-soft);
+      font-weight: 800;
+    }
+
+    .thumb-item canvas {
+      max-height: 62px;
+      width: auto;
+      display: block;
+    }
+
+    .stamp-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      padding: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+
+    .reorder-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+      gap: 8px;
+    }
+
+    .reorder-card {
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg);
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .reorder-card canvas {
+      max-width: 100%;
+      max-height: 140px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+    }
+
+    .reorder-ctrls {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .reorder-ctrls button {
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      padding: 3px 6px;
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
     @media (max-width: 640px) {
       .tabs { grid-template-columns: repeat(2, 1fr); }
       .grid-2 { grid-template-columns: 1fr; }
@@ -465,10 +551,21 @@
       </div>
     </header>
 
+    <!-- Banner puente de archivo recibido desde Scaner+ / Folio -->
+    <div class="bk-handoff-banner" id="handoffBanner" style="display:none;">
+      <span id="handoffText">Documento recibido en local</span>
+      <div class="row">
+        <button type="button" class="mini-btn" id="btnHandoffEdit">Editor</button>
+        <button type="button" class="mini-btn" id="btnHandoffSign">Firmar</button>
+        <button type="button" class="mini-btn" id="btnHandoffRedact">Censurar</button>
+        <button type="button" class="mini-btn" id="btnHandoffCompress">Comprimir</button>
+      </div>
+    </div>
+
     <!-- Buscador rápido de herramientas -->
     <div class="quick-find-wrap">
       <div class="bk-search-bar">
-        <input type="search" id="pdfToolSearch" placeholder="¿Qué quieres hacer? (unir, editar, firmar, word, comprimir, censurar...)" autocomplete="off" />
+        <input type="search" id="pdfToolSearch" placeholder="¿Qué quieres hacer con tu PDF? (unir, editar, firmar, sellos, word, censurar...)" autocomplete="off" />
         <span class="bk-badge ok" id="pdfOfflineBadge">Sin nube</span>
       </div>
       <div class="quick-results" id="pdfQuickResults"></div>
@@ -560,10 +657,20 @@
         <div class="card" id="card-img2pdf">
           <span class="card-tag">01.4 · Imágenes → PDF</span>
           <h2>JPG / PNG / WebP a PDF</h2>
-          <p>Convierte fotos o capturas en un documento PDF ajustado automáticamente a cada imagen.</p>
-          <div class="field-group">
-            <label>Imágenes (JPG, PNG, WebP)</label>
-            <input type="file" id="imgToPdfFiles" accept="image/*" multiple />
+          <p>Convierte fotos o capturas en un documento PDF eligiendo tamaño A4 o ajuste exacto.</p>
+          <div class="row">
+            <div class="field-group" style="flex:1.4; min-width:150px;">
+              <label>Imágenes (JPG, PNG, WebP)</label>
+              <input type="file" id="imgToPdfFiles" accept="image/*" multiple />
+            </div>
+            <div class="field-group" style="flex:1; min-width:140px;">
+              <label>Tamaño de hoja</label>
+              <select id="img2pdfSize">
+                <option value="a4_margin">A4 vertical · Márgenes limpios</option>
+                <option value="a4_full">A4 vertical · Completo</option>
+                <option value="fit">Ajustar a cada imagen</option>
+              </select>
+            </div>
           </div>
           <div class="row">
             <button type="button" class="btn btn-accent" id="btnImgToPdf">Crear PDF de Imágenes</button>
@@ -588,6 +695,21 @@
               </select>
             </div>
             <button type="button" class="btn btn-accent" id="btnPdfToImg">Exportar ZIP</button>
+          </div>
+        </div>
+
+        <div class="card full" id="card-reorder">
+          <span class="card-tag">01.6 · Organizador Visual</span>
+          <h2>Reordenar, rotar o eliminar páginas</h2>
+          <p>Visualiza miniaturas de todas las páginas para moverlas, girarlas o borrar las que sobren.</p>
+          <div class="field-group">
+            <label>Archivo PDF a organizar</label>
+            <input type="file" id="reorderPdfFile" accept="application/pdf" />
+          </div>
+          <div class="reorder-grid" id="reorderGrid"></div>
+          <div class="row">
+            <button type="button" class="btn btn-accent" id="btnSaveReordered">Descargar PDF Reordenado</button>
+            <button type="button" class="btn btn-ok" id="btnShareReordered">Compartir</button>
           </div>
         </div>
       </div>
@@ -675,13 +797,29 @@
 
           <div class="editor-toolbar">
             <button type="button" class="tool-chip active" data-edit-tool="text">T · Texto</button>
+            <button type="button" class="tool-chip" data-edit-tool="move">✥ · Mover</button>
             <button type="button" class="tool-chip" data-edit-tool="check">✓ · Marca / Tic</button>
             <button type="button" class="tool-chip" data-edit-tool="draw">✎ · Dibujo libre</button>
             <button type="button" class="tool-chip" data-edit-tool="whiteout">▭ · Tapar blanco</button>
             <button type="button" class="tool-chip" data-edit-tool="highlight">▬ · Subrayar</button>
+            <button type="button" class="tool-chip" id="btnStampSavedSig">✒ Firma guardada</button>
             <button type="button" class="tool-chip" id="btnEditUndo">↶ Deshacer</button>
-            <button type="button" class="tool-chip" id="btnEditClearPage">✕ Limpiar pág.</button>
+            <button type="button" class="tool-chip" id="btnEditRedo">↷ Rehacer</button>
+            <button type="button" class="tool-chip" id="btnEditClearPage">✕ Limpiar</button>
           </div>
+
+          <div class="stamp-presets">
+            <span style="font-family:var(--mono); font-size:0.6rem; font-weight:800; color:var(--muted); text-transform:uppercase;">Sellos:</span>
+            <button type="button" class="mini-btn" data-stamp="FIRMADO">Firmado</button>
+            <button type="button" class="mini-btn" data-stamp="COPIA COMPULSADA">Copia compulsada</button>
+            <button type="button" class="mini-btn" data-stamp="PAGADO">Pagado</button>
+            <button type="button" class="mini-btn" data-stamp="CONFIDENCIAL">Confidencial</button>
+            <label style="display:inline-flex; align-items:center; gap:5px; font-family:var(--mono); font-size:0.62rem; font-weight:700; cursor:pointer; margin-left:auto;">
+              <input type="checkbox" id="stampAddDateCheck" checked /> Con fecha de hoy
+            </label>
+          </div>
+
+          <div class="thumb-strip" id="editThumbStrip" style="display:none;"></div>
 
           <!-- Cuadro inline para escribir texto sin prompt() -->
           <div class="inline-text-box" id="editorTextFloatBar">
@@ -964,11 +1102,12 @@
       { title: "Unir varios PDF", tab: "tab-estructura", card: "card-merge", kw: "combinar fusionar juntar varios pdf" },
       { title: "Dividir y Extraer páginas", tab: "tab-estructura", card: "card-split", kw: "separar quitar eliminar extraer paginas" },
       { title: "Rotar páginas PDF", tab: "tab-estructura", card: "card-rotate", kw: "girar orientacion vertical horizontal" },
-      { title: "Imágenes JPG / PNG / WebP a PDF", tab: "tab-estructura", card: "card-img2pdf", kw: "fotos convertir imagen a pdf" },
+      { title: "Imágenes JPG / PNG / WebP a PDF", tab: "tab-estructura", card: "card-img2pdf", kw: "fotos convertir imagen a pdf a4" },
       { title: "Exportar PDF a Imágenes (.ZIP)", tab: "tab-estructura", card: "card-pdf2img", kw: "zip jpg png paginas" },
+      { title: "Reordenar, rotar o borrar páginas", tab: "tab-estructura", card: "card-reorder", kw: "reordenar organizar mover borrar eliminar paginas" },
       { title: "Word (.docx) a PDF", tab: "tab-office", card: "card-word2pdf", kw: "word docx convertir pdf" },
       { title: "PDF a Word Editable (.docx)", tab: "tab-office", card: "card-pdf2word", kw: "word editable docx texto" },
-      { title: "Editor Visual: Escribir, Rellenar, Tic, Tapar", tab: "tab-edicion", card: "card-editor", kw: "escribir texto formulario acroform subrayar dibujar" },
+      { title: "Editor Visual: Texto, Sellos, Mover, Firma, AcroForm", tab: "tab-edicion", card: "card-editor", kw: "escribir texto sellos firmado pagado confidencial mover formulario acroform subrayar dibujar" },
       { title: "Numerar páginas", tab: "tab-edicion", card: "card-num", kw: "paginacion numero pie de pagina" },
       { title: "Marca de agua permanente", tab: "tab-edicion", card: "card-wm", kw: "proteger dni anti-edicion texto diagonal" },
       { title: "Recortar márgenes", tab: "tab-edicion", card: "card-crop", kw: "encuadre bordes recortar" },
@@ -978,6 +1117,16 @@
       { title: "Quitar contraseña (Desbloquear)", tab: "tab-seguridad", card: "card-unlock", kw: "desbloquear clave quitar contraseña" },
       { title: "Censurar zonas de forma irreversible", tab: "tab-seguridad", card: "card-redact", kw: "tapar negro privacidad dni iban" }
     ];
+
+    let receivedHandoffFile = null;
+    function assignFileToInput(inputEl, fileObj) {
+      if (!inputEl || !fileObj) return;
+      try {
+        const dt = new DataTransfer();
+        dt.items.add(fileObj);
+        inputEl.files = dt.files;
+      } catch (e) {}
+    }
 
     let prefs = BentoCore.storage.getJson(PREFS_KEY, {
       editColor: "#111111",
@@ -1350,14 +1499,33 @@
     async function runImgToPdf(shouldShare) {
       const files = document.getElementById("imgToPdfFiles").files;
       if (!files.length) return notify("Selecciona al menos una imagen.");
+      const sizeMode = document.getElementById("img2pdfSize").value;
       const { PDFDocument } = getPdfLib();
       notify("Convirtiendo imágenes a PDF...");
       try {
         const doc = await PDFDocument.create();
+        const A4_W = 595.28;
+        const A4_H = 841.89;
         for (const f of files) {
           const img = await imageFileToEmbeddable(f, doc);
-          const page = doc.addPage([img.width, img.height]);
-          page.drawImage(img, { x: 0, y: 0, width: img.width, height: img.height });
+          if (sizeMode === "fit") {
+            const page = doc.addPage([img.width, img.height]);
+            page.drawImage(img, { x: 0, y: 0, width: img.width, height: img.height });
+          } else {
+            const margin = sizeMode === "a4_margin" ? 36 : 0;
+            const page = doc.addPage([A4_W, A4_H]);
+            const maxW = A4_W - margin * 2;
+            const maxH = A4_H - margin * 2;
+            const scale = Math.min(maxW / img.width, maxH / img.height);
+            const dw = img.width * scale;
+            const dh = img.height * scale;
+            page.drawImage(img, {
+              x: (A4_W - dw) / 2,
+              y: (A4_H - dh) / 2,
+              width: dw,
+              height: dh
+            });
+          }
         }
         await outputPdfResult(await doc.save(), "BentoPDF_Imagenes.pdf", shouldShare);
         notify("PDF generado desde imágenes.");
@@ -1399,6 +1567,113 @@
         notify("Error al exportar imágenes del PDF.");
       }
     };
+
+    // 01.6 · REORDENAR, ROTAR Y BORRAR PÁGINAS VISUALMENTE
+    let reorderState = []; // [{ origIdx, rotDeg, thumbDataUrl }]
+
+    async function loadReorderPdf() {
+      const file = document.getElementById("reorderPdfFile").files[0];
+      const grid = document.getElementById("reorderGrid");
+      if (!file) {
+        reorderState = [];
+        grid.innerHTML = "";
+        return;
+      }
+      notify("Cargando miniaturas de páginas...");
+      try {
+        const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+        reorderState = [];
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i);
+          const vp = page.getViewport({ scale: 0.35 });
+          const c = document.createElement("canvas");
+          c.width = vp.width;
+          c.height = vp.height;
+          await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
+          reorderState.push({ origIdx: i - 1, rotDeg: 0, dataUrl: c.toDataURL("image/jpeg", 0.75) });
+        }
+        renderReorderGrid();
+      } catch (err) {
+        notify("No se pudieron cargar las miniaturas.");
+      }
+    }
+
+    function renderReorderGrid() {
+      const grid = document.getElementById("reorderGrid");
+      grid.innerHTML = "";
+      if (!reorderState.length) return;
+      reorderState.forEach((item, idx) => {
+        const card = document.createElement("div");
+        card.className = "reorder-card";
+        card.innerHTML = `
+          <span style="font-family:var(--mono);font-size:0.6rem;font-weight:800;">Pág. ${idx + 1} (Orig. ${item.origIdx + 1})</span>
+          <canvas width="110" height="140"></canvas>
+          <div class="reorder-ctrls">
+            <button type="button" data-act="left" ${idx === 0 ? "disabled" : ""}>←</button>
+            <button type="button" data-act="right" ${idx === reorderState.length - 1 ? "disabled" : ""}>→</button>
+            <button type="button" data-act="rot">↻90°</button>
+            <button type="button" data-act="del">✕</button>
+          </div>
+        `;
+        const cvs = card.querySelector("canvas");
+        const img = new Image();
+        img.onload = () => {
+          const ctx = cvs.getContext("2d");
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, cvs.width, cvs.height);
+          ctx.save();
+          ctx.translate(cvs.width / 2, cvs.height / 2);
+          ctx.rotate((item.rotDeg * Math.PI) / 180);
+          const sc = Math.min((cvs.width - 8) / img.width, (cvs.height - 8) / img.height);
+          ctx.drawImage(img, (-img.width * sc) / 2, (-img.height * sc) / 2, img.width * sc, img.height * sc);
+          ctx.restore();
+        };
+        img.src = item.dataUrl;
+
+        card.querySelector('[data-act="left"]').onclick = () => {
+          [reorderState[idx - 1], reorderState[idx]] = [reorderState[idx], reorderState[idx - 1]];
+          renderReorderGrid();
+        };
+        card.querySelector('[data-act="right"]').onclick = () => {
+          [reorderState[idx + 1], reorderState[idx]] = [reorderState[idx], reorderState[idx + 1]];
+          renderReorderGrid();
+        };
+        card.querySelector('[data-act="rot"]').onclick = () => {
+          item.rotDeg = (item.rotDeg + 90) % 360;
+          renderReorderGrid();
+        };
+        card.querySelector('[data-act="del"]').onclick = () => {
+          if (reorderState.length <= 1) return notify("Debe quedar al menos 1 página.");
+          reorderState.splice(idx, 1);
+          renderReorderGrid();
+        };
+        grid.appendChild(card);
+      });
+    }
+
+    document.getElementById("reorderPdfFile").onchange = loadReorderPdf;
+
+    async function runReorderPdf(shouldShare) {
+      const file = document.getElementById("reorderPdfFile").files[0];
+      if (!file || !reorderState.length) return notify("Sube un PDF para reorganizar sus páginas.");
+      const { PDFDocument, degrees } = getPdfLib();
+      try {
+        const srcDoc = await PDFDocument.load(await file.arrayBuffer());
+        const outDoc = await PDFDocument.create();
+        const copied = await outDoc.copyPages(srcDoc, reorderState.map((r) => r.origIdx));
+        copied.forEach((p, i) => {
+          const rDeg = reorderState[i].rotDeg || 0;
+          if (rDeg) p.setRotation(degrees((p.getRotation().angle + rDeg) % 360));
+          outDoc.addPage(p);
+        });
+        await outputPdfResult(await outDoc.save(), "BentoPDF_Organizado.pdf", shouldShare);
+        notify("PDF reorganizado guardado.");
+      } catch (err) {
+        notify("Error al reorganizar el PDF.");
+      }
+    }
+    document.getElementById("btnSaveReordered").onclick = () => runReorderPdf(false);
+    document.getElementById("btnShareReordered").onclick = () => runReorderPdf(true);
 
     // =========================================================================
     // 02 · WORD <-> PDF
@@ -1601,17 +1876,22 @@
     document.getElementById("btnPdfToWordShare").onclick = () => runPdfToWord(true);
 
     // =========================================================================
-    // 03.0 · EDITOR VISUAL DE PDF (SIN PROMPT NATIVO + MARCAS ✓ + ACROFORM)
+    // 03.0 · EDITOR VISUAL PRO (SELLOS, FIRMA RÁPIDA, MOVER, REHACER, MINIATURAS)
     // =========================================================================
-    let editTool = "text"; // "text" | "check" | "draw" | "whiteout" | "highlight"
+    let editTool = "text"; // "text" | "move" | "check" | "draw" | "whiteout" | "highlight"
     let editBaseImg = null;
     let editOpsByPage = {};
+    let editRedoByPage = {};
     let currentEditPage = 1;
     let editDrawing = false;
     let editStart = null;
     let editCurrentStroke = null;
+    let editDraggingIdx = -1;
+    let editDragOffset = { dx: 0, dy: 0 };
     let editAcroValues = {}; // { [name]: { type, value } }
     let pendingTextPoint = null;
+    let savedSigImageObj = null;
+    let savedSigDataUrl = "";
 
     document.getElementById("editColor").value = prefs.editColor || "#111111";
     document.getElementById("editFontSize").value = prefs.editFontSize || 14;
@@ -1630,24 +1910,77 @@
       savePrefs();
     };
 
+    function selectEditTool(toolName) {
+      editTool = toolName;
+      document.querySelectorAll("[data-edit-tool]").forEach((b) => b.classList.toggle("active", b.dataset.editTool === toolName));
+      const hints = {
+        text: "Toca en cualquier punto de la página para escribir texto",
+        move: "Arrastra cualquier texto, sello o firma colocada para recolocarla",
+        check: "Toca sobre una casilla para estampar una marca de verificación ✓",
+        draw: "Arrastra con el dedo o ratón para dibujar libremente",
+        whiteout: "Arrastra para tapar con un bloque blanco antes de escribir",
+        highlight: "Arrastra para subrayar en amarillo"
+      };
+      document.getElementById("editPreviewInfo").textContent = hints[editTool] || "";
+      if (editTool !== "text") {
+        document.getElementById("editorTextFloatBar").classList.remove("active");
+      }
+      redrawEditPreview();
+    }
+
     document.querySelectorAll("[data-edit-tool]").forEach((btn) => {
+      btn.onclick = () => selectEditTool(btn.dataset.editTool);
+    });
+
+    function pushEditOp(op) {
+      if (!editOpsByPage[currentEditPage]) editOpsByPage[currentEditPage] = [];
+      editOpsByPage[currentEditPage].push(op);
+      editRedoByPage[currentEditPage] = [];
+    }
+
+    document.querySelectorAll("[data-stamp]").forEach((btn) => {
       btn.onclick = () => {
-        document.querySelectorAll("[data-edit-tool]").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        editTool = btn.dataset.editTool;
-        const hints = {
-          text: "Toca en cualquier punto de la página para escribir texto",
-          check: "Toca sobre una casilla para estampar una marca de verificación ✓",
-          draw: "Arrastra con el dedo o ratón para dibujar libremente",
-          whiteout: "Arrastra para tapar con un bloque blanco antes de escribir",
-          highlight: "Arrastra para subrayar en amarillo"
-        };
-        document.getElementById("editPreviewInfo").textContent = hints[editTool];
-        if (editTool !== "text") {
-          document.getElementById("editorTextFloatBar").classList.remove("active");
-        }
+        if (!editBaseImg) return notify("Abre primero un PDF en el editor.");
+        const withDate = document.getElementById("stampAddDateCheck").checked;
+        const label = withDate ? `${btn.dataset.stamp} · ${new Date().toLocaleDateString("es-ES")}` : btn.dataset.stamp;
+        pushEditOp({
+          type: "stamp",
+          x: 0.34,
+          y: 0.14,
+          label,
+          color: btn.dataset.stamp === "CONFIDENCIAL" || btn.dataset.stamp === "PAGADO" ? "#d9381e" : "#1b7a3d"
+        });
+        selectEditTool("move");
+        notify(`Sello "${btn.dataset.stamp}" añadido. Arrástralo donde prefieras.`);
       };
     });
+
+    document.getElementById("btnStampSavedSig").onclick = async () => {
+      if (!editBaseImg) return notify("Abre primero un PDF en el editor.");
+      if (!savedSigDataUrl) {
+        try {
+          const db = await openPdfDb();
+          const rec = await BentoCore.idb.get(db, "signatures", "default");
+          db.close();
+          if (rec && rec.dataUrl) savedSigDataUrl = rec.dataUrl;
+        } catch (e) {}
+      }
+      if (!savedSigDataUrl) return notify("Dibuja y guarda tu firma abajo (03.4) primero.");
+      if (!savedSigImageObj) {
+        savedSigImageObj = new Image();
+        await new Promise((res) => { savedSigImageObj.onload = res; savedSigImageObj.src = savedSigDataUrl; });
+      }
+      pushEditOp({
+        type: "sig",
+        x: 0.36,
+        y: 0.72,
+        w: 0.28,
+        h: 0.1,
+        dataUrl: savedSigDataUrl
+      });
+      selectEditTool("move");
+      notify("Firma guardada añadida. Arrástrala para ajustarla.");
+    };
 
     async function inspectAcroFormFields(file) {
       const { PDFDocument } = getPdfLib();
@@ -1724,11 +2057,44 @@
       }
     }
 
+    async function renderEditThumbStrip(pdfDoc) {
+      const strip = document.getElementById("editThumbStrip");
+      strip.innerHTML = "";
+      if (!pdfDoc || pdfDoc.numPages <= 1) {
+        strip.style.display = pdfDoc && pdfDoc.numPages === 1 ? "flex" : "none";
+      } else {
+        strip.style.display = "flex";
+      }
+      const limit = Math.min(pdfDoc.numPages, 24);
+      for (let i = 1; i <= limit; i++) {
+        const page = await pdfDoc.getPage(i);
+        const vp = page.getViewport({ scale: 0.2 });
+        const item = document.createElement("button");
+        item.type = "button";
+        item.className = "thumb-item" + (i === currentEditPage ? " active" : "");
+        item.dataset.page = String(i);
+        const cvs = document.createElement("canvas");
+        cvs.width = vp.width;
+        cvs.height = vp.height;
+        await page.render({ canvasContext: cvs.getContext("2d"), viewport: vp }).promise;
+        const lbl = document.createElement("span");
+        lbl.textContent = `Pág ${i}`;
+        item.appendChild(cvs);
+        item.appendChild(lbl);
+        item.onclick = () => {
+          document.getElementById("editPageNum").value = i;
+          renderEditPreview(false);
+        };
+        strip.appendChild(item);
+      }
+    }
+
     async function renderEditPreview(resetAll = false) {
-      const file = document.getElementById("editPdfFile").files[0];
+      const file = document.getElementById("editPdfFile").files[0] || receivedHandoffFile;
       if (!file) return;
       if (resetAll) {
         editOpsByPage = {};
+        editRedoByPage = {};
         await inspectAcroFormFields(file);
       }
       try {
@@ -1749,9 +2115,36 @@
 
         document.getElementById("editPreviewStage").classList.add("active");
         redrawEditPreview();
+        if (resetAll) {
+          renderEditThumbStrip(pdf);
+        } else {
+          document.querySelectorAll("#editThumbStrip .thumb-item").forEach((el) => {
+            el.classList.toggle("active", Number(el.dataset.page) === currentEditPage);
+          });
+        }
       } catch (err) {
         notify("No se pudo abrir la vista previa del PDF.");
       }
+    }
+
+    function getOpNormalizedBounds(op, c) {
+      if (op.type === "sig") {
+        return { x: op.x, y: op.y, w: op.w || 0.28, h: op.h || 0.1 };
+      }
+      if (op.type === "stamp") {
+        const w = Math.max(0.24, Math.min(0.65, (op.label.length * 0.015) + 0.05));
+        return { x: op.x, y: op.y, w, h: 0.055 };
+      }
+      if (op.type === "text") {
+        const lines = (op.text || "").split("\n");
+        const maxLen = Math.max(...lines.map((l) => l.length), 3);
+        const scaledPx = (op.size / 595);
+        return { x: op.x, y: op.y, w: Math.min(0.6, maxLen * scaledPx * 0.65 + 0.03), h: lines.length * scaledPx * 1.3 + 0.02 };
+      }
+      if (op.type === "check") {
+        return { x: op.x - 0.025, y: op.y - 0.025, w: 0.05, h: 0.05 };
+      }
+      return null;
     }
 
     function redrawEditPreview(tempOp = null) {
@@ -1763,7 +2156,7 @@
       const ops = [...(editOpsByPage[currentEditPage] || [])];
       if (tempOp) ops.push(tempOp);
 
-      ops.forEach((op) => {
+      ops.forEach((op, idx) => {
         if (op.type === "whiteout") {
           ctx.fillStyle = "#ffffff";
           ctx.fillRect(op.x * c.width, op.y * c.height, op.w * c.width, op.h * c.height);
@@ -1805,10 +2198,37 @@
           ctx.fillStyle = op.color;
           ctx.textBaseline = "top";
           const lines = op.text.split("\n");
-          lines.forEach((ln, idx) => {
-            ctx.fillText(ln, op.x * c.width, op.y * c.height + idx * (scaledPx * 1.2));
+          lines.forEach((ln, lineI) => {
+            ctx.fillText(ln, op.x * c.width, op.y * c.height + lineI * (scaledPx * 1.2));
           });
           ctx.restore();
+        } else if (op.type === "stamp") {
+          const b = getOpNormalizedBounds(op, c);
+          ctx.save();
+          ctx.strokeStyle = op.color || "#1b7a3d";
+          ctx.fillStyle = op.color === "#d9381e" ? "rgba(217, 56, 30, 0.1)" : "rgba(27, 122, 61, 0.1)";
+          ctx.lineWidth = 2.5;
+          ctx.fillRect(b.x * c.width, b.y * c.height, b.w * c.width, b.h * c.height);
+          ctx.strokeRect(b.x * c.width, b.y * c.height, b.w * c.width, b.h * c.height);
+          ctx.fillStyle = op.color || "#1b7a3d";
+          ctx.font = `800 ${Math.max(10, Math.round(c.width * 0.017))}px monospace`;
+          ctx.textBaseline = "middle";
+          ctx.fillText(op.label, (b.x + 0.012) * c.width, (b.y + b.h / 2) * c.height);
+          ctx.restore();
+        } else if (op.type === "sig" && savedSigImageObj) {
+          ctx.drawImage(savedSigImageObj, op.x * c.width, op.y * c.height, op.w * c.width, op.h * c.height);
+        }
+
+        if (editTool === "move") {
+          const b = getOpNormalizedBounds(op, c);
+          if (b) {
+            ctx.save();
+            ctx.strokeStyle = idx === editDraggingIdx ? "#e85d1a" : "#565650";
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([4, 3]);
+            ctx.strokeRect(b.x * c.width - 2, b.y * c.height - 2, b.w * c.width + 4, b.h * c.height + 4);
+            ctx.restore();
+          }
         }
       });
     }
@@ -1819,13 +2239,25 @@
     document.getElementById("btnEditUndo").onclick = () => {
       const list = editOpsByPage[currentEditPage];
       if (list && list.length) {
-        list.pop();
+        const popped = list.pop();
+        if (!editRedoByPage[currentEditPage]) editRedoByPage[currentEditPage] = [];
+        editRedoByPage[currentEditPage].push(popped);
+        redrawEditPreview();
+      }
+    };
+
+    document.getElementById("btnEditRedo").onclick = () => {
+      const rList = editRedoByPage[currentEditPage];
+      if (rList && rList.length) {
+        if (!editOpsByPage[currentEditPage]) editOpsByPage[currentEditPage] = [];
+        editOpsByPage[currentEditPage].push(rList.pop());
         redrawEditPreview();
       }
     };
 
     document.getElementById("btnEditClearPage").onclick = () => {
       editOpsByPage[currentEditPage] = [];
+      editRedoByPage[currentEditPage] = [];
       redrawEditPreview();
     };
 
@@ -1833,8 +2265,7 @@
       const inp = document.getElementById("editorInlineInput");
       const text = inp.value.trim();
       if (!text || !pendingTextPoint) return;
-      if (!editOpsByPage[currentEditPage]) editOpsByPage[currentEditPage] = [];
-      editOpsByPage[currentEditPage].push({
+      pushEditOp({
         type: "text",
         x: pendingTextPoint.x,
         y: pendingTextPoint.y,
@@ -1862,18 +2293,31 @@
       const color = document.getElementById("editColor").value;
       const size = Number(document.getElementById("editFontSize").value) || 14;
 
+      if (editTool === "move") {
+        const list = editOpsByPage[currentEditPage] || [];
+        editDraggingIdx = -1;
+        for (let i = list.length - 1; i >= 0; i--) {
+          const b = getOpNormalizedBounds(list[i], editCanvas);
+          if (b && nx >= b.x - 0.02 && nx <= b.x + b.w + 0.02 && ny >= b.y - 0.02 && ny <= b.y + b.h + 0.02) {
+            editDraggingIdx = i;
+            editDragOffset = { dx: nx - list[i].x, dy: ny - list[i].y };
+            break;
+          }
+        }
+        redrawEditPreview();
+        return;
+      }
+
       if (editTool === "text") {
         pendingTextPoint = { x: nx, y: ny };
         const box = document.getElementById("editorTextFloatBar");
         box.classList.add("active");
-        const inp = document.getElementById("editorInlineInput");
-        inp.focus();
+        document.getElementById("editorInlineInput").focus();
         return;
       }
 
       if (editTool === "check") {
-        if (!editOpsByPage[currentEditPage]) editOpsByPage[currentEditPage] = [];
-        editOpsByPage[currentEditPage].push({ type: "check", x: nx, y: ny, size, color });
+        pushEditOp({ type: "check", x: nx, y: ny, size, color });
         redrawEditPreview();
         return;
       }
@@ -1890,11 +2334,21 @@
     });
 
     editCanvas.addEventListener("pointermove", (e) => {
-      if (!editDrawing || !editStart) return;
       const r = editCanvas.getBoundingClientRect();
       const cx = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
       const cy = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
 
+      if (editTool === "move" && editDraggingIdx !== -1) {
+        const op = (editOpsByPage[currentEditPage] || [])[editDraggingIdx];
+        if (op) {
+          op.x = Math.max(0, Math.min(0.92, cx - editDragOffset.dx));
+          op.y = Math.max(0, Math.min(0.95, cy - editDragOffset.dy));
+          redrawEditPreview();
+        }
+        return;
+      }
+
+      if (!editDrawing || !editStart) return;
       if (editTool === "draw" && editCurrentStroke) {
         editCurrentStroke.points.push({ x: cx, y: cy });
         redrawEditPreview(editCurrentStroke);
@@ -1910,16 +2364,18 @@
     });
 
     window.addEventListener("pointerup", (e) => {
+      if (editDraggingIdx !== -1) {
+        editDraggingIdx = -1;
+        redrawEditPreview();
+      }
       if (!editDrawing || !editStart) return;
       editDrawing = false;
       const r = editCanvas.getBoundingClientRect();
       const cx = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
       const cy = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
 
-      if (!editOpsByPage[currentEditPage]) editOpsByPage[currentEditPage] = [];
-
       if (editTool === "draw" && editCurrentStroke && editCurrentStroke.points.length > 1) {
-        editOpsByPage[currentEditPage].push(editCurrentStroke);
+        pushEditOp(editCurrentStroke);
       } else if (editTool === "whiteout" || editTool === "highlight") {
         const box = {
           type: editTool,
@@ -1929,7 +2385,7 @@
           h: Math.abs(cy - editStart.y)
         };
         if (box.w > 0.008 && box.h > 0.008) {
-          editOpsByPage[currentEditPage].push(box);
+          pushEditOp(box);
         }
       }
 
@@ -1939,7 +2395,7 @@
     });
 
     async function buildEditedPdfBytes() {
-      const file = document.getElementById("editPdfFile").files[0];
+      const file = document.getElementById("editPdfFile").files[0] || receivedHandoffFile;
       if (!file) {
         notify("Selecciona primero un archivo PDF para editar.");
         return null;
@@ -1947,6 +2403,7 @@
       const { PDFDocument, rgb, StandardFonts } = getPdfLib();
       const doc = await PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true });
       const font = await doc.embedFont(StandardFonts.Helvetica);
+      const boldFont = await doc.embedFont(StandardFonts.HelveticaBold);
 
       try {
         const form = doc.getForm();
@@ -1970,13 +2427,14 @@
       } catch (e) {}
 
       const pages = doc.getPages();
-      pages.forEach((page, idx) => {
+      for (let idx = 0; idx < pages.length; idx++) {
+        const page = pages[idx];
         const pNum = idx + 1;
         const ops = editOpsByPage[pNum] || [];
-        if (!ops.length) return;
+        if (!ops.length) continue;
         const { width, height } = page.getSize();
 
-        ops.forEach((op) => {
+        for (const op of ops) {
           if (op.type === "whiteout") {
             page.drawRectangle({
               x: op.x * width,
@@ -2000,18 +2458,8 @@
             const cx = op.x * width;
             const cy = height - op.y * height;
             const thick = Math.max(1.5, s * 0.16);
-            page.drawLine({
-              start: { x: cx - s * 0.45, y: cy },
-              end: { x: cx - s * 0.12, y: cy - s * 0.38 },
-              thickness: thick,
-              color: col
-            });
-            page.drawLine({
-              start: { x: cx - s * 0.12, y: cy - s * 0.38 },
-              end: { x: cx + s * 0.52, y: cy + s * 0.4 },
-              thickness: thick,
-              color: col
-            });
+            page.drawLine({ start: { x: cx - s * 0.45, y: cy }, end: { x: cx - s * 0.12, y: cy - s * 0.38 }, thickness: thick, color: col });
+            page.drawLine({ start: { x: cx - s * 0.12, y: cy - s * 0.38 }, end: { x: cx + s * 0.52, y: cy + s * 0.4 }, thickness: thick, color: col });
           } else if (op.type === "draw" && op.points && op.points.length > 1) {
             const strokeColor = hexToRgbNorm(op.color);
             for (let i = 1; i < op.points.length; i++) {
@@ -2037,9 +2485,31 @@
                 color: textColor
               });
             });
+          } else if (op.type === "stamp") {
+            const col = hexToRgbNorm(op.color || "#1b7a3d");
+            const rw = Math.max(0.24, Math.min(0.65, (op.label.length * 0.015) + 0.05)) * width;
+            const rh = 0.055 * height;
+            const rx = op.x * width;
+            const ry = height - (op.y * height + rh);
+            page.drawRectangle({ x: rx, y: ry, width: rw, height: rh, borderColor: col, borderWidth: 1.8, color: col, opacity: 0.12 });
+            page.drawText(sanitizeWinAnsi(op.label), {
+              x: rx + width * 0.012,
+              y: ry + rh * 0.36,
+              size: Math.max(9, width * 0.016),
+              font: boldFont,
+              color: col
+            });
+          } else if (op.type === "sig" && op.dataUrl) {
+            const emb = await doc.embedPng(op.dataUrl);
+            page.drawImage(emb, {
+              x: op.x * width,
+              y: height - (op.y + op.h) * height,
+              width: op.w * width,
+              height: op.h * height
+            });
           }
-        });
-      });
+        }
+      }
 
       return {
         bytes: await doc.save(),
@@ -2243,8 +2713,10 @@
         const rec = await BentoCore.idb.get(db, "signatures", "default");
         db.close();
         if (rec && rec.dataUrl) {
+          savedSigDataUrl = rec.dataUrl;
           const img = new Image();
           img.onload = () => {
+            savedSigImageObj = img;
             resizeSigCanvas();
             sigCtx.drawImage(img, 0, 0, sigCanvas.width, sigCanvas.height);
             hasSig = true;
@@ -2258,10 +2730,15 @@
     document.getElementById("btnSaveSigDb").onclick = async () => {
       if (!hasSig) return notify("Dibuja primero tu firma en el recuadro.");
       try {
+        const dataUrl = sigCanvas.toDataURL("image/png");
+        savedSigDataUrl = dataUrl;
+        const img = new Image();
+        img.onload = () => { savedSigImageObj = img; };
+        img.src = dataUrl;
         const db = await openPdfDb();
         await BentoCore.idb.put(db, "signatures", {
           id: "default",
-          dataUrl: sigCanvas.toDataURL("image/png"),
+          dataUrl,
           updatedAt: Date.now()
         });
         db.close();
@@ -2655,9 +3132,127 @@
     document.getElementById("btnRedact").onclick = () => runRedact(false);
     document.getElementById("btnRedactShare").onclick = () => runRedact(true);
 
+    function jumpToCard(targetSelectorOrId) {
+      const card = document.getElementById(targetSelectorOrId) || document.querySelector(targetSelectorOrId);
+      if (!card) return;
+      const panel = card.closest("[id^='tab-'], .tab-panel, .tab-content");
+      if (panel && panel.id) {
+        const key = panel.id.replace(/^tab-/, "");
+        const tabBtn = document.querySelector(`[data-tab="${key}"], [data-tab="${panel.id}"], [aria-controls="${panel.id}"]`);
+        if (tabBtn) tabBtn.click();
+      }
+      setTimeout(() => {
+        card.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 60);
+    }
+
+    const ACTION_TARGET_MAP = {
+      editor: () => document.getElementById("card-editor") || document.getElementById("editPdfFile")?.closest("section, .card"),
+      sign: () => document.getElementById("card-sign") || document.getElementById("signFile")?.closest("section, .card"),
+      redact: () => document.getElementById("card-redact") || document.getElementById("redactFile")?.closest("section, .card"),
+      merge: () => document.getElementById("card-merge") || document.getElementById("mergeFiles")?.closest("section, .card"),
+      reorder: () => document.getElementById("card-reorder") || document.getElementById("reorderPdfFile")?.closest("section, .card"),
+      word2pdf: () => document.getElementById("card-word2pdf") || document.getElementById("wordToPdfFile")?.closest("section, .card") || document.querySelector("[id*='word']"),
+      compress: () => document.getElementById("card-compress") || document.getElementById("compFile")?.closest("section, .card"),
+      img2pdf: () => document.getElementById("card-img2pdf") || document.getElementById("img2pdfSize")?.closest("section, .card")
+    };
+
+    function routeAction(action) {
+      if (!action) return;
+      const resolver = ACTION_TARGET_MAP[action];
+      const el = resolver ? resolver() : document.getElementById("card-" + action);
+      if (el) {
+        if (!el.id) el.id = "card-target-" + action;
+        jumpToCard(el.id);
+      }
+    }
+
+    async function initHandoffReceiver() {
+      if (!BentoCore.handoff || typeof BentoCore.handoff.consume !== "function") return;
+      let rec;
+      try {
+        rec = await BentoCore.handoff.consume("pdf");
+      } catch (_) {
+        return;
+      }
+      if (!rec || !rec.blob) return;
+
+      const fileName = rec.filename || "Documento-Recibido.pdf";
+      const fileMime = rec.mime || rec.blob.type || "application/pdf";
+      const file = new File([rec.blob], fileName, { type: fileMime });
+      receivedHandoffFile = file;
+      window.receivedHandoffFile = file;
+
+      const targets = ["editPdfFile", "signFile", "redactFile", "compFile", "reorderPdfFile"];
+      targets.forEach((id) => {
+        const input = document.getElementById(id);
+        if (input && typeof assignFileToInput === "function") {
+          try { assignFileToInput(input, file); } catch (_) {}
+        }
+      });
+
+      const banner = document.getElementById("handoffBanner");
+      if (banner) {
+        const textEl = document.getElementById("handoffText") || banner.querySelector(".handoff-meta, [data-handoff-meta]");
+        if (textEl) {
+          const kb = BentoCore.formatBytes ? BentoCore.formatBytes(file.size) : `${Math.round(file.size / 1024)} KB`;
+          textEl.textContent = `${fileName} (${kb}) listo para editar, firmar, censurar o comprimir.`;
+        }
+        banner.hidden = false;
+        banner.style.display = "flex";
+
+        const bindBtn = (id, action, afterFn) => {
+          const btn = document.getElementById(id);
+          if (!btn) return;
+          btn.onclick = () => {
+            routeAction(action);
+            if (typeof afterFn === "function") afterFn();
+          };
+        };
+
+        bindBtn("btnHandoffEdit", "editor", () => {
+          if (typeof renderEditPreview === "function") renderEditPreview(true);
+        });
+        bindBtn("btnHandoffSign", "sign", () => {
+          const el = document.getElementById("signFile");
+          if (el) el.dispatchEvent(new Event("change"));
+        });
+        bindBtn("btnHandoffRedact", "redact", () => {
+          const el = document.getElementById("redactFile");
+          if (el) el.dispatchEvent(new Event("change"));
+        });
+        bindBtn("btnHandoffCompress", "compress", () => {
+          const el = document.getElementById("compFile");
+          if (el) el.dispatchEvent(new Event("change"));
+        });
+
+        const closeBtn = document.getElementById("btnHandoffClose") || banner.querySelector("[data-handoff-close]");
+        if (closeBtn) {
+          closeBtn.onclick = () => { banner.style.display = "none"; };
+        }
+      }
+
+      const desiredAction = rec.targetAction || BentoCore.getActionParam() || "editor";
+      routeAction(desiredAction);
+      if (desiredAction === "editor" && typeof renderEditPreview === "function") {
+        setTimeout(() => {
+          try { renderEditPreview(true); } catch (_) {}
+        }, 120);
+      } else if (desiredAction === "sign") {
+        document.getElementById("signFile")?.dispatchEvent(new Event("change"));
+      }
+      BentoCore.toast(`Documento recibido en Bento PDF: ${fileName}`);
+    }
+
     BentoCore.mountAppBar({
       appId: "pdf",
       appName: "Bento PDF",
+      extraActions: [
+        { label: "Ir a Editor Visual", onClick: () => routeAction("editor") },
+        { label: "Ir a Firmar PDF", onClick: () => routeAction("sign") },
+        { label: "Ir a Reordenar páginas", onClick: () => routeAction("reorder") },
+        { label: "Ir a Censurar DNI", onClick: () => routeAction("redact") }
+      ],
       onBack: () => {
         if (pdfQuickResults.classList.contains("open")) {
           pdfQuickResults.classList.remove("open");
@@ -2674,6 +3269,8 @@
 
     loadSavedSignature();
     renderRecentDocs();
+    routeAction(BentoCore.getActionParam());
+    initHandoffReceiver();
 
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {

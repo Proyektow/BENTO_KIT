@@ -1,0 +1,33 @@
+{
+  "id": "/BENTO_KIT/calc/",
+  "name": "Bento Calc — Calculadora, Unidades y Divisas",
+  "short_name": "Bento Calc",
+  "description": "Calculadora táctica con cinta de historial, conversor de unidades, IVA España y divisas sin conexión.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "lang": "es-ES",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f5f5f3",
+  "theme_color": "#f5f5f3",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

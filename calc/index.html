@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f5f5f3" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Bento Calc" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>Bento Calc · Calculadora, Unidades y Divisas</title>
+  <link rel="stylesheet" href="../shared/bento-core.css" />
+  <script src="../shared/bento-core.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100dvh;
+      padding: 12px 10px calc(24px + env(safe-area-inset-bottom));
+      line-height: 1.4;
+    }
+
+    .app {
+      max-width: 820px;
+      margin: 0 auto;
+      display: grid;
+      gap: 12px;
+    }
+
+    header.app-header {
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 11px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .brand h1 {
+      font-size: 1.05rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .brand h1 span { color: var(--accent); }
+
+    .brand .sub {
+      font-family: var(--mono);
+      font-size: 0.64rem;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .tab-btn {
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
+      color: var(--ink);
+      min-height: 44px;
+      padding: 8px 6px;
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--ink);
+      color: var(--surface);
+    }
+
+    .panel { display: none; gap: 12px; flex-direction: column; }
+    .panel.active { display: flex; }
+
+    .card {
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-title {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .calc-screen {
+      background: #dfe5d8;
+      border: 2px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: center;
+      min-height: 86px;
+      gap: 4px;
+      overflow: hidden;
+    }
+
+    .calc-expr {
+      font-family: var(--mono);
+      font-size: 0.92rem;
+      color: #464e41;
+      word-break: break-all;
+      text-align: right;
+      min-height: 1.2em;
+    }
+
+    .calc-result {
+      font-family: var(--mono);
+      font-size: 1.85rem;
+      font-weight: 900;
+      color: #111111;
+      font-variant-numeric: tabular-nums;
+      word-break: break-all;
+      text-align: right;
+    }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .key-btn {
+      min-height: 52px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 1.08rem;
+      font-weight: 800;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .key-btn:active { transform: translateY(1px); background: var(--surface-2); }
+    .key-btn.op { background: var(--surface-2); color: var(--ink); }
+    .key-btn.fn { background: #eaeae4; color: var(--accent); }
+    .key-btn.eq { background: var(--accent); color: #ffffff; }
+
+    .tape-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+
+    .tape-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--bg);
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      cursor: pointer;
+      min-height: 44px;
+    }
+
+    .tape-item strong { color: var(--ok); font-size: 0.84rem; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .field label {
+      font-family: var(--mono);
+      font-size: 0.64rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .result-box {
+      background: var(--surface-2);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .result-big {
+      font-size: 1.2rem;
+      font-weight: 900;
+      color: var(--ok);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    .rates-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .rate-cell {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--bg);
+      font-family: var(--mono);
+      font-size: 0.72rem;
+    }
+
+    .rate-cell input {
+      width: 100%;
+      min-height: 34px;
+      padding: 4px 6px;
+      font-size: 0.76rem;
+    }
+
+    @media (max-width: 640px) {
+      .tabs { grid-template-columns: repeat(2, 1fr); }
+      .grid-2 { grid-template-columns: 1fr; }
+      .rates-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="app-header">
+      <div class="brand">
+        <h1><span>BENTO</span> CALC</h1>
+        <div class="sub">Calculadora con Cinta · Unidades · IVA · Divisas</div>
+      </div>
+    </header>
+
+    <nav class="tabs">
+      <button type="button" class="tab-btn active" data-tab="tab-calc">01 · Calculadora</button>
+      <button type="button" class="tab-btn" data-tab="tab-units">02 · Unidades</button>
+      <button type="button" class="tab-btn" data-tab="tab-finance">03 · Finanzas / IVA</button>
+      <button type="button" class="tab-btn" data-tab="tab-currency">04 · Divisas</button>
+    </nav>
+
+    <!-- 01 · CALCULADORA Y CINTA -->
+    <section class="panel active" id="tab-calc">
+      <div class="card">
+        <div class="calc-screen">
+          <div class="calc-expr" id="calcDisplay">0</div>
+          <div class="calc-result" id="calcPreview">0</div>
+        </div>
+
+        <div class="keypad" id="calcKeypad">
+          <button type="button" class="key-btn fn" data-key="C">C</button>
+          <button type="button" class="key-btn fn" data-key="BS">⌫</button>
+          <button type="button" class="key-btn op" data-key="%">%</button>
+          <button type="button" class="key-btn op" data-key="/">÷</button>
+
+          <button type="button" class="key-btn" data-key="7">7</button>
+          <button type="button" class="key-btn" data-key="8">8</button>
+          <button type="button" class="key-btn" data-key="9">9</button>
+          <button type="button" class="key-btn op" data-key="*">×</button>
+
+          <button type="button" class="key-btn" data-key="4">4</button>
+          <button type="button" class="key-btn" data-key="5">5</button>
+          <button type="button" class="key-btn" data-key="6">6</button>
+          <button type="button" class="key-btn op" data-key="-">−</button>
+
+          <button type="button" class="key-btn" data-key="1">1</button>
+          <button type="button" class="key-btn" data-key="2">2</button>
+          <button type="button" class="key-btn" data-key="3">3</button>
+          <button type="button" class="key-btn op" data-key="+">+</button>
+
+          <button type="button" class="key-btn op" data-key="SIGN">±</button>
+          <button type="button" class="key-btn" data-key="0">0</button>
+          <button type="button" class="key-btn" data-key=".">,</button>
+          <button type="button" class="key-btn eq" data-key="=">=</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">Cinta de Cálculos</span>
+          <button type="button" class="bk-btn" id="btnCopyLastCalc">Copiar último resultado</button>
+        </div>
+        <div class="tape-list" id="calcTape"></div>
+      </div>
+    </section>
+
+    <!-- 02 · CONVERSOR DE UNIDADES -->
+    <section class="panel" id="tab-units">
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">Conversor Instantáneo de Unidades</span>
+        </div>
+
+        <div class="row" id="unitCategoryChips">
+          <button type="button" class="bk-chip active" data-ucat="length">Longitud</button>
+          <button type="button" class="bk-chip" data-ucat="mass">Peso / Masa</button>
+          <button type="button" class="bk-chip" data-ucat="volume">Volumen</button>
+          <button type="button" class="bk-chip" data-ucat="temp">Temperatura</button>
+          <button type="button" class="bk-chip" data-ucat="area">Superficie</button>
+          <button type="button" class="bk-chip" data-ucat="speed">Velocidad</button>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="unitInputVal">Valor de origen</label>
+            <input type="number" id="unitInputVal" step="any" value="1" />
+            <select id="unitFromSelect"></select>
+          </div>
+          <div class="field">
+            <label for="unitToSelect">Unidad de destino</label>
+            <select id="unitToSelect"></select>
+            <button type="button" class="bk-btn" id="btnSwapUnits" style="margin-top:4px;">⇄ Invertir unidades</button>
+          </div>
+        </div>
+
+        <div class="result-box">
+          <span>Equivalencia:</span>
+          <span class="result-big" id="unitResultText">—</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 · FINANZAS (IVA, DESCUENTO, PROPINA, REGLA DE TRES) -->
+    <section class="panel" id="tab-finance">
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">IVA España (21 % · 10 % · 4 %)</span>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="vatAmountInput">Importe (€)</label>
+            <input type="number" id="vatAmountInput" step="0.01" value="100" />
+          </div>
+          <div class="field">
+            <label for="vatRateSelect">Tipo de IVA y Modo</label>
+            <div class="row">
+              <select id="vatRateSelect" style="flex:1;">
+                <option value="21" selected>General 21 %</option>
+                <option value="10">Reducido 10 %</option>
+                <option value="4">Superreducido 4 %</option>
+              </select>
+              <select id="vatModeSelect" style="flex:1;">
+                <option value="add">Añadir IVA</option>
+                <option value="strip">Desglosar IVA</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="result-box" id="vatResultBox">
+          <span>Base: 100,00 € · IVA: 21,00 €</span>
+          <span class="result-big">121,00 €</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><span class="card-title">Descuento y Rebajas</span></div>
+          <div class="field">
+            <label for="discPriceInput">Precio original (€)</label>
+            <input type="number" id="discPriceInput" step="0.01" value="80" />
+          </div>
+          <div class="field">
+            <label for="discPctInput">Descuento (%)</label>
+            <input type="number" id="discPctInput" step="1" min="0" max="100" value="25" />
+          </div>
+          <div class="result-box" id="discResultBox">
+            <span>Ahorras 20,00 €</span>
+            <span class="result-big">60,00 €</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="card-title">Propina / Reparto Rápido</span></div>
+          <div class="field">
+            <label for="tipTotalInput">Cuenta total (€)</label>
+            <input type="number" id="tipTotalInput" step="0.01" value="64" />
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="tipPctInput">Propina (%)</label>
+              <input type="number" id="tipPctInput" step="1" min="0" value="10" />
+            </div>
+            <div class="field">
+              <label for="tipPeopleInput">Personas</label>
+              <input type="number" id="tipPeopleInput" step="1" min="1" value="4" />
+            </div>
+          </div>
+          <div class="result-box" id="tipResultBox">
+            <span>Total 70,40 €</span>
+            <span class="result-big">17,60 € / pers.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span class="card-title">Regla de Tres Simple Directa</span></div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Si A corresponde a B...</label>
+            <div class="row">
+              <input type="number" id="r3A" step="any" value="100" style="flex:1;" placeholder="A" />
+              <span>→</span>
+              <input type="number" id="r3B" step="any" value="15" style="flex:1;" placeholder="B" />
+            </div>
+          </div>
+          <div class="field">
+            <label>Entonces C corresponde a...</label>
+            <div class="row">
+              <input type="number" id="r3C" step="any" value="250" style="flex:1;" placeholder="C" />
+              <span>→</span>
+              <strong id="r3Result" class="result-big" style="min-width:80px; text-align:right;">37,5</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 · CONVERSOR DE DIVISAS SIN CONEXIÓN -->
+    <section class="panel" id="tab-currency">
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">Conversor de Divisas (Modo Local Editable)</span>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="curAmountInput">Cantidad</label>
+            <input type="number" id="curAmountInput" step="any" value="100" />
+            <select id="curFromSelect"></select>
+          </div>
+          <div class="field">
+            <label for="curToSelect">Convertir a</label>
+            <select id="curToSelect"></select>
+            <button type="button" class="bk-btn" id="btnSwapCur" style="margin-top:4px;">⇄ Invertir divisas</button>
+          </div>
+        </div>
+
+        <div class="result-box">
+          <span id="curRateHint">1 EUR = 1,08 USD</span>
+          <span class="result-big" id="curResultText">108,00 USD</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">Tasas Referencia Base (1 EUR =)</span>
+          <button type="button" class="bk-btn" id="btnResetRates">Restablecer tasas</button>
+        </div>
+        <div class="rates-grid" id="ratesEditorGrid"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const TAPE_KEY = "bentocalc_tape_v1";
+      const RATES_KEY = "bentocalc_rates_v1";
+
+      const DEFAULT_RATES = {
+        EUR: 1,
+        USD: 1.08,
+        GBP: 0.85,
+        JPY: 164.5,
+        CHF: 0.96,
+        MXN: 21.4,
+        COP: 4480,
+        ARS: 1090,
+        CAD: 1.51,
+        AUD: 1.66,
+        BRL: 6.18,
+        CNY: 7.82
+      };
+
+      const CUR_NAMES = {
+        EUR: "EUR · Euro",
+        USD: "USD · Dólar EE. UU.",
+        GBP: "GBP · Libra esterlina",
+        JPY: "JPY · Yen japonés",
+        CHF: "CHF · Franco suizo",
+        MXN: "MXN · Peso mexicano",
+        COP: "COP · Peso colombiano",
+        ARS: "ARS · Peso argentino",
+        CAD: "CAD · Dólar canadiense",
+        AUD: "AUD · Dólar australiano",
+        BRL: "BRL · Real brasileño",
+        CNY: "CNY · Yuan chino"
+      };
+
+      const UNIT_GROUPS = {
+        length: {
+          m: { label: "Metro (m)", factor: 1 },
+          km: { label: "Kilómetro (km)", factor: 1000 },
+          cm: { label: "Centímetro (cm)", factor: 0.01 },
+          mm: { label: "Milímetro (mm)", factor: 0.001 },
+          inch: { label: "Pulgada (in)", factor: 0.0254 },
+          ft: { label: "Pie (ft)", factor: 0.3048 },
+          yd: { label: "Yarda (yd)", factor: 0.9144 },
+          mi: { label: "Milla (mi)", factor: 1609.344 }
+        },
+        mass: {
+          kg: { label: "Kilogramo (kg)", factor: 1 },
+          g: { label: "Gramo (g)", factor: 0.001 },
+          mg: { label: "Miligramo (mg)", factor: 0.000001 },
+          t: { label: "Tonelada (t)", factor: 1000 },
+          lb: { label: "Libra (lb)", factor: 0.45359237 },
+          oz: { label: "Onza (oz)", factor: 0.028349523 }
+        },
+        volume: {
+          l: { label: "Litro (l)", factor: 1 },
+          ml: { label: "Mililitro (ml)", factor: 0.001 },
+          cl: { label: "Centilitro (cl)", factor: 0.01 },
+          m3: { label: "Metro cúbico (m³)", factor: 1000 },
+          cup: { label: "Taza cocina (250 ml)", factor: 0.25 },
+          gal: { label: "Galón EE. UU.", factor: 3.78541178 }
+        },
+        temp: {
+          c: { label: "Grados Celsius (°C)" },
+          f: { label: "Grados Fahrenheit (°F)" },
+          k: { label: "Kelvin (K)" }
+        },
+        area: {
+          m2: { label: "Metro cuadrado (m²)", factor: 1 },
+          km2: { label: "Kilómetro cuadrado (km²)", factor: 1000000 },
+          ha: { label: "Hectárea (ha)", factor: 10000 },
+          ft2: { label: "Pie cuadrado (ft²)", factor: 0.092903 }
+        },
+        speed: {
+          kmh: { label: "Kilómetros/hora (km/h)", factor: 1 / 3.6 },
+          ms: { label: "Metros/segundo (m/s)", factor: 1 },
+          mph: { label: "Millas/hora (mph)", factor: 0.44704 },
+          kn: { label: "Nudos (kt)", factor: 0.514444 }
+        }
+      };
+
+      let expr = "";
+      let tape = BentoCore.storage.getJson(TAPE_KEY, []);
+      if (!Array.isArray(tape)) tape = [];
+      let rates = Object.assign({}, DEFAULT_RATES, BentoCore.storage.getJson(RATES_KEY, {}));
+      let activeUCat = "length";
+
+      // --- Tabs ---
+      function switchTab(tabId) {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tabId));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === tabId));
+      }
+
+      document.querySelectorAll(".tab-btn").forEach((b) => {
+        b.onclick = () => switchTab(b.dataset.tab);
+      });
+
+      // --- Parser aritmético seguro (sin eval / Function) ---
+      function evalSafeExpr(raw) {
+        const clean = String(raw || "")
+          .replace(/×/g, "*")
+          .replace(/÷/g, "/")
+          .replace(/−/g, "-")
+          .replace(/,/g, ".")
+          .replace(/\s+/g, "");
+        if (!clean || !/^[0-9+\-*/().%]+$/.test(clean)) return NaN;
+
+        let pos = 0;
+
+        function parseExpression() {
+          let left = parseTerm();
+          while (pos < clean.length && (clean[pos] === "+" || clean[pos] === "-")) {
+            const op = clean[pos++];
+            const right = parseTerm();
+            left = op === "+" ? left + right : left - right;
+          }
+          return left;
+        }
+
+        function parseTerm() {
+          let left = parseFactor();
+          while (pos < clean.length && (clean[pos] === "*" || clean[pos] === "/")) {
+            const op = clean[pos++];
+            const right = parseFactor();
+            if (op === "*") left *= right;
+            else left = right === 0 ? NaN : left / right;
+          }
+          return left;
+        }
+
+        function parseFactor() {
+          if (clean[pos] === "+") { pos++; return parseFactor(); }
+          if (clean[pos] === "-") { pos++; return -parseFactor(); }
+          let val;
+          if (clean[pos] === "(") {
+            pos++;
+            val = parseExpression();
+            if (clean[pos] === ")") pos++;
+          } else {
+            const start = pos;
+            while (pos < clean.length && /[0-9.]/.test(clean[pos])) pos++;
+            if (start === pos) return NaN;
+            val = Number(clean.slice(start, pos));
+          }
+          while (clean[pos] === "%") {
+            pos++;
+            val = val / 100;
+          }
+          return val;
+        }
+
+        const out = parseExpression();
+        if (pos !== clean.length || !Number.isFinite(out)) return NaN;
+        return Number(out.toFixed(10));
+      }
+
+      function fmtNumEs(num, maxDec = 6) {
+        if (!Number.isFinite(num)) return "Error";
+        return num.toLocaleString("es-ES", { maximumFractionDigits: maxDec });
+      }
+
+      const calcDisplay = document.getElementById("calcDisplay");
+      const calcPreview = document.getElementById("calcPreview");
+
+      function updateCalcScreen() {
+        calcDisplay.textContent = expr ? expr.replace(/\*/g, "×").replace(/\//g, "÷").replace(/\./g, ",") : "0";
+        const val = expr ? evalSafeExpr(expr) : 0;
+        calcPreview.textContent = Number.isFinite(val) ? fmtNumEs(val, 8) : "…";
+      }
+
+      function renderTape() {
+        const list = document.getElementById("calcTape");
+        list.innerHTML = "";
+        if (!tape.length) {
+          list.innerHTML = `<div style="font-family:var(--mono);font-size:0.7rem;color:var(--muted);">Sin operaciones guardadas todavía.</div>`;
+          return;
+        }
+        tape.forEach((item) => {
+          const row = document.createElement("div");
+          row.className = "tape-item";
+          row.innerHTML = `
+            <span>${BentoCore.escapeHtml(item.expr)}</span>
+            <strong>= ${BentoCore.escapeHtml(fmtNumEs(item.result, 8))}</strong>
+          `;
+          row.onclick = () => {
+            expr = String(item.result);
+            updateCalcScreen();
+            BentoCore.copyText(String(item.result).replace(".", ","), "Resultado reutilizado y copiado.");
+          };
+          list.appendChild(row);
+        });
+      }
+
+      function handleCalcKey(k) {
+        if (k === "C") {
+          expr = "";
+          updateCalcScreen();
+          return;
+        }
+        if (k === "BS") {
+          expr = expr.slice(0, -1);
+          updateCalcScreen();
+          return;
+        }
+        if (k === "SIGN") {
+          if (!expr) return;
+          expr = expr.startsWith("-") ? expr.slice(1) : "-" + expr;
+          updateCalcScreen();
+          return;
+        }
+        if (k === "=") {
+          if (!expr) return;
+          const res = evalSafeExpr(expr);
+          if (!Number.isFinite(res)) {
+            calcPreview.textContent = "Error";
+            return;
+          }
+          tape.unshift({
+            id: Date.now(),
+            expr: expr.replace(/\*/g, "×").replace(/\//g, "÷").replace(/\./g, ","),
+            result: res
+          });
+          tape = tape.slice(0, 40);
+          BentoCore.storage.setJson(TAPE_KEY, tape);
+          expr = String(res);
+          updateCalcScreen();
+          renderTape();
+          return;
+        }
+        if (/^[+\-*/]$/.test(k) && (!expr || /^[+\-*/]$/.test(expr.slice(-1)))) {
+          if (expr && /^[+\-*/]$/.test(expr.slice(-1))) {
+            expr = expr.slice(0, -1) + k;
+          }
+        } else {
+          expr += k;
+        }
+        updateCalcScreen();
+      }
+
+      document.getElementById("calcKeypad").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-key]");
+        if (btn) handleCalcKey(btn.dataset.key);
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (!document.getElementById("tab-calc").classList.contains("active")) return;
+        const activeTag = document.activeElement?.tagName;
+        if (activeTag === "INPUT" || activeTag === "SELECT" || activeTag === "TEXTAREA") return;
+        if (/^[0-9+\-*/.%()]$/.test(e.key)) handleCalcKey(e.key);
+        else if (e.key === ",") handleCalcKey(".");
+        else if (e.key === "Enter" || e.key === "=") { e.preventDefault(); handleCalcKey("="); }
+        else if (e.key === "Backspace") handleCalcKey("BS");
+        else if (e.key === "Escape") handleCalcKey("C");
+      });
+
+      document.getElementById("btnCopyLastCalc").onclick = () => {
+        const val = tape[0] ? String(tape[0].result) : calcPreview.textContent;
+        BentoCore.copyText(val.replace(".", ","), "Resultado copiado.");
+      };
+
+      // --- Conversor de Unidades ---
+      const unitInputVal = document.getElementById("unitInputVal");
+      const unitFromSelect = document.getElementById("unitFromSelect");
+      const unitToSelect = document.getElementById("unitToSelect");
+      const unitResultText = document.getElementById("unitResultText");
+
+      function populateUnitSelects(cat) {
+        activeUCat = cat;
+        const map = UNIT_GROUPS[cat];
+        const keys = Object.keys(map);
+        const optsHtml = keys.map((k) => `<option value="${k}">${map[k].label}</option>`).join("");
+        unitFromSelect.innerHTML = optsHtml;
+        unitToSelect.innerHTML = optsHtml;
+        if (keys.length > 1) unitToSelect.value = keys[1];
+        convertUnits();
+      }
+
+      function convertUnits() {
+        const v = parseFloat(unitInputVal.value);
+        if (!Number.isFinite(v)) {
+          unitResultText.textContent = "—";
+          return;
+        }
+        const from = unitFromSelect.value;
+        const to = unitToSelect.value;
+        let out = v;
+        if (activeUCat === "temp") {
+          let c = v;
+          if (from === "f") c = (v - 32) * (5 / 9);
+          else if (from === "k") c = v - 273.15;
+          if (to === "c") out = c;
+          else if (to === "f") out = c * (9 / 5) + 32;
+          else if (to === "k") out = c + 273.15;
+        } else {
+          const base = v * UNIT_GROUPS[activeUCat][from].factor;
+          out = base / UNIT_GROUPS[activeUCat][to].factor;
+        }
+        unitResultText.textContent = `${fmtNumEs(out, 6)} ${to}`;
+      }
+
+      document.querySelectorAll("[data-ucat]").forEach((btn) => {
+        btn.onclick = () => {
+          document.querySelectorAll("[data-ucat]").forEach((b) => b.classList.toggle("active", b === btn));
+          populateUnitSelects(btn.dataset.ucat);
+        };
+      });
+      unitInputVal.oninput = convertUnits;
+      unitFromSelect.onchange = convertUnits;
+      unitToSelect.onchange = convertUnits;
+      document.getElementById("btnSwapUnits").onclick = () => {
+        const tmp = unitFromSelect.value;
+        unitFromSelect.value = unitToSelect.value;
+        unitToSelect.value = tmp;
+        convertUnits();
+      };
+
+      // --- Finanzas (IVA, Descuento, Propina, Regla de Tres) ---
+      function updateFinanceUi() {
+        const amt = parseFloat(document.getElementById("vatAmountInput").value) || 0;
+        const pct = parseFloat(document.getElementById("vatRateSelect").value) || 21;
+        const mode = document.getElementById("vatModeSelect").value;
+        let base = amt, iva = 0, total = amt;
+        if (mode === "add") {
+          iva = amt * (pct / 100);
+          total = amt + iva;
+        } else {
+          base = amt / (1 + pct / 100);
+          iva = amt - base;
+        }
+        document.getElementById("vatResultBox").innerHTML = `
+          <span>Base: ${base.toFixed(2)} € · IVA (${pct}%): ${iva.toFixed(2)} €</span>
+          <span class="result-big">${total.toFixed(2)} €</span>
+        `;
+
+        const dPrice = parseFloat(document.getElementById("discPriceInput").value) || 0;
+        const dPct = Math.min(100, Math.max(0, parseFloat(document.getElementById("discPctInput").value) || 0));
+        const saved = dPrice * (dPct / 100);
+        const finalPrice = dPrice - saved;
+        document.getElementById("discResultBox").innerHTML = `
+          <span>Ahorras ${saved.toFixed(2)} €</span>
+          <span class="result-big">${finalPrice.toFixed(2)} €</span>
+        `;
+
+        const tBill = parseFloat(document.getElementById("tipTotalInput").value) || 0;
+        const tPct = Math.max(0, parseFloat(document.getElementById("tipPctInput").value) || 0);
+        const people = Math.max(1, parseInt(document.getElementById("tipPeopleInput").value, 10) || 1);
+        const totalTip = tBill * (1 + tPct / 100);
+        document.getElementById("tipResultBox").innerHTML = `
+          <span>Total ${totalTip.toFixed(2)} €</span>
+          <span class="result-big">${(totalTip / people).toFixed(2)} € / pers.</span>
+        `;
+
+        const a = parseFloat(document.getElementById("r3A").value);
+        const b = parseFloat(document.getElementById("r3B").value);
+        const c = parseFloat(document.getElementById("r3C").value);
+        const r3Out = Number.isFinite(a) && a !== 0 && Number.isFinite(b) && Number.isFinite(c) ? (b * c) / a : NaN;
+        document.getElementById("r3Result").textContent = Number.isFinite(r3Out) ? fmtNumEs(r3Out, 4) : "—";
+      }
+
+      ["vatAmountInput", "vatRateSelect", "vatModeSelect", "discPriceInput", "discPctInput", "tipTotalInput", "tipPctInput", "tipPeopleInput", "r3A", "r3B", "r3C"]
+        .forEach((id) => {
+          const el = document.getElementById(id);
+          el.addEventListener("input", updateFinanceUi);
+          el.addEventListener("change", updateFinanceUi);
+        });
+
+      // --- Divisas Offline ---
+      const curAmountInput = document.getElementById("curAmountInput");
+      const curFromSelect = document.getElementById("curFromSelect");
+      const curToSelect = document.getElementById("curToSelect");
+
+      function populateCurrencyUi() {
+        const codes = Object.keys(DEFAULT_RATES);
+        const html = codes.map((c) => `<option value="${c}">${CUR_NAMES[c] || c}</option>`).join("");
+        curFromSelect.innerHTML = html;
+        curToSelect.innerHTML = html;
+        curFromSelect.value = "EUR";
+        curToSelect.value = "USD";
+        renderRatesEditor();
+        convertCurrency();
+      }
+
+      function renderRatesEditor() {
+        const grid = document.getElementById("ratesEditorGrid");
+        grid.innerHTML = "";
+        Object.keys(DEFAULT_RATES).filter((c) => c !== "EUR").forEach((code) => {
+          const cell = document.createElement("div");
+          cell.className = "rate-cell";
+          cell.innerHTML = `<strong>${code}</strong><input type="number" step="any" min="0.0001" value="${rates[code]}" data-rate="${code}" aria-label="Tasa ${code}" />`;
+          cell.querySelector("input").oninput = (e) => {
+            const val = parseFloat(e.target.value);
+            if (val > 0) {
+              rates[code] = val;
+              BentoCore.storage.setJson(RATES_KEY, rates);
+              convertCurrency();
+            }
+          };
+          grid.appendChild(cell);
+        });
+      }
+
+      function convertCurrency() {
+        const amt = parseFloat(curAmountInput.value);
+        const from = curFromSelect.value;
+        const to = curToSelect.value;
+        const rFrom = rates[from] || 1;
+        const rTo = rates[to] || 1;
+        const unitRate = rTo / rFrom;
+        document.getElementById("curRateHint").textContent = `1 ${from} = ${fmtNumEs(unitRate, 4)} ${to}`;
+        if (!Number.isFinite(amt)) {
+          document.getElementById("curResultText").textContent = `— ${to}`;
+          return;
+        }
+        const out = (amt / rFrom) * rTo;
+        document.getElementById("curResultText").textContent = `${fmtNumEs(out, 2)} ${to}`;
+      }
+
+      curAmountInput.oninput = convertCurrency;
+      curFromSelect.onchange = convertCurrency;
+      curToSelect.onchange = convertCurrency;
+      document.getElementById("btnSwapCur").onclick = () => {
+        const tmp = curFromSelect.value;
+        curFromSelect.value = curToSelect.value;
+        curToSelect.value = tmp;
+        convertCurrency();
+      };
+      document.getElementById("btnResetRates").onclick = () => {
+        rates = Object.assign({}, DEFAULT_RATES);
+        BentoCore.storage.setJson(RATES_KEY, rates);
+        renderRatesEditor();
+        convertCurrency();
+        BentoCore.toast("Tasas base restablecidas.");
+      };
+
+      BentoCore.mountAppBar({
+        appId: "calc",
+        appName: "Bento Calc",
+        extraActions: [
+          { label: "Copiar último resultado", onClick: () => document.getElementById("btnCopyLastCalc").click() },
+          {
+            label: "Limpiar cinta de cálculos",
+            onClick: () => {
+              tape = [];
+              BentoCore.storage.setJson(TAPE_KEY, []);
+              renderTape();
+              BentoCore.toast("Cinta vaciada.");
+            }
+          },
+          { label: "Restablecer tasas de cambio", onClick: () => document.getElementById("btnResetRates").click() }
+        ]
+      });
+
+      const action = BentoCore.getActionParam();
+      if (["calc", "units", "finance", "currency"].includes(action)) {
+        switchTab("tab-" + action);
+      }
+
+      updateCalcScreen();
+      renderTape();
+      populateUnitSelects("length");
+      updateFinanceUi();
+      populateCurrencyUi();
+
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
