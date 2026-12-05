@@ -2,168 +2,271 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#f5f5f3" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#111111" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Bento GPS" />
+  <title>Bento GPS · Brújula, Parking, Rutas y Mapas Sin Conexión</title>
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
-  <title>Bento GPS · Navegación 3D, AR, Rutas GPX, OTA y Mapa Offline</title>
-
-  <!-- Leaflet + MapLibre GL (3D Primera Persona) + QR -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.css" />
-  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.js"></script>
-  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
-  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
-
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="stylesheet" href="../shared/bento-core.css" />
+  <script src="../shared/bento-core.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" crossorigin=""></script>
   <style>
-    :root {
-      --bg: #f5f5f3;
-      --surface: #ffffff;
-      --ink: #111111;
-      --muted: #5e5e5a;
-      --border: #dcdcd6;
-      --accent: #d9381e;
-      --accent-hover: #b82d16;
-      --warn: #d97706;
-      --ok: #1b7a3d;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      --sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Inter", Arial, sans-serif;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: var(--sans);
       background: var(--bg);
       color: var(--ink);
-      min-height: 100vh;
-      display: flex;
-      justify-content: center;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    .container {
-      width: 100%;
-      max-width: 860px;
-      padding: 20px 14px 60px;
+      min-height: 100dvh;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      padding: 8px 10px calc(14px + env(safe-area-inset-bottom));
+      gap: 8px;
     }
 
-    header {
+    .app {
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+
+    header.app-header {
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 9px 12px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 10px;
-      padding-bottom: 12px;
-      border-bottom: 2px solid var(--ink);
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 30px;
+      height: 30px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      flex-shrink: 0;
     }
 
     .brand h1 {
-      font-size: 1.18rem;
+      font-size: 0.98rem;
       font-weight: 800;
-      letter-spacing: 0.06em;
       text-transform: uppercase;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
     }
 
-    .brand h1 span { color: var(--accent); }
-
-    .brand p {
-      font-family: var(--mono);
-      font-size: 0.65rem;
-      color: var(--muted);
-      text-transform: uppercase;
-      margin-top: 3px;
-    }
-
-    .gps-pill {
+    .brand .sub {
       font-family: var(--mono);
       font-size: 0.64rem;
-      font-weight: 700;
-      padding: 5px 9px;
-      border: 1px solid var(--ink);
-      background: var(--surface);
+      color: var(--muted);
       text-transform: uppercase;
-    }
-
-    .gps-pill.locked { border-color: var(--ok); color: var(--ok); }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--ink);
-      padding: 14px;
       display: flex;
-      flex-direction: column;
-      gap: 11px;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
     }
 
-    .section-tag {
-      font-family: var(--mono);
-      font-size: 0.65rem;
-      font-weight: 800;
-      color: var(--accent);
-      text-transform: uppercase;
+    .net-pill {
+      padding: 1px 6px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border-strong);
+      font-weight: 700;
+      font-size: 0.6rem;
     }
 
-    /* Pestañas de Modo de Vista del Mapa */
-    .view-tabs {
+    .net-pill.online { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+    .net-pill.offline { background: var(--danger-soft); color: var(--accent); border-color: var(--accent); }
+
+    /* Telemetría compacta superior */
+    .telemetry-strip {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 6px;
     }
 
-    .view-tab-btn {
-      background: var(--bg);
-      border: 1px solid var(--ink);
-      color: var(--ink);
-      padding: 8px 6px;
+    .tel-box {
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 7px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .tel-label {
       font-family: var(--mono);
-      font-size: 0.64rem;
-      font-weight: 700;
+      font-size: 0.58rem;
       text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .tel-val {
+      font-family: var(--mono);
+      font-size: 0.9rem;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Buscador rápido */
+    .search-row {
+      display: flex;
+      gap: 6px;
+      position: relative;
+    }
+
+    .search-row input {
+      flex: 1;
+      min-width: 0;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      padding: 8px 10px;
+      min-height: 38px;
+      background: var(--surface);
+      color: var(--ink);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
+    }
+
+    .search-results {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      z-index: 1200;
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-top: none;
+      max-height: 220px;
+      overflow-y: auto;
+      display: none;
+      box-shadow: var(--bk-shadow);
+    }
+
+    .search-results.open { display: block; }
+
+    .search-item {
+      width: 100%;
+      text-align: left;
+      padding: 8px 10px;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      color: var(--ink);
+      font-size: 0.75rem;
       cursor: pointer;
     }
 
-    .view-tab-btn.active {
-      background: var(--ink);
-      color: var(--surface);
-      border-bottom: 3px solid var(--accent);
+    .search-item:hover { background: var(--surface-2); }
+
+    /* Layout Principal Mapa + Panel */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 8px;
+      min-height: 440px;
     }
 
-    /* Contenedor de Mapa 2D, 3D Primera Persona y AR Cámara */
-    .map-wrap {
-      position: relative;
-      width: 100%;
-      height: 340px;
-      border: 1px solid var(--ink);
-      background: #eaeae4;
+    .map-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
+      display: flex;
+      flex-direction: column;
       overflow: hidden;
+      min-height: 320px;
     }
 
-    #map, #map3d, #arViewContainer {
+    .map-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+
+    .mode-pills {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 7px 9px;
+      min-height: 34px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) { background: var(--ink); color: var(--surface); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn.active { background: var(--ink); color: var(--surface); }
+    .btn-accent { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    .btn-accent:hover:not(:disabled) { background: var(--accent-hover); color: #ffffff; }
+    .btn-ok { background: var(--ok); border-color: var(--ok); color: #ffffff; }
+    .btn-sm { padding: 5px 8px; min-height: 30px; font-size: 0.62rem; }
+
+    .map-stage {
+      position: relative;
+      flex: 1;
+      min-height: 300px;
+      background: var(--surface-2);
+    }
+
+    #map2d,
+    #map3d,
+    #offlineCanvasWrap,
+    #arWrap {
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
     }
 
-    #map3d, #arViewContainer {
-      display: none;
-    }
-
-    .leaflet-tile-pane {
-      filter: grayscale(30%) contrast(106%);
-    }
-
-    .map-wrap.night-mode .leaflet-tile-pane {
-      filter: invert(92%) hue-rotate(180deg) contrast(108%) brightness(90%);
-    }
-
-    /* Superposición Cámara AR (Realidad Aumentada) */
-    #arViewContainer {
-      position: relative;
-      background: #111111;
-    }
+    #map3d,
+    #offlineCanvasWrap,
+    #arWrap { display: none; }
 
     #arVideo {
       width: 100%;
@@ -178,1564 +281,1633 @@
       flex-direction: column;
       justify-content: space-between;
       align-items: center;
-      padding: 14px;
+      padding: 16px;
       pointer-events: none;
-      background: radial-gradient(circle, transparent 45%, rgba(0,0,0,0.55) 100%);
-    }
-
-    .ar-top-badge {
-      background: rgba(17, 17, 17, 0.85);
+      background: linear-gradient(to bottom, rgba(0,0,0,0.45), transparent 30%, rgba(0,0,0,0.55));
       color: #ffffff;
-      border: 1px solid var(--accent);
-      padding: 6px 12px;
-      font-family: var(--mono);
-      font-size: 0.72rem;
-      font-weight: 700;
-      text-transform: uppercase;
-    }
-
-    .ar-arrow-wrap {
-      width: 110px;
-      height: 110px;
-      border: 2px dashed rgba(255,255,255,0.65);
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: rgba(17, 17, 17, 0.35);
     }
 
     .ar-arrow {
-      width: 0;
-      height: 0;
-      border-left: 16px solid transparent;
-      border-right: 16px solid transparent;
-      border-bottom: 54px solid var(--accent);
-      transform-origin: 50% 68%;
-      transition: transform 0.2s ease-out;
-      filter: drop-shadow(0 0 6px rgba(0,0,0,0.8));
-    }
-
-    .ar-bottom-info {
-      background: rgba(17, 17, 17, 0.88);
-      color: #ffffff;
-      padding: 8px 14px;
-      font-family: var(--mono);
-      font-size: 0.85rem;
-      font-weight: 800;
-      border-left: 4px solid var(--ok);
-    }
-
-    /* Banner Navegación Turn-by-Turn estilo Google Maps */
-    .nav-banner {
-      display: none;
-      background: var(--ok);
-      color: #ffffff;
-      border: 2px solid var(--ink);
-      padding: 12px 14px;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .nav-banner.active { display: flex; }
-
-    .nav-top-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .nav-step-main {
-      font-size: 1rem;
-      font-weight: 800;
-      letter-spacing: 0.02em;
-    }
-
-    .nav-meta-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      font-family: var(--mono);
-      font-size: 0.72rem;
-      background: rgba(0,0,0,0.2);
-      padding: 6px 10px;
-    }
-
-    .map-overlay-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    /* Telemetría altímetro, luz solar y ruta */
-    .telemetry-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-    }
-
-    .tele-box {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      padding: 8px 10px;
-    }
-
-    .tele-label {
-      font-family: var(--mono);
-      font-size: 0.58rem;
-      color: var(--muted);
-      text-transform: uppercase;
-    }
-
-    .tele-val {
-      font-family: var(--mono);
-      font-size: 0.88rem;
-      font-weight: 800;
-      color: var(--ink);
-      margin-top: 2px;
-    }
-
-    .btn-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
-
-    .btn {
-      background: var(--surface);
-      border: 1px solid var(--ink);
-      color: var(--ink);
-      padding: 8px 11px;
-      font-family: var(--mono);
-      font-size: 0.66rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-      text-decoration: none;
-    }
-
-    .btn:hover:not(:disabled) { background: var(--ink); color: var(--surface); }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-
-    .btn-accent {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #ffffff;
-    }
-
-    .btn-accent:hover:not(:disabled) {
-      background: var(--accent-hover);
-      border-color: var(--accent-hover);
-      color: #ffffff;
-    }
-
-    .btn-ok {
-      border-color: var(--ok);
-      color: var(--ok);
-    }
-
-    .btn-ok:hover:not(:disabled) {
-      background: var(--ok);
-      color: #ffffff;
-    }
-
-    .input, select {
-      width: 100%;
-      background: var(--bg);
-      border: 1px solid var(--ink);
-      padding: 9px 10px;
-      font-family: var(--mono);
-      font-size: 0.74rem;
-      color: var(--ink);
-      outline: none;
-    }
-
-    .input:focus, select:focus {
-      background: var(--surface);
-      border-color: var(--accent);
-    }
-
-    /* Panel de Radar Direccional Offline */
-    .radar-grid {
-      display: grid;
-      grid-template-columns: 110px 1fr;
-      gap: 14px;
-      align-items: center;
-    }
-
-    .compass-circle {
-      width: 104px;
-      height: 104px;
-      border: 2px solid var(--ink);
+      width: 96px;
+      height: 96px;
       border-radius: 50%;
-      background: var(--bg);
-      position: relative;
+      background: rgba(17, 17, 17, 0.72);
+      border: 2px solid var(--accent);
       display: flex;
       align-items: center;
       justify-content: center;
+      font-size: 2.2rem;
+      font-weight: 900;
+      transition: transform 0.12s linear;
     }
 
-    .compass-arrow {
-      width: 0;
-      height: 0;
-      border-left: 11px solid transparent;
-      border-right: 11px solid transparent;
-      border-bottom: 42px solid var(--accent);
-      transform-origin: 50% 68%;
-      transition: transform 0.25s ease-out;
-    }
-
-    .dist-big {
-      font-size: 1.75rem;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-    }
-
-    .meta-mono {
-      font-family: var(--mono);
-      font-size: 0.66rem;
-      color: var(--muted);
-      line-height: 1.45;
-    }
-
-    .saved-list {
+    .map-quick-fab {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      z-index: 900;
       display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .saved-item {
-      background: var(--bg);
-      border: 1px solid var(--ink);
-      padding: 10px 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .saved-item.active-target {
-      background: var(--surface);
-      border-left: 4px solid var(--accent);
-    }
-
-    .cat-tag {
-      font-family: var(--mono);
-      font-size: 0.58rem;
-      font-weight: 800;
-      padding: 2px 6px;
-      border: 1px solid var(--ink);
-      background: var(--surface);
-      text-transform: uppercase;
-      margin-right: 6px;
-    }
-
-    /* Perfil de elevación SVG */
-    .ele-chart-box {
-      display: none;
-      background: var(--bg);
-      border: 1px solid var(--ink);
-      padding: 10px;
       flex-direction: column;
       gap: 6px;
     }
 
-    .ele-chart-box.active { display: flex; }
+    /* Panel Lateral con Tabs */
+    .side-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
 
-    /* Modal QR offline */
-    .qr-modal {
+    .tabs-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-bottom: 1.5px solid var(--border-strong);
+      background: var(--surface-2);
+    }
+
+    .tab-btn {
+      font-family: var(--mono);
+      font-size: 0.64rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 9px 4px;
+      background: transparent;
+      border: none;
+      border-right: 1px solid var(--border);
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .tab-btn:last-child { border-right: none; }
+    .tab-btn.active { background: var(--surface); color: var(--ink); border-bottom: 2.5px solid var(--accent); }
+
+    .tab-panel {
       display: none;
+      padding: 10px;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+      max-height: 520px;
+    }
+
+    .tab-panel.active { display: flex; }
+
+    .quick-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .panel-box {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      border-radius: var(--radius);
+      padding: 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .panel-title {
+      font-family: var(--mono);
+      font-size: 0.66rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .compass-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .compass-dial {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 2px solid var(--border-strong);
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .compass-needle {
+      font-size: 1.5rem;
+      color: var(--accent);
+      font-weight: 900;
+      transition: transform 0.12s linear;
+    }
+
+    .item-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .list-row {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .list-row-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .list-row-name {
+      font-weight: 800;
+      font-size: 0.82rem;
+      word-break: break-word;
+    }
+
+    .list-row-meta {
+      font-family: var(--mono);
+      font-size: 0.64rem;
+      color: var(--muted);
+    }
+
+    .list-row-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      padding: 7px 9px;
+      min-height: 36px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--ink);
+      min-width: 0;
+    }
+
+    .input-inline {
+      display: flex;
+      gap: 6px;
+    }
+
+    .input-inline input { flex: 1; }
+
+    .park-timer {
+      font-family: var(--mono);
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: var(--accent);
+    }
+
+    #elevSvg {
+      width: 100%;
+      height: 110px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: block;
+    }
+
+    /* Modal QR */
+    .qr-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+      padding: 14px;
+    }
+
+    .qr-backdrop.open { display: flex; }
+
+    .qr-box {
+      background: var(--surface);
+      color: var(--ink);
+      border: 2px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 16px;
+      max-width: 340px;
+      width: 100%;
+      display: flex;
       flex-direction: column;
       align-items: center;
       gap: 10px;
-      padding: 14px;
-      background: var(--bg);
-      border: 1px solid var(--ink);
-      margin-top: 6px;
+      text-align: center;
     }
 
-    .qr-modal.active { display: flex; }
-
-    #geoQrCanvas {
-      width: 200px;
-      height: 200px;
-      border: 2px solid var(--ink);
+    #qrTarget {
       background: #ffffff;
-      image-rendering: pixelated;
+      padding: 10px;
+      border: 1px solid var(--border-strong);
     }
 
-    .park-banner {
-      display: none;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      background: #111111;
-      color: #ffffff;
-      padding: 10px 12px;
-      border-left: 4px solid var(--accent);
-      font-family: var(--mono);
-      font-size: 0.72rem;
+    @media (max-width: 820px) {
+      .main-grid { grid-template-columns: 1fr; }
+      .map-stage { min-height: 290px; }
+      .tab-panel { max-height: none; }
     }
 
-    .park-banner.active { display: flex; }
-
-    @media (max-width: 600px) {
-      .telemetry-grid { grid-template-columns: repeat(2, 1fr); }
-      .radar-grid { grid-template-columns: 1fr; text-align: center; }
-      .compass-circle { margin: 0 auto; }
+    @media (max-width: 640px) {
+      body { padding: 6px 6px calc(12px + env(safe-area-inset-bottom)); }
+      .telemetry-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .quick-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
+  <div class="app">
+    <header class="app-header">
       <div class="brand">
-        <h1><span>BENTO</span> GPS</h1>
-        <p>Navegación 3D · AR · Rutas GPX · OTA · Mapa Offline</p>
+        <img class="brand-icon" src="./icon.svg" alt="Bento GPS" />
+        <div>
+          <h1>Bento GPS</h1>
+          <div class="sub">
+            <span id="gpsFixText">Buscando señal GPS...</span>
+            <span class="net-pill online" id="netBadge">En línea</span>
+          </div>
+        </div>
       </div>
-      <div class="gps-pill" id="gpsStatus">Buscando satélites...</div>
     </header>
 
-    <!-- ALARMA ACTIVA DE PARQUÍMETRO / OTA -->
-    <div class="park-banner" id="parkBanner">
-      <span id="parkCountdown">Parquímetro: 00:00</span>
-      <div class="btn-row">
-        <button type="button" class="btn btn-ok" id="btnDownloadOtaIcs" style="padding:4px 8px; font-size:0.6rem;">Aviso Calendario .ICS</button>
-        <button type="button" class="btn" id="btnCancelPark" style="padding:4px 8px; font-size:0.6rem;">Cancelar</button>
+    <!-- Telemetría Rápida -->
+    <section class="telemetry-strip">
+      <div class="tel-box">
+        <span class="tel-label">Velocidad</span>
+        <span class="tel-val" id="telSpeed">0 km/h</span>
       </div>
+      <div class="tel-box">
+        <span class="tel-label">Altitud</span>
+        <span class="tel-val" id="telAlt">-- m</span>
+      </div>
+      <div class="tel-box">
+        <span class="tel-label">Precisión</span>
+        <span class="tel-val" id="telAcc">±-- m</span>
+      </div>
+      <div class="tel-box">
+        <span class="tel-label">Rumbo Brújula</span>
+        <span class="tel-val" id="telHeading">--°</span>
+      </div>
+    </section>
+
+    <!-- Buscador Nominatim -->
+    <div class="search-row">
+      <input type="text" id="placeSearchInput" placeholder="Buscar dirección, calle o lugar..." autocomplete="off" />
+      <button type="button" class="btn btn-primary" id="btnPlaceSearch">Buscar</button>
+      <div class="search-results" id="searchResultsBox"></div>
     </div>
 
-    <!-- BANNER ACTIVO DE NAVEGACIÓN PASO A PASO (COMO GOOGLE MAPS) -->
-    <div class="nav-banner" id="navBanner">
-      <div class="nav-top-row">
-        <div>
-          <div style="font-family:var(--mono); font-size:0.62rem; text-transform:uppercase; opacity:0.9;" id="navModeLabel">EN RUTA (COCHE)</div>
-          <div class="nav-step-main" id="navInstruction">Calculando ruta...</div>
+    <div class="main-grid">
+      <!-- Visor Mapa / 3D / Offline / AR -->
+      <section class="map-card">
+        <div class="map-toolbar">
+          <div class="mode-pills">
+            <button type="button" class="btn btn-sm active" id="mode2dBtn">2D</button>
+            <button type="button" class="btn btn-sm" id="mode3dBtn">3D</button>
+            <button type="button" class="btn btn-sm" id="modeArBtn">Cámara AR</button>
+          </div>
+          <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">
+            <select id="mapStyleSelect" aria-label="Estilo de mapa">
+              <option value="street">Callejero</option>
+              <option value="topo">Topográfico</option>
+              <option value="night">Nocturno</option>
+            </select>
+            <button type="button" class="btn btn-sm" id="btnCenterMe">Mi posición</button>
+          </div>
         </div>
-        <div class="btn-row">
-          <button type="button" class="btn" id="btnVoiceNav" style="padding:5px 9px; font-size:0.62rem;">Voz: ON</button>
-          <button type="button" class="btn btn-accent" id="btnStopNav" style="padding:5px 9px; font-size:0.62rem;">Salir Ruta</button>
-        </div>
-      </div>
-      <div class="nav-meta-row">
-        <span id="navRemainingInfo">Restante: -- km · -- min</span>
-        <span id="navNextStepInfo">Siguiente: --</span>
-      </div>
-    </div>
 
-    <!-- 01 · VISOR MULTIMODO (2D / 3D PRIMERA PERSONA / CÁMARA AR) + TELEMETRÍA -->
-    <section class="card">
-      <div class="map-overlay-bar">
-        <span class="section-tag">01 · Mapa, Navegación 3D en Primera Persona y Cámara AR</span>
-        <div class="btn-row">
-          <select id="mapStyleSelect" style="width:auto; padding:4px 8px; font-size:0.62rem;">
-            <option value="street">Callejero</option>
-            <option value="topo">Topográfico (Monte)</option>
-            <option value="night">Modo Noche</option>
-          </select>
-          <button type="button" class="btn" id="btnCenterMe" style="padding:5px 9px; font-size:0.62rem;">Centrar</button>
-          <button type="button" class="btn" id="btnCacheArea" style="padding:5px 9px; font-size:0.62rem;">Guardar Zona Offline</button>
-        </div>
-      </div>
-
-      <!-- Selector de Vista: 2D / 3D Primera Persona / Cámara AR -->
-      <div class="view-tabs">
-        <button type="button" class="view-tab-btn active" data-view="2d">Mapa 2D / Offline</button>
-        <button type="button" class="view-tab-btn" data-view="3d">3D Primera Persona</button>
-        <button type="button" class="view-tab-btn" data-view="ar">Cámara AR (Calle)</button>
-      </div>
-
-      <div class="map-wrap" id="mapWrap">
-        <div id="map"></div>
-        <div id="map3d"></div>
-        <div id="arViewContainer">
-          <video id="arVideo" playsinline autoplay muted></video>
-          <div class="ar-hud">
-            <div class="ar-top-badge" id="arTargetLabel">Selecciona un destino para guiar en AR</div>
-            <div class="ar-arrow-wrap">
-              <div class="ar-arrow" id="arArrow"></div>
+        <div class="map-stage">
+          <div id="map2d"></div>
+          <div id="map3d"></div>
+          <div id="offlineCanvasWrap">
+            <canvas id="offlineRadarCanvas" style="width:100%;height:100%;display:block;"></canvas>
+          </div>
+          <div id="arWrap">
+            <video id="arVideo" autoplay playsinline muted></video>
+            <div class="ar-hud">
+              <div style="font-family:var(--mono);font-size:0.75rem;font-weight:800;" id="arTargetLabel">Destino: Sin seleccionar</div>
+              <div class="ar-arrow" id="arArrow">↑</div>
+              <div style="font-family:var(--mono);font-size:0.85rem;font-weight:800;" id="arDistLabel">-- m</div>
             </div>
-            <div class="ar-bottom-info" id="arDistLabel">-- m · Apunta con el móvil</div>
+          </div>
+
+          <div class="map-quick-fab">
+            <button type="button" class="btn btn-accent btn-sm" id="btnQuickPark">Aparcar aquí</button>
+            <button type="button" class="btn btn-ok btn-sm" id="btnQuickPin">Guardar punto</button>
           </div>
         </div>
-      </div>
+      </section>
 
-      <!-- Telemetría: Altímetro, Desnivel, Luz Solar y Ruta -->
-      <div class="telemetry-grid">
-        <div class="tele-box">
-          <div class="tele-label">Altitud / Vel.</div>
-          <div class="tele-val" id="eleCurrent">-- m</div>
+      <!-- Panel Multifunción -->
+      <aside class="side-card">
+        <div class="tabs-bar">
+          <button type="button" class="tab-btn active" data-tab="radar">Radar</button>
+          <button type="button" class="tab-btn" data-tab="pins">Puntos</button>
+          <button type="button" class="tab-btn" data-tab="gpx">Rutas GPX</button>
+          <button type="button" class="tab-btn" data-tab="tools">Parking/Mapas</button>
         </div>
-        <div class="tele-box">
-          <div class="tele-label">Desnivel + / -</div>
-          <div class="tele-val" id="eleGainLoss">+0 / -0 m</div>
-        </div>
-        <div class="tele-box">
-          <div class="tele-label">Distancia Ruta</div>
-          <div class="tele-val" id="trackDist">0 m</div>
-        </div>
-        <div class="tele-box">
-          <div class="tele-label">Ocaso / Luz</div>
-          <div class="tele-val" id="sunsetInfo">--:--</div>
-        </div>
-      </div>
 
-      <!-- Controles de grabación de Track GPX -->
-      <div class="btn-row">
-        <button type="button" class="btn btn-accent" id="btnToggleTrack">● Grabar Ruta GPX</button>
-        <button type="button" class="btn" id="btnExportGpx" disabled>Exportar .GPX</button>
-        <button type="button" class="btn" id="btnClearTrack" disabled>Limpiar Ruta</button>
-      </div>
+        <!-- TAB 1: RADAR Y BRÚJULA -->
+        <div class="tab-panel active" id="tab-radar">
+          <div class="panel-box">
+            <div class="panel-title">
+              <span>Brújula y Objetivo Activo</span>
+              <button type="button" class="btn btn-sm" id="btnCompassPerm">Activar brújula iOS</button>
+            </div>
+            <div class="compass-wrap">
+              <div class="compass-dial">
+                <div class="compass-needle" id="compassNeedle">↑</div>
+              </div>
+              <div style="min-width:0;flex:1;">
+                <div id="activeTargetName" style="font-weight:800;font-size:0.86rem;">Sin destino seleccionado</div>
+                <div id="activeTargetMetrics" style="font-family:var(--mono);font-size:0.72rem;color:var(--muted);">
+                  Selecciona un punto guardado o toca el mapa.
+                </div>
+              </div>
+            </div>
+            <div class="quick-grid">
+              <button type="button" class="btn btn-sm" id="btnVoiceToggle">Voz: NO</button>
+              <button type="button" class="btn btn-sm" id="btnSonarToggle">Sonar: NO</button>
+              <button type="button" class="btn btn-sm" id="btnRouteWalk">Ruta a pie</button>
+              <button type="button" class="btn btn-sm" id="btnRouteCar">Ruta coche</button>
+            </div>
+          </div>
 
-      <!-- Gráfica SVG de Perfil de Elevación -->
-      <div class="ele-chart-box" id="eleChartBox">
-        <span class="section-tag">Perfil de Elevación de la Ruta Grabada</span>
-        <svg id="eleSvg" width="100%" height="70" viewBox="0 0 400 70" preserveAspectRatio="none" style="background:#fff; border:1px solid var(--border);"></svg>
-      </div>
-
-      <div class="meta-mono" id="cacheStatus">
-        Consejo: En "3D Primera Persona" el mapa se inclina y gira contigo como un GPS de coche. En "Cámara AR" ves la flecha flotando sobre la calle real.
-      </div>
-    </section>
-
-    <!-- 02 · BUSCADOR DE DIRECCIONES ("CÓMO LLEGAR A...") + MARCAR PUNTO + OTA -->
-    <section class="card">
-      <span class="section-tag">02 · Cómo Llegar a... (Buscador) y Marcar Ubicación / OTA</span>
-
-      <!-- Buscador de calles, lugares o coordenadas para navegar -->
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <input type="text" id="searchDestInput" class="input" style="flex:2; min-width:190px;" placeholder="Buscar calle, plaza, ciudad o pegar enlace Google Maps..." />
-        <select id="travelProfileSelect" style="flex:1; min-width:110px;">
-          <option value="driving">En Coche</option>
-          <option value="foot">A Pie</option>
-          <option value="bike">En Bici</option>
-        </select>
-        <button type="button" class="btn btn-accent" id="btnSearchAndRoute">Cómo Llegar</button>
-      </div>
-      <div class="saved-list" id="searchGeoResults" style="display:none;"></div>
-
-      <!-- Guardar punto actual + Planta parking + Tarifa OTA -->
-      <div style="display:flex; gap:8px; flex-wrap:wrap; padding-top:8px; border-top:1px solid var(--border);">
-        <select id="pinCategorySelect" style="flex:1; min-width:115px;">
-          <option value="Coche">Coche</option>
-          <option value="Fuente">Fuente agua</option>
-          <option value="Sendero">Inicio sendero</option>
-          <option value="Mirador">Mirador / Refugio</option>
-          <option value="Peligro">Peligro / Desvío</option>
-          <option value="Punto">Otro punto</option>
-        </select>
-        <input type="text" id="pinLabel" class="input" style="flex:2; min-width:150px;" placeholder="Nombre o Planta/Columna (ej: Planta -2 B4)..." />
-        <select id="parkTimerSelect" style="flex:1; min-width:130px;">
-          <option value="0">Sin alarma OTA</option>
-          <option value="30">OTA 30m (~0,45€)</option>
-          <option value="60">OTA 1h (~0,95€)</option>
-          <option value="90">OTA 1h30 (~1,50€)</option>
-          <option value="120">OTA 2h (~2,15€)</option>
-        </select>
-        <button type="button" class="btn btn-ok" id="btnSaveHere">Guardar Aquí</button>
-      </div>
-    </section>
-
-    <!-- 03 · RADAR DE GUIADO OFFLINE + COORDENADAS RESCATE + QR -->
-    <section class="card" id="radarCard" style="display:none;">
-      <div class="map-overlay-bar">
-        <span class="section-tag">03 · Guiado al Destino Seleccionado</span>
-        <div class="btn-row">
-          <button type="button" class="btn btn-accent" id="btnStartTurnByTurn" style="padding:5px 10px; font-size:0.62rem;">Iniciar Ruta Guiada</button>
-          <button type="button" class="btn" id="btnBeepSearch" style="padding:5px 9px; font-size:0.62rem;">Sonar: OFF</button>
-        </div>
-      </div>
-
-      <div class="radar-grid">
-        <div class="compass-circle">
-          <div class="compass-arrow" id="compassArrow"></div>
-        </div>
-        <div style="display:flex; flex-direction:column; gap:6px;">
-          <div style="font-weight:800; font-size:1rem; text-transform:uppercase;" id="targetTitle">Destino</div>
-          <div class="dist-big" id="distDisplay">-- m</div>
-          <div class="meta-mono" id="coordsDisplay">Calculando rumbo...</div>
-          <div class="meta-mono" id="utmDisplay" style="color:var(--ink);">UTM / MGRS: --</div>
-          <div class="btn-row" style="margin-top:4px;">
-            <button type="button" class="btn btn-accent" id="btnShowGeoQr">QR Offline</button>
-            <button type="button" class="btn" id="btnCopyEmergency">Copiar SMS / Rescate</button>
-            <button type="button" class="btn" id="btnStreetViewExt">Vista Calle 360° ↗</button>
-            <a class="btn" id="extMapsLink" href="#" target="_blank" rel="noopener">Google Maps ↗</a>
+          <div class="panel-box">
+            <div class="panel-title"><span>Coordenadas Actuales y Emergencia</span></div>
+            <div id="coordWgsText" style="font-family:var(--mono);font-size:0.74rem;font-weight:700;">Lat: -- · Lon: --</div>
+            <div id="coordUtmText" style="font-family:var(--mono);font-size:0.68rem;color:var(--muted);">UTM: esperando señal GPS</div>
+            <div class="quick-grid">
+              <button type="button" class="btn btn-sm" id="btnCopyEmergency">Copiar 112/SMS</button>
+              <button type="button" class="btn btn-sm" id="btnSharePos">Compartir posición</button>
+              <a class="btn btn-sm" id="btnOpenGmaps" href="#" target="_blank" rel="noopener">Google Maps</a>
+              <a class="btn btn-sm" id="btnOpenAppleMaps" href="#" target="_blank" rel="noopener">Apple Maps</a>
+            </div>
+            <div class="quick-grid">
+              <button type="button" class="btn btn-sm" id="btnShowQr">Código QR</button>
+              <button type="button" class="btn btn-sm" id="btnStreetViewExt">Street View</button>
+            </div>
           </div>
         </div>
-      </div>
 
-      <!-- Código QR Offline para compartir ubicación sin internet -->
-      <div class="qr-modal" id="geoQrModal">
-        <div class="meta-mono" style="font-weight:700; color:var(--ink);">
-          Escanea con la cámara del otro móvil (funciona 100 % sin cobertura):
+        <!-- TAB 2: PUNTOS GUARDADOS -->
+        <div class="tab-panel" id="tab-pins">
+          <div class="panel-box">
+            <div class="panel-title"><span>Nuevo punto en posición actual</span></div>
+            <div class="input-inline">
+              <input type="text" id="newPinNameInput" placeholder="Nombre (ej. Coche, Hotel, Sendero)" />
+              <button type="button" class="btn btn-primary btn-sm" id="btnSaveNamedPin">Guardar</button>
+            </div>
+          </div>
+          <div class="panel-title">
+            <span id="pinsCountTitle">Puntos guardados (0)</span>
+            <button type="button" class="btn btn-sm" id="btnClearPins">Vaciar</button>
+          </div>
+          <div class="item-list" id="pinsList"></div>
         </div>
-        <canvas id="geoQrCanvas" width="200" height="200"></canvas>
-        <div class="meta-mono" id="geoQrText"></div>
-        <button type="button" class="btn" id="btnCloseGeoQr" style="padding:5px 10px; font-size:0.62rem;">Cerrar QR</button>
-      </div>
-    </section>
 
-    <!-- 04 · PUNTOS GUARDADOS EN LOCAL -->
-    <section class="card">
-      <span class="section-tag">04 · Ubicaciones y Waypoints Guardados en Local</span>
-      <div class="saved-list" id="savedList"></div>
-    </section>
+        <!-- TAB 3: RUTAS GPX -->
+        <div class="tab-panel" id="tab-gpx">
+          <div class="panel-box">
+            <div class="panel-title">
+              <span>Grabador de Ruta GPX</span>
+              <span id="gpxRecStatus" class="bk-badge">Listo</span>
+            </div>
+            <div class="quick-grid">
+              <button type="button" class="btn btn-accent btn-sm" id="btnGpxStart">Iniciar grabación</button>
+              <button type="button" class="btn btn-ok btn-sm" id="btnGpxStop" disabled>Guardar ruta</button>
+            </div>
+            <div class="quick-grid">
+              <button type="button" class="btn btn-sm" id="btnGpxExport" disabled>Exportar .GPX</button>
+              <button type="button" class="btn btn-sm" id="btnGpxImport">Importar .GPX</button>
+              <input type="file" id="gpxImportInput" accept=".gpx,application/gpx+xml,text/xml" style="display:none;" />
+            </div>
+            <div id="gpxStatsText" style="font-family:var(--mono);font-size:0.7rem;color:var(--muted);">
+              0,00 km · 00:00 · Desnivel +0 m
+            </div>
+            <svg id="elevSvg" viewBox="0 0 320 110" preserveAspectRatio="none"></svg>
+          </div>
+
+          <div class="panel-title"><span>Rutas guardadas en dispositivo</span></div>
+          <div class="item-list" id="savedTracksList"></div>
+        </div>
+
+        <!-- TAB 4: PARQUÍMETRO Y MAPAS OFFLINE -->
+        <div class="tab-panel" id="tab-tools">
+          <div class="panel-box">
+            <div class="panel-title"><span>Aviso de Parquímetro (ORA / Zona Azul)</span></div>
+            <div class="park-timer" id="parkTimerDisplay">00:00:00</div>
+            <div class="input-inline">
+              <input type="number" id="parkMinsInput" value="60" min="5" max="720" />
+              <button type="button" class="btn btn-accent btn-sm" id="btnStartParkTimer">Iniciar min.</button>
+              <button type="button" class="btn btn-sm" id="btnStopParkTimer">Parar</button>
+            </div>
+            <button type="button" class="btn btn-sm" id="btnExportIcs">Crear recordatorio calendario (.ICS)</button>
+          </div>
+
+          <div class="panel-box">
+            <div class="panel-title"><span>Mapas Sin Conexión (Caché Local)</span></div>
+            <div id="tileCacheInfo" style="font-family:var(--mono);font-size:0.68rem;color:var(--muted);">
+              Calculando teselas almacenadas...
+            </div>
+            <div class="quick-grid">
+              <button type="button" class="btn btn-primary btn-sm" id="btnDownloadAreaTiles">Descargar zona vista (Z15-17)</button>
+              <button type="button" class="btn btn-sm" id="btnClearTileCache">Vaciar caché mapas</button>
+            </div>
+            <div id="tileDownloadStatus" style="font-family:var(--mono);font-size:0.65rem;color:var(--ok);"></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Modal Código QR -->
+  <div class="qr-backdrop" id="qrModalBackdrop">
+    <div class="qr-box">
+      <strong style="font-family:var(--mono);text-transform:uppercase;font-size:0.8rem;">Compartir Ubicación por QR</strong>
+      <div id="qrTarget"></div>
+      <div id="qrCoordsCaption" style="font-family:var(--mono);font-size:0.7rem;color:var(--muted);"></div>
+      <button type="button" class="btn btn-primary" id="btnCloseQrModal" style="width:100%;">Cerrar</button>
+    </div>
   </div>
 
   <script>
-    let currentPos = null; // { lat, lng, acc, alt, speed }
-    let headingDeg = 0;
-    let map = null;
-    let baseTileLayer = null;
-    let userMarker = null;
-    let targetMarker = null;
-    let directLine = null;
-    let navRouteLine = null;
-    let trackPolyline = null;
+    (() => {
+      "use strict";
 
-    // Mapa 3D Primera Persona (MapLibre GL)
-    let map3d = null;
-    let map3dReady = false;
-    let currentViewMode = "2d"; // '2d' | '3d' | 'ar'
-    let arStream = null;
+      const PINS_KEY = "bento_gps_pins";
+      const PARK_END_KEY = "bento_gps_park_end";
+      const PREFS_KEY = "bento_gps_prefs_v1";
+      const TILE_CACHE_NAME = "bento-gps-tiles-v1";
+      const DB_NAME = "BentoGpsDB_v1";
+      const DB_VER = 1;
 
-    let savedPins = JSON.parse(localStorage.getItem("bento_gps_pins") || "[]");
-    let activePinId = savedPins.length ? savedPins[0].id : null;
+      let dbHandle = null;
+      let savedPins = BentoCore.storage.getJson(PINS_KEY, []);
+      if (!Array.isArray(savedPins)) savedPins = [];
+      let parkEndTime = Number(BentoCore.storage.getRaw(PARK_END_KEY, "0") || 0);
+      let prefs = BentoCore.storage.getJson(PREFS_KEY, { mapStyle: "street" });
 
-    // Navegación Turn-by-Turn (OSRM)
-    let activeNavRoute = null; // { steps: [], coords: [], totalDist, totalDur }
-    let isNavigating = false;
-    let voiceNavEnabled = true;
-    let lastSpokenStepIdx = -1;
+      let myPos = null; // { lat, lon, alt, acc, speed }
+      let compassHeading = null;
+      let activeTarget = null;
+      let activeMapMode = "2d";
+      let voiceEnabled = false;
+      let sonarEnabled = false;
+      let lastVoiceTs = 0;
+      let sonarTimer = null;
+      let wakeLockSentinel = null;
 
-    // Variables Track GPX y Altímetro
-    let isRecordingTrack = false;
-    let trackPoints = [];
-    let totalTrackMeters = 0;
-    let totalGain = 0;
-    let totalLoss = 0;
-    let lastAlt = null;
+      // GPX
+      let isRecordingGpx = false;
+      let gpxStartTime = 0;
+      let currentTrackPoints = [];
+      let savedTracks = [];
 
-    // Variables Temporizador Parquímetro / OTA
-    let parkEndTime = Number(localStorage.getItem("bento_gps_park_end") || 0);
-    let parkInterval = null;
+      // Mapas
+      let map2d = null;
+      let tileLayer2d = null;
+      let myMarker2d = null;
+      let pinMarkers2d = [];
+      let routeLine2d = null;
+      let trackLine2d = null;
 
-    // Variables Sonar Proximidad
-    let beepMode = false;
-    let lastBeepTs = 0;
+      let map3d = null;
+      let routeGeoJsonCoords = [];
+      let arStream = null;
 
-    const gpsStatus = document.getElementById("gpsStatus");
-    const cacheStatus = document.getElementById("cacheStatus");
+      // DOM
+      const gpsFixText = document.getElementById("gpsFixText");
+      const netBadge = document.getElementById("netBadge");
+      const telSpeed = document.getElementById("telSpeed");
+      const telAlt = document.getElementById("telAlt");
+      const telAcc = document.getElementById("telAcc");
+      const telHeading = document.getElementById("telHeading");
+      const compassNeedle = document.getElementById("compassNeedle");
+      const mapStyleSelect = document.getElementById("mapStyleSelect");
+      const qrModalBackdrop = document.getElementById("qrModalBackdrop");
 
-    // =========================================================================
-    // 1. INICIALIZAR MAPA 2D (LEAFLET) + CAPAS (CALLEJERO / TOPO / NOCHE)
-    // =========================================================================
-    function initMap() {
-      const defaultCenter = [43.2630, -2.9350];
-      map = L.map("map", { zoomControl: true }).setView(defaultCenter, 15);
-
-      const GridFallback = L.GridLayer.extend({
-        createTile: function (coords) {
-          const tile = document.createElement("canvas");
-          const size = this.getTileSize();
-          tile.width = size.x;
-          tile.height = size.y;
-          const ctx = tile.getContext("2d");
-          ctx.fillStyle = "#f0f0ec";
-          ctx.fillRect(0, 0, size.x, size.y);
-          ctx.strokeStyle = "#dcdcd6";
-          ctx.lineWidth = 1;
-          ctx.strokeRect(0, 0, size.x, size.y);
-          ctx.fillStyle = "#8a8a84";
-          ctx.font = "10px monospace";
-          ctx.fillText(`Z${coords.z} · ${coords.x}/${coords.y}`, 8, 16);
-          return tile;
+      // --- BentoCore & Navegación ---
+      BentoCore.mountAppBar({
+        appId: "gps",
+        appName: "Bento GPS",
+        onBack: () => {
+          if (qrModalBackdrop.classList.contains("open")) {
+            qrModalBackdrop.classList.remove("open");
+            return true;
+          }
+          if (activeMapMode === "ar") {
+            setMapMode("2d");
+            return true;
+          }
+          return false;
         }
       });
-      new GridFallback({ zIndex: 1 }).addTo(map);
 
-      baseTileLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 19,
-        zIndex: 2,
-        attribution: "© OpenStreetMap"
-      }).addTo(map);
-
-      const userIcon = L.divIcon({
-        className: "",
-        html: `<div style="width:16px;height:16px;background:#111111;border:3px solid #ffffff;border-radius:50%;box-shadow:0 0 0 2px #111111;"></div>`,
-        iconSize: [16, 16],
-        iconAnchor: [8, 8]
-      });
-
-      const targetIcon = L.divIcon({
-        className: "",
-        html: `<div style="width:20px;height:20px;background:#d9381e;border:3px solid #ffffff;box-shadow:0 0 0 2px #111111;"></div>`,
-        iconSize: [20, 20],
-        iconAnchor: [10, 10]
-      });
-
-      userMarker = L.marker(defaultCenter, { icon: userIcon }).addTo(map).bindPopup("Tu posición actual");
-      targetMarker = L.marker(defaultCenter, { icon: targetIcon, opacity: 0 }).addTo(map);
-      directLine = L.polyline([], { color: "#d9381e", weight: 2, dashArray: "6, 6" }).addTo(map);
-      navRouteLine = L.polyline([], { color: "#1b7a3d", weight: 6, opacity: 0.9 }).addTo(map);
-      trackPolyline = L.polyline([], { color: "#111111", weight: 4 }).addTo(map);
-
-      updateSunsetTelemetry(defaultCenter[0], defaultCenter[1]);
-      renderSavedPins();
-      resumeParkTimer();
-    }
-
-    document.getElementById("mapStyleSelect").onchange = (e) => {
-      const mode = e.target.value;
-      const wrap = document.getElementById("mapWrap");
-      wrap.classList.toggle("night-mode", mode === "night");
-      if (baseTileLayer) map.removeLayer(baseTileLayer);
-
-      if (mode === "topo") {
-        baseTileLayer = L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", {
-          maxZoom: 17,
-          zIndex: 2,
-          attribution: "© OpenTopoMap"
-        }).addTo(map);
-      } else {
-        baseTileLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-          maxZoom: 19,
-          zIndex: 2,
-          attribution: "© OpenStreetMap"
-        }).addTo(map);
+      function registerServiceWorker() {
+        if ("serviceWorker" in navigator) {
+          navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
+        }
       }
-    };
 
-    // =========================================================================
-    // 2. CAMBIO DE VISTA: 2D / 3D PRIMERA PERSONA (MAPLIBRE) / CÁMARA AR
-    // =========================================================================
-    document.querySelectorAll(".view-tab-btn").forEach((btn) => {
-      btn.onclick = () => {
-        document.querySelectorAll(".view-tab-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        switchViewMode(btn.dataset.view);
+      // --- Wake Lock ---
+      async function requestWakeLock() {
+        try {
+          if ("wakeLock" in navigator && !wakeLockSentinel) {
+            wakeLockSentinel = await navigator.wakeLock.request("screen");
+            wakeLockSentinel.addEventListener("release", () => { wakeLockSentinel = null; });
+          }
+        } catch (err) {}
+      }
+
+      async function releaseWakeLock() {
+        try {
+          if (wakeLockSentinel) {
+            await wakeLockSentinel.release();
+            wakeLockSentinel = null;
+          }
+        } catch (err) {}
+      }
+
+      // --- Estado de Red ---
+      function updateNetStatus() {
+        const online = navigator.onLine;
+        netBadge.textContent = online ? "En línea" : "Sin conexión";
+        netBadge.className = "net-pill " + (online ? "online" : "offline");
+        if (!online && typeof L === "undefined") {
+          drawOfflineRadarCanvas();
+        }
+      }
+      window.addEventListener("online", updateNetStatus);
+      window.addEventListener("offline", updateNetStatus);
+
+      // --- IndexedDB Tracks ---
+      async function getDb() {
+        if (dbHandle) return dbHandle;
+        dbHandle = await BentoCore.idb.open(DB_NAME, DB_VER, (db) => {
+          if (!db.objectStoreNames.contains("tracks")) {
+            db.createObjectStore("tracks", { keyPath: "id" });
+          }
+        });
+        return dbHandle;
+      }
+
+      async function loadSavedTracks() {
+        try {
+          const db = await getDb();
+          savedTracks = await BentoCore.idb.getAll(db, "tracks");
+          savedTracks.sort((a, b) => Number(b.id) - Number(a.id));
+          renderSavedTracks();
+        } catch (err) {}
+      }
+
+      // --- Tabs ---
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.onclick = () => {
+          document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+          document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+          btn.classList.add("active");
+          document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+          if (btn.dataset.tab === "tools") refreshTileCacheCount();
+        };
+      });
+
+      // --- Mapa 2D / Offline Fallback ---
+      const TILE_SOURCES = {
+        street: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+        topo: "https://tile.opentopomap.org/{z}/{x}/{y}.png",
+        night: "https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png"
       };
-    });
 
-    async function switchViewMode(mode) {
-      currentViewMode = mode;
-      const el2d = document.getElementById("map");
-      const el3d = document.getElementById("map3d");
-      const elAr = document.getElementById("arViewContainer");
-
-      // Detener cámara AR si salimos de AR
-      if (mode !== "ar" && arStream) {
-        arStream.getTracks().forEach((t) => t.stop());
-        arStream = null;
+      function applyMapStyle(styleKey) {
+        prefs.mapStyle = styleKey;
+        BentoCore.storage.setJson(PREFS_KEY, prefs);
+        if (!map2d || typeof L === "undefined") {
+          drawOfflineRadarCanvas();
+          return;
+        }
+        if (tileLayer2d) map2d.removeLayer(tileLayer2d);
+        tileLayer2d = L.tileLayer(TILE_SOURCES[styleKey] || TILE_SOURCES.street, {
+          maxZoom: 19,
+          attribution: "© OpenStreetMap"
+        }).addTo(map2d);
       }
 
-      el2d.style.display = mode === "2d" ? "block" : "none";
-      el3d.style.display = mode === "3d" ? "block" : "none";
-      elAr.style.display = mode === "ar" ? "block" : "none";
+      function initMap2D() {
+        if (typeof L === "undefined") {
+          document.getElementById("map2d").style.display = "none";
+          document.getElementById("offlineCanvasWrap").style.display = "block";
+          drawOfflineRadarCanvas();
+          return;
+        }
+        const initialLat = savedPins[0]?.lat ?? 40.4168;
+        const initialLon = savedPins[0]?.lon ?? -3.7038;
+        map2d = L.map("map2d", { zoomControl: true }).setView([initialLat, initialLon], savedPins.length ? 15 : 13);
+        applyMapStyle(prefs.mapStyle || "street");
 
-      if (mode === "2d" && map) {
-        setTimeout(() => map.invalidateSize(), 60);
-      } else if (mode === "3d") {
-        initMap3D();
-      } else if (mode === "ar") {
-        startArCamera();
-      }
-    }
+        map2d.on("click", (e) => {
+          const lat = Number(e.latlng.lat.toFixed(6));
+          const lon = Number(e.latlng.lng.toFixed(6));
+          addPin({
+            id: String(Date.now()),
+            name: `Marcador ${savedPins.length + 1}`,
+            lat,
+            lon,
+            createdAt: new Date().toISOString()
+          });
+          BentoCore.toast("Punto añadido desde el mapa.");
+        });
 
-    function initMap3D() {
-      if (typeof maplibregl === "undefined") {
-        cacheStatus.textContent = "El motor 3D requiere conexión la primera vez para cargar estilos vectoriales.";
-        return;
+        renderPins();
       }
-      const center = currentPos ? [currentPos.lng, currentPos.lat] : [-2.9350, 43.2630];
-      if (!map3d) {
+
+      function drawOfflineRadarCanvas() {
+        const canvas = document.getElementById("offlineRadarCanvas");
+        if (!canvas) return;
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const w = Math.max(260, Math.round(rect.width || 340));
+        const h = Math.max(240, Math.round(rect.height || 300));
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        const isDark = BentoCore.getTheme() === "dark";
+
+        ctx.fillStyle = isDark ? "#141916" : "#f0efe9";
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.strokeStyle = isDark ? "#28332c" : "#d5d5cc";
+        ctx.lineWidth = 1;
+        for (let x = 0; x < w; x += 32) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+        }
+        for (let y = 0; y < h; y += 32) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+        }
+
+        const cx = w / 2, cy = h / 2;
+        [45, 90, 135].forEach((r) => {
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.strokeStyle = isDark ? "#35453c" : "#bcbcb2";
+          ctx.stroke();
+        });
+
+        ctx.fillStyle = isDark ? "#2da862" : "#1b6b3a";
+        ctx.beginPath();
+        ctx.arc(cx, cy, 7, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (myPos && savedPins.length) {
+          savedPins.forEach((pin) => {
+            const dist = haversineMeters(myPos.lat, myPos.lon, pin.lat, pin.lon);
+            const brg = calcBearing(myPos.lat, myPos.lon, pin.lat, pin.lon);
+            const rad = ((brg - 90) * Math.PI) / 180;
+            const pxR = Math.min(130, Math.max(18, dist / 6));
+            const px = cx + Math.cos(rad) * pxR;
+            const py = cy + Math.sin(rad) * pxR;
+            ctx.fillStyle = "#eb5e28";
+            ctx.beginPath();
+            ctx.arc(px, py, 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.font = "bold 10px monospace";
+            ctx.fillStyle = isDark ? "#f2f2ec" : "#111111";
+            ctx.fillText(pin.name.slice(0, 12), px + 8, py + 3);
+          });
+        }
+
+        ctx.font = "bold 11px monospace";
+        ctx.fillStyle = isDark ? "#9da6a0" : "#565650";
+        ctx.fillText("RADAR LOCAL SIN MAPA ONLINE", 12, 22);
+      }
+
+      function initMap3D() {
+        if (map3d || typeof maplibregl === "undefined") return;
+        const center = myPos ? [myPos.lon, myPos.lat] : [savedPins[0]?.lon ?? -3.7038, savedPins[0]?.lat ?? 40.4168];
         map3d = new maplibregl.Map({
           container: "map3d",
           style: "https://tiles.openfreemap.org/styles/liberty",
           center,
-          zoom: 17.2,
-          pitch: 65,
-          bearing: headingDeg || 0,
-          antialias: true
+          zoom: 16,
+          pitch: 52,
+          bearing: compassHeading || 0
         });
-        map3d.on("load", () => {
-          map3dReady = true;
-          update3DRouteLayer();
-        });
-      } else {
-        map3d.resize();
-        map3d.easeTo({ center, pitch: 65, bearing: headingDeg || 0, duration: 400 });
-        update3DRouteLayer();
-      }
-    }
-
-    function update3DRouteLayer() {
-      if (!map3d || !map3dReady) return;
-      const coords = activeNavRoute ? activeNavRoute.coords.map((c) => [c[1], c[0]]) : [];
-      const geojson = {
-        type: "Feature",
-        geometry: { type: "LineString", coordinates: coords }
-      };
-      if (map3d.getSource("nav-route-3d")) {
-        map3d.getSource("nav-route-3d").setData(geojson);
-      } else {
-        map3d.addSource("nav-route-3d", { type: "geojson", data: geojson });
-        map3d.addLayer({
-          id: "nav-route-3d-line",
-          type: "line",
-          source: "nav-route-3d",
-          paint: { "line-color": "#1b7a3d", "line-width": 8 }
-        });
-      }
-    }
-
-    async function startArCamera() {
-      const video = document.getElementById("arVideo");
-      try {
-        arStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
-        video.srcObject = arStream;
-        await video.play();
-        updateRadar();
-      } catch (e) {
-        document.getElementById("arDistLabel").textContent = "No se pudo abrir la cámara trasera.";
-      }
-    }
-
-    // =========================================================================
-    // 3. BUSCADOR DE DIRECCIONES + NAVEGACIÓN PASO A PASO (COMO GOOGLE MAPS)
-    // =========================================================================
-    document.getElementById("btnSearchAndRoute").onclick = async () => {
-      const raw = document.getElementById("searchDestInput").value.trim();
-      if (!raw) return;
-
-      // 1) Comprobar si son coordenadas directas o enlace Google Maps
-      const coordMatch = raw.match(/(-?\d{1,3}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})/);
-      if (coordMatch) {
-        const lat = parseFloat(coordMatch[1]);
-        const lng = parseFloat(coordMatch[2]);
-        setDestinationAndNavigate(`Destino (${lat.toFixed(4)}, ${lng.toFixed(4)})`, lat, lng, "Punto");
-        document.getElementById("searchDestInput").value = "";
-        return;
+        map3d.on("load", () => update3DRouteLayer());
       }
 
-      if (!navigator.onLine) {
-        alert("Sin conexión solo puedes introducir coordenadas numéricas (ej: 43.2630, -2.9350) o seleccionar puntos ya guardados.");
-        return;
-      }
-
-      const resBox = document.getElementById("searchGeoResults");
-      resBox.style.display = "flex";
-      resBox.innerHTML = `<div class="meta-mono">Buscando "${escapeHtml(raw)}"...</div>`;
-
-      try {
-        const url = `https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(raw)}`;
-        const res = await fetch(url);
-        const places = await res.json();
-        resBox.innerHTML = "";
-
-        if (!places.length) {
-          resBox.innerHTML = `<div class="meta-mono">No se encontraron resultados para esa dirección.</div>`;
-          return;
-        }
-
-        places.forEach((pl) => {
-          const shortName = pl.display_name.split(",").slice(0, 3).join(",");
-          const div = document.createElement("div");
-          div.className = "saved-item";
-          div.innerHTML = `
-            <div style="flex:1;">
-              <div style="font-weight:800; font-size:0.78rem;">${escapeHtml(shortName)}</div>
-              <div class="meta-mono">${escapeHtml(pl.display_name)}</div>
-            </div>
-            <button type="button" class="btn btn-accent" style="padding:6px 10px; font-size:0.62rem;">Ir Aquí</button>
-          `;
-          div.querySelector("button").onclick = () => {
-            resBox.style.display = "none";
-            document.getElementById("searchDestInput").value = "";
-            setDestinationAndNavigate(shortName, parseFloat(pl.lat), parseFloat(pl.lon), "Destino");
-          };
-          resBox.appendChild(div);
-        });
-      } catch (e) {
-        resBox.innerHTML = `<div class="meta-mono">Error al buscar la dirección.</div>`;
-      }
-    };
-
-    document.getElementById("searchDestInput").addEventListener("keydown", (e) => {
-      if (e.key === "Enter") document.getElementById("btnSearchAndRoute").click();
-    });
-
-    function setDestinationAndNavigate(name, lat, lng, category) {
-      const pin = {
-        id: Date.now(),
-        category: category || "Destino",
-        name,
-        lat,
-        lng,
-        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-      };
-      savedPins.unshift(pin);
-      activePinId = pin.id;
-      localStorage.setItem("bento_gps_pins", JSON.stringify(savedPins));
-      renderSavedPins();
-      calculateTurnByTurnRoute(lat, lng);
-    }
-
-    document.getElementById("btnStartTurnByTurn").onclick = () => {
-      const target = savedPins.find((p) => p.id === activePinId);
-      if (target) calculateTurnByTurnRoute(target.lat, target.lng);
-    };
-
-    document.getElementById("travelProfileSelect").onchange = () => {
-      if (isNavigating) {
-        const target = savedPins.find((p) => p.id === activePinId);
-        if (target) calculateTurnByTurnRoute(target.lat, target.lng);
-      }
-    };
-
-    async function calculateTurnByTurnRoute(destLat, destLng) {
-      const start = currentPos || { lat: map.getCenter().lat, lng: map.getCenter().lng };
-      const profile = document.getElementById("travelProfileSelect").value; // driving | foot | bike
-      const modeNames = { driving: "EN RUTA (COCHE)", foot: "EN RUTA (A PIE)", bike: "EN RUTA (BICI)" };
-
-      isNavigating = true;
-      lastSpokenStepIdx = -1;
-      const banner = document.getElementById("navBanner");
-      banner.classList.add("active");
-      document.getElementById("navModeLabel").textContent = modeNames[profile] || "EN RUTA";
-      document.getElementById("navInstruction").textContent = "Calculando mejor trayecto por calles...";
-
-      if (!navigator.onLine) {
-        document.getElementById("navInstruction").textContent = "Sin red: guiado directo por brújula y radar";
-        document.getElementById("navRemainingInfo").textContent = "Modo offline activo";
-        return;
-      }
-
-      try {
-        const osrmUrl = `https://router.project-osrm.org/route/v1/${profile}/${start.lng},${start.lat};${destLng},${destLat}?overview=full&geometries=geojson&steps=true`;
-        const res = await fetch(osrmUrl);
-        const data = await res.json();
-
-        if (data.code !== "Ok" || !data.routes || !data.routes.length) {
-          document.getElementById("navInstruction").textContent = "Ruta directa activa (sin trazado vial)";
-          return;
-        }
-
-        const route = data.routes[0];
-        const coords = route.geometry.coordinates.map((c) => [c[1], c[0]]);
-        const steps = (route.legs[0]?.steps || []).map((st) => ({
-          instruction: formatOsrmStep(st),
-          lat: st.maneuver.location[1],
-          lng: st.maneuver.location[0],
-          distance: st.distance
-        }));
-
-        activeNavRoute = {
-          coords,
-          steps,
-          totalDist: route.distance,
-          totalDur: route.duration
+      function update3DRouteLayer() {
+        if (!map3d || !map3d.isStyleLoaded()) return;
+        const data = {
+          type: "Feature",
+          geometry: { type: "LineString", coordinates: routeGeoJsonCoords }
         };
-
-        navRouteLine.setLatLngs(coords);
-        map.fitBounds(navRouteLine.getBounds(), { padding: [36, 36] });
-        update3DRouteLayer();
-        updateLiveNavigationHud();
-      } catch (e) {
-        document.getElementById("navInstruction").textContent = "Error al trazar calles; usa el radar directo.";
+        if (map3d.getSource("bento-route")) {
+          map3d.getSource("bento-route").setData(data);
+        } else if (routeGeoJsonCoords.length) {
+          map3d.addSource("bento-route", { type: "geojson", data });
+          map3d.addLayer({
+            id: "bento-route-line",
+            type: "line",
+            source: "bento-route",
+            paint: { "line-color": "#eb5e28", "line-width": 5 }
+          });
+        }
       }
-    }
 
-    function formatOsrmStep(step) {
-      const type = step.maneuver?.type || "";
-      const mod = step.maneuver?.modifier || "";
-      const street = step.name ? ` hacia ${step.name}` : "";
-      const modEs = {
-        left: "a la izquierda",
-        "sharp left": "fuerte a la izquierda",
-        "slight left": "ligeramente a la izquierda",
-        right: "a la derecha",
-        "sharp right": "fuerte a la derecha",
-        "slight right": "ligeramente a la derecha",
-        straight: "recto",
-        uturn: "cambio de sentido"
-      }[mod] || "";
+      async function setMapMode(mode) {
+        activeMapMode = mode;
+        ["mode2dBtn", "mode3dBtn", "modeArBtn"].forEach((id) => document.getElementById(id).classList.remove("active"));
+        document.getElementById("mode" + mode.charAt(0).toUpperCase() + mode.slice(1) + "Btn").classList.add("active");
 
-      if (type === "arrive") return "Has llegado a tu destino";
-      if (type === "depart") return `Sal${street}`;
-      if (type === "roundabout" || type === "rotary") {
-        const exit = step.maneuver?.exit ? ` salida ${step.maneuver.exit}` : "";
-        return `En la rotonda, toma la${exit}${street}`;
+        document.getElementById("map2d").style.display = mode === "2d" && typeof L !== "undefined" ? "block" : "none";
+        document.getElementById("offlineCanvasWrap").style.display = mode === "2d" && typeof L === "undefined" ? "block" : "none";
+        document.getElementById("map3d").style.display = mode === "3d" ? "block" : "none";
+        document.getElementById("arWrap").style.display = mode === "ar" ? "block" : "none";
+
+        if (mode !== "ar" && arStream) {
+          arStream.getTracks().forEach((t) => t.stop());
+          arStream = null;
+        }
+
+        if (mode === "2d" && map2d) {
+          setTimeout(() => map2d.invalidateSize(), 60);
+        } else if (mode === "3d") {
+          if (typeof maplibregl === "undefined") {
+            BentoCore.toast("Vista 3D no disponible sin conexión inicial.");
+            setMapMode("2d");
+            return;
+          }
+          initMap3D();
+          setTimeout(() => map3d && map3d.resize(), 80);
+        } else if (mode === "ar") {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            BentoCore.toast("Cámara AR no disponible en este navegador.");
+            setMapMode("2d");
+            return;
+          }
+          try {
+            arStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+            document.getElementById("arVideo").srcObject = arStream;
+          } catch (err) {
+            BentoCore.toast("Permiso de cámara denegado para AR.");
+            setMapMode("2d");
+          }
+        }
       }
-      if (type === "turn" || type === "end of road" || type === "fork") {
-        return `Gira ${modEs}${street}`.trim();
+
+      document.getElementById("mode2dBtn").onclick = () => setMapMode("2d");
+      document.getElementById("mode3dBtn").onclick = () => setMapMode("3d");
+      document.getElementById("modeArBtn").onclick = () => setMapMode("ar");
+
+      mapStyleSelect.value = prefs.mapStyle || "street";
+      mapStyleSelect.onchange = () => applyMapStyle(mapStyleSelect.value);
+
+      BentoCore.onThemeChange((theme) => {
+        if (theme === "dark" && mapStyleSelect.value === "street") {
+          applyMapStyle("night");
+          mapStyleSelect.value = "night";
+        } else if (theme === "light" && mapStyleSelect.value === "night") {
+          applyMapStyle("street");
+          mapStyleSelect.value = "street";
+        }
+        renderElevationChart(currentTrackPoints);
+        if (typeof L === "undefined") drawOfflineRadarCanvas();
+      });
+
+      document.getElementById("btnCenterMe").onclick = () => {
+        if (!myPos) {
+          BentoCore.toast("Esperando posición GPS...");
+          return;
+        }
+        if (map2d) map2d.setView([myPos.lat, myPos.lon], 17);
+        if (map3d) map3d.flyTo({ center: [myPos.lon, myPos.lat], zoom: 17 });
+      };
+
+      // --- Buscador de lugares ---
+      const placeSearchInput = document.getElementById("placeSearchInput");
+      const searchResultsBox = document.getElementById("searchResultsBox");
+
+      async function searchPlaces() {
+        const q = placeSearchInput.value.trim();
+        if (!q) return;
+        if (!navigator.onLine) {
+          BentoCore.toast("Sin conexión a Internet para buscar direcciones.");
+          return;
+        }
+        try {
+          const url = `https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(q)}`;
+          const res = await fetch(url, { headers: { "Accept-Language": "es" } });
+          const items = await res.json();
+          searchResultsBox.innerHTML = "";
+          if (!items.length) {
+            BentoCore.toast("Sin resultados para esa búsqueda.");
+            searchResultsBox.classList.remove("open");
+            return;
+          }
+          items.forEach((item) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "search-item";
+            btn.textContent = item.display_name;
+            btn.onclick = () => {
+              const lat = Number(item.lat);
+              const lon = Number(item.lon);
+              searchResultsBox.classList.remove("open");
+              if (map2d) map2d.setView([lat, lon], 16);
+              if (map3d) map3d.flyTo({ center: [lon, lat], zoom: 16 });
+              const pin = {
+                id: String(Date.now()),
+                name: item.display_name.split(",")[0].slice(0, 28),
+                lat,
+                lon,
+                createdAt: new Date().toISOString()
+              };
+              addPin(pin);
+              selectTarget(pin);
+            };
+            searchResultsBox.appendChild(btn);
+          });
+          searchResultsBox.classList.add("open");
+        } catch (err) {
+          BentoCore.toast("No se pudo conectar con el buscador de direcciones.");
+        }
       }
-      return `Continúa ${modEs}${street}`.trim();
-    }
 
-    function updateLiveNavigationHud() {
-      if (!isNavigating || !activeNavRoute) return;
-      const target = savedPins.find((p) => p.id === activePinId);
-      if (!target) return;
+      document.getElementById("btnPlaceSearch").onclick = searchPlaces;
+      placeSearchInput.addEventListener("keydown", (e) => { if (e.key === "Enter") searchPlaces(); });
 
-      const remDist = currentPos ? calcDistance(currentPos.lat, currentPos.lng, target.lat, target.lng) : activeNavRoute.totalDist;
-      const estMins = Math.max(1, Math.round(activeNavRoute.totalDur / 60));
-      const distStr = remDist >= 1000 ? `${(remDist / 1000).toFixed(1)} km` : `${Math.round(remDist)} m`;
-      document.getElementById("navRemainingInfo").textContent = `Restante: ${distStr} · ~${estMins} min`;
+      // --- Pines / Aparcamiento ---
+      function savePins() {
+        BentoCore.storage.setJson(PINS_KEY, savedPins);
+      }
 
-      // Encontrar el paso de maniobra más cercano por delante
-      let stepIdx = 0;
-      if (currentPos && activeNavRoute.steps.length > 1) {
-        let minD = Infinity;
-        activeNavRoute.steps.forEach((st, idx) => {
-          const d = calcDistance(currentPos.lat, currentPos.lng, st.lat, st.lng);
-          if (d < minD) {
-            minD = d;
-            stepIdx = idx;
+      function addPin(pin) {
+        savedPins.unshift(pin);
+        savePins();
+        renderPins();
+      }
+
+      function selectTarget(pin) {
+        activeTarget = pin;
+        updateRadar();
+        requestWakeLock();
+        BentoCore.toast(`Objetivo fijado: ${pin.name}`);
+      }
+
+      function renderPins() {
+        document.getElementById("pinsCountTitle").textContent = `Puntos guardados (${savedPins.length})`;
+        const list = document.getElementById("pinsList");
+        list.innerHTML = "";
+
+        if (map2d && typeof L !== "undefined") {
+          pinMarkers2d.forEach((m) => map2d.removeLayer(m));
+          pinMarkers2d = [];
+          savedPins.forEach((p) => {
+            const m = L.marker([p.lat, p.lon]).addTo(map2d).bindPopup(`<strong>${BentoCore.escapeHtml(p.name)}</strong>`);
+            m.on("click", () => selectTarget(p));
+            pinMarkers2d.push(m);
+          });
+        } else {
+          drawOfflineRadarCanvas();
+        }
+
+        if (!savedPins.length) {
+          list.innerHTML = `<div style="font-family:var(--mono);font-size:0.72rem;color:var(--muted);padding:10px;border:1px dashed var(--border-strong);text-align:center;">Sin puntos guardados. Pulsa "Guardar punto" o toca el mapa.</div>`;
+          return;
+        }
+
+        savedPins.forEach((p, idx) => {
+          const distStr = myPos ? formatDistance(haversineMeters(myPos.lat, myPos.lon, p.lat, p.lon)) : "--";
+          const row = document.createElement("div");
+          row.className = "list-row";
+          row.innerHTML = `
+            <div class="list-row-head">
+              <span class="list-row-name">${BentoCore.escapeHtml(p.name)}</span>
+              <span class="list-row-meta">${distStr}</span>
+            </div>
+            <div class="list-row-meta">${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}</div>
+            <div class="list-row-actions">
+              <button type="button" class="btn btn-sm btn-ok" data-act="go">Guiar radar</button>
+              <a class="btn btn-sm" href="https://maps.google.com/?q=${p.lat},${p.lon}" target="_blank" rel="noopener">Google</a>
+              <a class="btn btn-sm" href="https://maps.apple.com/?daddr=${p.lat},${p.lon}" target="_blank" rel="noopener">Apple</a>
+              <button type="button" class="btn btn-sm" data-act="del">Borrar</button>
+            </div>
+          `;
+          row.querySelector('[data-act="go"]').onclick = () => {
+            selectTarget(p);
+            if (map2d) map2d.setView([p.lat, p.lon], 16);
+          };
+          row.querySelector('[data-act="del"]').onclick = () => {
+            savedPins.splice(idx, 1);
+            savePins();
+            if (activeTarget && activeTarget.id === p.id) activeTarget = null;
+            renderPins();
+            updateRadar();
+          };
+          list.appendChild(row);
+        });
+      }
+
+      document.getElementById("btnQuickPin").onclick = () => {
+        if (!myPos) {
+          BentoCore.toast("Necesitas señal GPS activa para guardar tu posición.");
+          return;
+        }
+        addPin({
+          id: String(Date.now()),
+          name: `Ubicación ${savedPins.length + 1}`,
+          lat: Number(myPos.lat.toFixed(6)),
+          lon: Number(myPos.lon.toFixed(6)),
+          createdAt: new Date().toISOString()
+        });
+        BentoCore.toast("Posición actual guardada.");
+      };
+
+      document.getElementById("btnSaveNamedPin").onclick = () => {
+        if (!myPos) {
+          BentoCore.toast("Esperando señal GPS para fijar este punto.");
+          return;
+        }
+        const name = document.getElementById("newPinNameInput").value.trim() || `Punto ${savedPins.length + 1}`;
+        document.getElementById("newPinNameInput").value = "";
+        addPin({
+          id: String(Date.now()),
+          name,
+          lat: Number(myPos.lat.toFixed(6)),
+          lon: Number(myPos.lon.toFixed(6)),
+          createdAt: new Date().toISOString()
+        });
+        BentoCore.toast(`Punto "${name}" guardado.`);
+      };
+
+      document.getElementById("btnQuickPark").onclick = () => {
+        if (!myPos) {
+          BentoCore.toast("Esperando señal GPS para marcar tu aparcamiento.");
+          return;
+        }
+        savedPins = savedPins.filter((p) => !p.isPark);
+        const parkPin = {
+          id: "park-" + Date.now(),
+          name: "Mi coche aparcado",
+          lat: Number(myPos.lat.toFixed(6)),
+          lon: Number(myPos.lon.toFixed(6)),
+          isPark: true,
+          createdAt: new Date().toISOString()
+        };
+        savedPins.unshift(parkPin);
+        savePins();
+        renderPins();
+        selectTarget(parkPin);
+      };
+
+      document.getElementById("btnClearPins").onclick = () => {
+        if (!savedPins.length || !confirm("¿Eliminar todos los puntos guardados?")) return;
+        savedPins = [];
+        activeTarget = null;
+        savePins();
+        renderPins();
+        updateRadar();
+      };
+
+      // --- Rutas OSRM ---
+      async function fetchRoute(profile) {
+        if (!myPos || !activeTarget) {
+          BentoCore.toast("Falta tu posición GPS o seleccionar un punto de destino.");
+          return;
+        }
+        if (!navigator.onLine) {
+          BentoCore.toast("Sin red: usando guía directa por brújula y radar offline.");
+          return;
+        }
+        try {
+          const url = `https://router.project-osrm.org/route/v1/${profile}/${myPos.lon},${myPos.lat};${activeTarget.lon},${activeTarget.lat}?overview=full&geometries=geojson`;
+          const res = await fetch(url);
+          const data = await res.json();
+          const route = data.routes?.[0];
+          if (!route) throw new Error("Sin ruta");
+          routeGeoJsonCoords = route.geometry.coordinates;
+          const latlngs = routeGeoJsonCoords.map(([lon, lat]) => [lat, lon]);
+          if (map2d && typeof L !== "undefined") {
+            if (routeLine2d) map2d.removeLayer(routeLine2d);
+            routeLine2d = L.polyline(latlngs, { color: "#eb5e28", weight: 5 }).addTo(map2d);
+            map2d.fitBounds(routeLine2d.getBounds(), { padding: [24, 24] });
+          }
+          update3DRouteLayer();
+          const mins = Math.max(1, Math.round(route.duration / 60));
+          BentoCore.toast(`Ruta trazada: ${formatDistance(route.distance)} (~${mins} min)`);
+        } catch (err) {
+          BentoCore.toast("No se pudo calcular la ruta viaria. Guía por brújula activa.");
+        }
+      }
+
+      document.getElementById("btnRouteWalk").onclick = () => fetchRoute("foot");
+      document.getElementById("btnRouteCar").onclick = () => fetchRoute("driving");
+
+      // --- Geolocalización, Brújula, UTM, Radar ---
+      function startGpsWatch() {
+        if (!navigator.geolocation) {
+          gpsFixText.textContent = "GPS no compatible";
+          return;
+        }
+        navigator.geolocation.watchPosition(
+          (pos) => {
+            const c = pos.coords;
+            myPos = {
+              lat: c.latitude,
+              lon: c.longitude,
+              alt: c.altitude,
+              acc: c.accuracy,
+              speed: c.speed
+            };
+            gpsFixText.textContent = "GPS Activo";
+            telSpeed.textContent = `${c.speed ? Math.round(c.speed * 3.6) : 0} km/h`;
+            telAlt.textContent = c.altitude != null ? `${Math.round(c.altitude)} m` : "-- m";
+            telAcc.textContent = `±${Math.round(c.accuracy)} m`;
+
+            document.getElementById("coordWgsText").textContent = `Lat: ${c.latitude.toFixed(6)} · Lon: ${c.longitude.toFixed(6)}`;
+            document.getElementById("coordUtmText").textContent = toUtmString(c.latitude, c.longitude);
+            document.getElementById("btnOpenGmaps").href = `https://maps.google.com/?q=${c.latitude},${c.longitude}`;
+            document.getElementById("btnOpenAppleMaps").href = `https://maps.apple.com/?ll=${c.latitude},${c.longitude}`;
+
+            if (map2d && typeof L !== "undefined") {
+              if (!myMarker2d) {
+                myMarker2d = L.circleMarker([c.latitude, c.longitude], {
+                  radius: 8,
+                  color: "#ffffff",
+                  weight: 2,
+                  fillColor: "#1b6b3a",
+                  fillOpacity: 1
+                }).addTo(map2d);
+                if (!savedPins.length) map2d.setView([c.latitude, c.longitude], 16);
+              } else {
+                myMarker2d.setLatLng([c.latitude, c.longitude]);
+              }
+            } else {
+              drawOfflineRadarCanvas();
+            }
+
+            if (isRecordingGpx) {
+              const last = currentTrackPoints[currentTrackPoints.length - 1];
+              const moved = !last || haversineMeters(last.lat, last.lon, c.latitude, c.longitude) >= 5;
+              if (moved) {
+                currentTrackPoints.push({
+                  lat: c.latitude,
+                  lon: c.longitude,
+                  ele: c.altitude != null ? Math.round(c.altitude) : 0,
+                  ts: Date.now()
+                });
+                updateGpxLiveUi();
+              }
+            }
+
+            updateRadar();
+          },
+          () => {
+            gpsFixText.textContent = "Permiso GPS requerido";
+          },
+          { enableHighAccuracy: true, maximumAge: 3000, timeout: 15000 }
+        );
+      }
+
+      function handleOrientation(e) {
+        let heading = null;
+        if (typeof e.webkitCompassHeading === "number") heading = e.webkitCompassHeading;
+        else if (typeof e.alpha === "number") heading = (360 - e.alpha) % 360;
+        if (heading == null || Number.isNaN(heading)) return;
+        compassHeading = Math.round(heading);
+        telHeading.textContent = `${compassHeading}° ${degToCardinal(compassHeading)}`;
+        updateRadar();
+      }
+
+      window.addEventListener("deviceorientationabsolute", handleOrientation);
+      window.addEventListener("deviceorientation", handleOrientation);
+
+      document.getElementById("btnCompassPerm").onclick = async () => {
+        if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+          try {
+            const state = await DeviceOrientationEvent.requestPermission();
+            BentoCore.toast(state === "granted" ? "Brújula calibrada y activa." : "Permiso de brújula denegado.");
+          } catch (err) {
+            BentoCore.toast("No se pudo activar la brújula.");
+          }
+        } else {
+          BentoCore.toast("Sensores de brújula activos automáticamente en este dispositivo.");
+        }
+      };
+
+      function updateRadar() {
+        const nameEl = document.getElementById("activeTargetName");
+        const metricsEl = document.getElementById("activeTargetMetrics");
+        const arTargetEl = document.getElementById("arTargetLabel");
+        const arDistEl = document.getElementById("arDistLabel");
+        const arArrowEl = document.getElementById("arArrow");
+
+        if (!activeTarget) {
+          nameEl.textContent = "Sin destino seleccionado";
+          metricsEl.textContent = "Selecciona un punto guardado o toca el mapa.";
+          compassNeedle.style.transform = `rotate(${compassHeading ? -compassHeading : 0}deg)`;
+          return;
+        }
+
+        nameEl.textContent = activeTarget.name;
+        arTargetEl.textContent = `Destino: ${activeTarget.name}`;
+
+        if (!myPos) {
+          metricsEl.textContent = "Esperando tu señal GPS...";
+          return;
+        }
+
+        const dist = haversineMeters(myPos.lat, myPos.lon, activeTarget.lat, activeTarget.lon);
+        const bearing = calcBearing(myPos.lat, myPos.lon, activeTarget.lat, activeTarget.lon);
+        const relAngle = compassHeading != null ? (bearing - compassHeading + 360) % 360 : bearing;
+
+        compassNeedle.style.transform = `rotate(${relAngle}deg)`;
+        arArrowEl.style.transform = `rotate(${relAngle}deg)`;
+        const dStr = formatDistance(dist);
+        metricsEl.textContent = `${dStr} · Rumbo ${Math.round(bearing)}° (${degToCardinal(bearing)})`;
+        arDistEl.textContent = dStr;
+
+        if (voiceEnabled && Date.now() - lastVoiceTs > 15000 && "speechSynthesis" in window) {
+          lastVoiceTs = Date.now();
+          const u = new SpeechSynthesisUtterance(`Destino a ${Math.round(dist)} metros`);
+          u.lang = "es-ES";
+          speechSynthesis.speak(u);
+        }
+      }
+
+      document.getElementById("btnVoiceToggle").onclick = (e) => {
+        voiceEnabled = !voiceEnabled;
+        e.currentTarget.textContent = `Voz: ${voiceEnabled ? "SÍ" : "NO"}`;
+        e.currentTarget.classList.toggle("active", voiceEnabled);
+      };
+
+      document.getElementById("btnSonarToggle").onclick = (e) => {
+        sonarEnabled = !sonarEnabled;
+        e.currentTarget.textContent = `Sonar: ${sonarEnabled ? "SÍ" : "NO"}`;
+        e.currentTarget.classList.toggle("active", sonarEnabled);
+        if (sonarTimer) { clearInterval(sonarTimer); sonarTimer = null; }
+        if (sonarEnabled) {
+          sonarTimer = setInterval(() => {
+            if (!myPos || !activeTarget) return;
+            try {
+              const ctx = new (window.AudioContext || window.webkitAudioContext)();
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.frequency.value = 880;
+              gain.gain.value = 0.08;
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.start();
+              setTimeout(() => { osc.stop(); ctx.close(); }, 110);
+            } catch (err) {}
+          }, 1800);
+        }
+      };
+
+      // --- Botones Coordenadas / Emergencia / QR ---
+      document.getElementById("btnCopyEmergency").onclick = () => {
+        if (!myPos) {
+          BentoCore.toast("Sin señal GPS aún.");
+          return;
+        }
+        const msg = `EMERGENCIA · Mi ubicación GPS: ${myPos.lat.toFixed(6)}, ${myPos.lon.toFixed(6)} (precisión ±${Math.round(myPos.acc)}m) · https://maps.google.com/?q=${myPos.lat},${myPos.lon}`;
+        BentoCore.copyText(msg, "Coordenadas 112 copiadas al portapapeles.");
+      };
+
+      document.getElementById("btnSharePos").onclick = () => {
+        if (!myPos) {
+          BentoCore.toast("Sin señal GPS aún.");
+          return;
+        }
+        BentoCore.shareText(
+          "Mi ubicación GPS",
+          `Estoy aquí: ${myPos.lat.toFixed(6)}, ${myPos.lon.toFixed(6)}`,
+          `https://maps.google.com/?q=${myPos.lat},${myPos.lon}`
+        );
+      };
+
+      document.getElementById("btnStreetViewExt").onclick = () => {
+        const pt = activeTarget || myPos;
+        if (!pt) {
+          BentoCore.toast("Sin coordenadas disponibles.");
+          return;
+        }
+        window.open(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${pt.lat},${pt.lon}`, "_blank", "noopener");
+      };
+
+      document.getElementById("btnShowQr").onclick = () => {
+        const pt = activeTarget || myPos;
+        if (!pt) {
+          BentoCore.toast("Necesitas una ubicación o punto seleccionado para generar el QR.");
+          return;
+        }
+        const target = document.getElementById("qrTarget");
+        target.innerHTML = "";
+        const url = `https://maps.google.com/?q=${pt.lat},${pt.lon}`;
+        if (typeof qrcode === "function") {
+          const qr = qrcode(0, "M");
+          qr.addData(url);
+          qr.make();
+          target.innerHTML = qr.createSvgTag({ cellSize: 5, margin: 2 });
+        } else {
+          target.textContent = url;
+        }
+        document.getElementById("qrCoordsCaption").textContent = `${pt.lat.toFixed(6)}, ${pt.lon.toFixed(6)}`;
+        qrModalBackdrop.classList.add("open");
+      };
+
+      document.getElementById("btnCloseQrModal").onclick = () => qrModalBackdrop.classList.remove("open");
+
+      // --- Grabación & Importación GPX ---
+      const btnGpxStart = document.getElementById("btnGpxStart");
+      const btnGpxStop = document.getElementById("btnGpxStop");
+      const btnGpxExport = document.getElementById("btnGpxExport");
+      const gpxRecStatus = document.getElementById("gpxRecStatus");
+
+      btnGpxStart.onclick = () => {
+        isRecordingGpx = true;
+        gpxStartTime = Date.now();
+        currentTrackPoints = [];
+        if (myPos) {
+          currentTrackPoints.push({
+            lat: myPos.lat,
+            lon: myPos.lon,
+            ele: myPos.alt != null ? Math.round(myPos.alt) : 0,
+            ts: Date.now()
+          });
+        }
+        btnGpxStart.disabled = true;
+        btnGpxStop.disabled = false;
+        btnGpxExport.disabled = true;
+        gpxRecStatus.textContent = "Grabando...";
+        gpxRecStatus.className = "bk-badge accent";
+        requestWakeLock();
+        updateGpxLiveUi();
+        BentoCore.toast("Grabación GPX iniciada.");
+      };
+
+      btnGpxStop.onclick = async () => {
+        isRecordingGpx = false;
+        btnGpxStart.disabled = false;
+        btnGpxStop.disabled = true;
+        btnGpxExport.disabled = currentTrackPoints.length === 0;
+        gpxRecStatus.textContent = "Detenido";
+        gpxRecStatus.className = "bk-badge ok";
+        releaseWakeLock();
+
+        if (!currentTrackPoints.length) {
+          BentoCore.toast("Ruta vacía (sin puntos GPS).");
+          return;
+        }
+        const stats = calcTrackStats(currentTrackPoints);
+        const trackObj = {
+          id: String(Date.now()),
+          name: `Ruta ${new Date().toLocaleDateString("es-ES")} ${new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}`,
+          createdAt: new Date().toISOString(),
+          distanceKm: stats.distKm,
+          durationSec: Math.round((Date.now() - gpxStartTime) / 1000),
+          elevGainM: stats.gainM,
+          points: currentTrackPoints
+        };
+        const db = await getDb();
+        await BentoCore.idb.put(db, "tracks", trackObj);
+        await loadSavedTracks();
+        BentoCore.toast("Ruta GPX guardada en el dispositivo.");
+      };
+
+      btnGpxExport.onclick = () => {
+        if (!currentTrackPoints.length) return;
+        const xml = buildGpxXml("Ruta Bento GPS", currentTrackPoints);
+        const blob = new Blob([xml], { type: "application/gpx+xml" });
+        BentoCore.shareFile(blob, `ruta_bento_${Date.now()}.gpx`, "Ruta GPX", "Archivo GPX exportado desde Bento GPS.");
+      };
+
+      document.getElementById("btnGpxImport").onclick = () => document.getElementById("gpxImportInput").click();
+      document.getElementById("gpxImportInput").onchange = async (e) => {
+        const file = e.target.files?.[0];
+        e.target.value = "";
+        if (!file) return;
+        try {
+          const text = await file.text();
+          const doc = new DOMParser().parseFromString(text, "application/xml");
+          const nodes = Array.from(doc.querySelectorAll("trkpt, rtept, wpt"));
+          const pts = nodes.map((n) => ({
+            lat: parseFloat(n.getAttribute("lat")),
+            lon: parseFloat(n.getAttribute("lon")),
+            ele: parseFloat(n.querySelector("ele")?.textContent || "0") || 0,
+            ts: Date.parse(n.querySelector("time")?.textContent || "") || Date.now()
+          })).filter((p) => !Number.isNaN(p.lat) && !Number.isNaN(p.lon));
+
+          if (!pts.length) {
+            BentoCore.toast("El archivo GPX no contiene coordenadas válidas.");
+            return;
+          }
+          currentTrackPoints = pts;
+          btnGpxExport.disabled = false;
+          const stats = calcTrackStats(pts);
+          const trackObj = {
+            id: String(Date.now()),
+            name: file.name.replace(/\.gpx$/i, ""),
+            createdAt: new Date().toISOString(),
+            distanceKm: stats.distKm,
+            durationSec: 0,
+            elevGainM: stats.gainM,
+            points: pts
+          };
+          const db = await getDb();
+          await BentoCore.idb.put(db, "tracks", trackObj);
+          await loadSavedTracks();
+          drawTrackOnMap(pts);
+          updateGpxLiveUi();
+          BentoCore.toast(`GPX importado (${pts.length} puntos).`);
+        } catch (err) {
+          BentoCore.toast("No se pudo leer el archivo GPX.");
+        }
+      };
+
+      function drawTrackOnMap(pts) {
+        if (!pts.length) return;
+        if (map2d && typeof L !== "undefined") {
+          if (trackLine2d) map2d.removeLayer(trackLine2d);
+          trackLine2d = L.polyline(pts.map((p) => [p.lat, p.lon]), { color: "#2da862", weight: 4 }).addTo(map2d);
+          map2d.fitBounds(trackLine2d.getBounds(), { padding: [24, 24] });
+        }
+      }
+
+      function renderSavedTracks() {
+        const list = document.getElementById("savedTracksList");
+        list.innerHTML = "";
+        if (!savedTracks.length) {
+          list.innerHTML = `<div style="font-family:var(--mono);font-size:0.7rem;color:var(--muted);">No hay rutas GPX guardadas aún.</div>`;
+          return;
+        }
+        savedTracks.forEach((tr) => {
+          const row = document.createElement("div");
+          row.className = "list-row";
+          row.innerHTML = `
+            <div class="list-row-head">
+              <span class="list-row-name">${BentoCore.escapeHtml(tr.name)}</span>
+              <span class="list-row-meta">${(tr.distanceKm || 0).toFixed(2)} km</span>
+            </div>
+            <div class="list-row-meta">${tr.points?.length || 0} puntos · +${tr.elevGainM || 0} m desnivel</div>
+            <div class="list-row-actions">
+              <button type="button" class="btn btn-sm" data-act="view">Ver</button>
+              <button type="button" class="btn btn-sm" data-act="gpx">.GPX</button>
+              <button type="button" class="btn btn-sm" data-act="del">Borrar</button>
+            </div>
+          `;
+          row.querySelector('[data-act="view"]').onclick = () => {
+            currentTrackPoints = tr.points || [];
+            btnGpxExport.disabled = !currentTrackPoints.length;
+            drawTrackOnMap(currentTrackPoints);
+            updateGpxLiveUi();
+          };
+          row.querySelector('[data-act="gpx"]').onclick = () => {
+            const blob = new Blob([buildGpxXml(tr.name, tr.points || [])], { type: "application/gpx+xml" });
+            BentoCore.downloadBlob(blob, `${tr.name.replace(/\s+/g, "_")}.gpx`);
+          };
+          row.querySelector('[data-act="del"]').onclick = async () => {
+            const db = await getDb();
+            await BentoCore.idb.del(db, "tracks", tr.id);
+            await loadSavedTracks();
+          };
+          list.appendChild(row);
+        });
+      }
+
+      function updateGpxLiveUi() {
+        const stats = calcTrackStats(currentTrackPoints);
+        const elapsed = isRecordingGpx ? Math.round((Date.now() - gpxStartTime) / 1000) : 0;
+        const mm = String(Math.floor(elapsed / 60)).padStart(2, "0");
+        const ss = String(elapsed % 60).padStart(2, "0");
+        document.getElementById("gpxStatsText").textContent = `${stats.distKm.toFixed(2)} km · ${mm}:${ss} · Desnivel +${stats.gainM} m`;
+        drawTrackOnMap(currentTrackPoints);
+        renderElevationChart(currentTrackPoints);
+      }
+
+      function renderElevationChart(pts) {
+        const svg = document.getElementById("elevSvg");
+        if (!svg) return;
+        const isDark = BentoCore.getTheme() === "dark";
+        const stroke = isDark ? "#2da862" : "#1b6b3a";
+        const gridColor = isDark ? "#2e3832" : "#d6d6ce";
+        if (!pts || pts.length < 2) {
+          svg.innerHTML = `<line x1="0" y1="80" x2="320" y2="80" stroke="${gridColor}" stroke-dasharray="4 4"/>`;
+          return;
+        }
+        const eles = pts.map((p) => p.ele || 0);
+        const minE = Math.min(...eles);
+        const maxE = Math.max(...eles);
+        const span = Math.max(1, maxE - minE);
+        const coords = pts.map((p, i) => {
+          const x = (i / (pts.length - 1)) * 316 + 2;
+          const y = 98 - (((p.ele || 0) - minE) / span) * 82;
+          return `${x.toFixed(1)},${y.toFixed(1)}`;
+        }).join(" ");
+        svg.innerHTML = `
+          <line x1="0" y1="98" x2="320" y2="98" stroke="${gridColor}"/>
+          <polyline fill="none" stroke="${stroke}" stroke-width="2.5" points="${coords}"/>
+        `;
+      }
+
+      // --- Parquímetro & .ICS ---
+      function updateParkCountdown() {
+        const el = document.getElementById("parkTimerDisplay");
+        if (!parkEndTime || parkEndTime <= Date.now()) {
+          el.textContent = "00:00:00";
+          return;
+        }
+        const rem = Math.floor((parkEndTime - Date.now()) / 1000);
+        const h = String(Math.floor(rem / 3600)).padStart(2, "0");
+        const m = String(Math.floor((rem % 3600) / 60)).padStart(2, "0");
+        const s = String(rem % 60).padStart(2, "0");
+        el.textContent = `${h}:${m}:${s}`;
+      }
+      setInterval(updateParkCountdown, 1000);
+
+      document.getElementById("btnStartParkTimer").onclick = () => {
+        const mins = Math.max(1, Number(document.getElementById("parkMinsInput").value) || 60);
+        parkEndTime = Date.now() + mins * 60 * 1000;
+        BentoCore.storage.setRaw(PARK_END_KEY, String(parkEndTime));
+        updateParkCountdown();
+        BentoCore.toast(`Temporizador fijado en ${mins} minutos.`);
+      };
+
+      document.getElementById("btnStopParkTimer").onclick = () => {
+        parkEndTime = 0;
+        BentoCore.storage.setRaw(PARK_END_KEY, "0");
+        updateParkCountdown();
+      };
+
+      document.getElementById("btnExportIcs").onclick = () => {
+        const targetTime = parkEndTime > Date.now() ? new Date(parkEndTime) : new Date(Date.now() + 3600 * 1000);
+        const fmt = (d) => d.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+        const ics = [
+          "BEGIN:VCALENDAR",
+          "VERSION:2.0",
+          "PRODID:-//BentoKit//BentoGPS//ES",
+          "BEGIN:VEVENT",
+          `UID:${Date.now()}@bentogps`,
+          `DTSTAMP:${fmt(new Date())}`,
+          `DTSTART:${fmt(targetTime)}`,
+          `DTEND:${fmt(new Date(targetTime.getTime() + 600000))}`,
+          "SUMMARY:Fin de tique de aparcamiento (Bento GPS)",
+          "END:VEVENT",
+          "END:VCALENDAR"
+        ].join("\r\n");
+        BentoCore.downloadBlob(new Blob([ics], { type: "text/calendar" }), "aviso_parking.ics");
+      };
+
+      // --- Caché de Teselas Offline ---
+      async function refreshTileCacheCount() {
+        const info = document.getElementById("tileCacheInfo");
+        if (!("caches" in window)) {
+          info.textContent = "CacheStorage no compatible.";
+          return;
+        }
+        const cache = await caches.open(TILE_CACHE_NAME);
+        const keys = await cache.keys();
+        info.textContent = `${keys.length} teselas de mapa almacenadas en el teléfono.`;
+      }
+
+      document.getElementById("btnDownloadAreaTiles").onclick = async () => {
+        if (!map2d || !navigator.onLine) {
+          BentoCore.toast("Necesitas el mapa 2D abierto y conexión para predescargar la zona.");
+          return;
+        }
+        const statusEl = document.getElementById("tileDownloadStatus");
+        const bounds = map2d.getBounds();
+        const cache = await caches.open(TILE_CACHE_NAME);
+        const urls = [];
+        [15, 16].forEach((z) => {
+          const nw = latLonToTile(bounds.getNorth(), bounds.getWest(), z);
+          const se = latLonToTile(bounds.getSouth(), bounds.getEast(), z);
+          for (let x = nw.x; x <= se.x; x++) {
+            for (let y = nw.y; y <= se.y; y++) {
+              if (urls.length < 120) urls.push(`https://tile.openstreetmap.org/${z}/${x}/${y}.png`);
+            }
           }
         });
-        if (minD < 25 && stepIdx + 1 < activeNavRoute.steps.length) stepIdx++;
-      }
-
-      const currentStep = activeNavRoute.steps[stepIdx];
-      const nextStep = activeNavRoute.steps[stepIdx + 1];
-      if (currentStep) {
-        document.getElementById("navInstruction").textContent = currentStep.instruction;
-        document.getElementById("navNextStepInfo").textContent = nextStep ? `Luego: ${nextStep.instruction}` : "Destino final";
-
-        if (voiceNavEnabled && stepIdx !== lastSpokenStepIdx && "speechSynthesis" in window) {
-          lastSpokenStepIdx = stepIdx;
-          window.speechSynthesis.cancel();
-          const utter = new SpeechSynthesisUtterance(currentStep.instruction);
-          utter.lang = "es-ES";
-          window.speechSynthesis.speak(utter);
+        let done = 0;
+        statusEl.textContent = `Descargando ${urls.length} teselas...`;
+        for (const u of urls) {
+          try {
+            const resp = await fetch(u);
+            if (resp.ok) await cache.put(u, resp);
+          } catch (err) {}
+          done++;
+          if (done % 10 === 0 || done === urls.length) statusEl.textContent = `${done} / ${urls.length} teselas guardadas.`;
         }
+        refreshTileCacheCount();
+      };
+
+      document.getElementById("btnClearTileCache").onclick = async () => {
+        await caches.delete(TILE_CACHE_NAME);
+        document.getElementById("tileDownloadStatus").textContent = "";
+        refreshTileCacheCount();
+        BentoCore.toast("Caché de mapas vaciada.");
+      };
+
+      // --- Utilidades Geodésicas ---
+      function haversineMeters(lat1, lon1, lat2, lon2) {
+        const R = 6371000;
+        const p1 = (lat1 * Math.PI) / 180;
+        const p2 = (lat2 * Math.PI) / 180;
+        const dp = ((lat2 - lat1) * Math.PI) / 180;
+        const dl = ((lon2 - lon1) * Math.PI) / 180;
+        const a = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
+        return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
       }
-    }
 
-    document.getElementById("btnVoiceNav").onclick = () => {
-      voiceNavEnabled = !voiceNavEnabled;
-      document.getElementById("btnVoiceNav").textContent = voiceNavEnabled ? "Voz: ON" : "Voz: OFF";
-    };
+      function calcBearing(lat1, lon1, lat2, lon2) {
+        const p1 = (lat1 * Math.PI) / 180;
+        const p2 = (lat2 * Math.PI) / 180;
+        const dl = ((lon2 - lon1) * Math.PI) / 180;
+        const y = Math.sin(dl) * Math.cos(p2);
+        const x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl);
+        return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+      }
 
-    document.getElementById("btnStopNav").onclick = () => {
-      isNavigating = false;
-      activeNavRoute = null;
-      navRouteLine.setLatLngs([]);
-      document.getElementById("navBanner").classList.remove("active");
-      update3DRouteLayer();
-    };
+      function degToCardinal(deg) {
+        const dirs = ["N", "NE", "E", "SE", "S", "SO", "O", "NO"];
+        return dirs[Math.round(deg / 45) % 8];
+      }
 
-    // =========================================================================
-    // 4. DESCARGA OFFLINE + CENTRAR
-    // =========================================================================
-    document.getElementById("btnCacheArea").onclick = async () => {
-      const center = currentPos ? { lat: currentPos.lat, lng: currentPos.lng } : map.getCenter();
-      const zooms = [15, 16, 17];
-      const urls = [];
+      function formatDistance(m) {
+        return m >= 1000 ? `${(m / 1000).toFixed(2)} km` : `${Math.round(m)} m`;
+      }
 
-      function latLngToTile(lat, lng, z) {
-        const x = Math.floor(((lng + 180) / 360) * Math.pow(2, z));
-        const y = Math.floor(
-          ((1 - Math.log(Math.tan((lat * Math.PI) / 180) + 1 / Math.cos((lat * Math.PI) / 180)) / Math.PI) / 2) *
-            Math.pow(2, z)
-        );
+      function calcTrackStats(pts) {
+        let meters = 0, gain = 0;
+        for (let i = 1; i < pts.length; i++) {
+          meters += haversineMeters(pts[i - 1].lat, pts[i - 1].lon, pts[i].lat, pts[i].lon);
+          const diff = (pts[i].ele || 0) - (pts[i - 1].ele || 0);
+          if (diff > 1) gain += diff;
+        }
+        return { distKm: meters / 1000, gainM: Math.round(gain) };
+      }
+
+      function buildGpxXml(name, pts) {
+        const trkpts = pts.map((p) =>
+          `<trkpt lat="${p.lat.toFixed(6)}" lon="${p.lon.toFixed(6)}"><ele>${p.ele || 0}</ele><time>${new Date(p.ts || Date.now()).toISOString()}</time></trkpt>`
+        ).join("");
+        return `<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="BentoGPS"><trk><name>${BentoCore.escapeHtml(name)}</name><trkseg>${trkpts}</trkseg></trk></gpx>`;
+      }
+
+      function latLonToTile(lat, lon, z) {
+        const x = Math.floor(((lon + 180) / 360) * Math.pow(2, z));
+        const r = (lat * Math.PI) / 180;
+        const y = Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * Math.pow(2, z));
         return { x, y };
       }
 
-      zooms.forEach((z) => {
-        const t = latLngToTile(center.lat, center.lng, z);
-        const radius = z === 17 ? 2 : 1;
-        for (let dx = -radius; dx <= radius; dx++) {
-          for (let dy = -radius; dy <= radius; dy++) {
-            urls.push(`https://a.tile.openstreetmap.org/${z}/${t.x + dx}/${t.y + dy}.png`);
-          }
-        }
-      });
-
-      cacheStatus.textContent = `Descargando ${urls.length} cuadrantes del mapa para modo offline...`;
-      let okCount = 0;
-      await Promise.allSettled(
-        urls.map((u) =>
-          fetch(u, { mode: "no-cors" }).then(() => {
-            okCount++;
-          })
-        )
-      );
-      cacheStatus.textContent = `Zona guardada en caché local (${okCount}/${urls.length} bloques listos sin internet).`;
-    };
-
-    document.getElementById("btnCenterMe").onclick = () => {
-      if (!currentPos) return;
-      if (currentViewMode === "3d" && map3d) {
-        map3d.easeTo({ center: [currentPos.lng, currentPos.lat], pitch: 65, bearing: headingDeg || 0 });
-      } else if (map) {
-        map.setView([currentPos.lat, currentPos.lng], 17);
-      }
-    };
-
-    // =========================================================================
-    // 5. GPS CONTINUO + ALTÍMETRO + PERFIL ELEVACIÓN + CÁLCULO DE OCASO
-    // =========================================================================
-    function updateSunsetTelemetry(lat, lng) {
-      // Cálculo astronómico offline simplificado de puesta de sol
-      const now = new Date();
-      const start = new Date(now.getFullYear(), 0, 0);
-      const dayOfYear = Math.floor((now - start) / 86400000);
-      const decl = 23.45 * Math.sin(((360 / 365) * (dayOfYear - 81) * Math.PI) / 180);
-      const latRad = (lat * Math.PI) / 180;
-      const declRad = (decl * Math.PI) / 180;
-      const cosH = -Math.tan(latRad) * Math.tan(declRad);
-      if (Math.abs(cosH) <= 1) {
-        const hourAngle = (Math.acos(cosH) * 180) / Math.PI / 15;
-        const tzOffset = -now.getTimezoneOffset() / 60;
-        const solarNoon = 12 - lng / 15 + tzOffset;
-        const sunsetDecimal = solarNoon + hourAngle;
-        const sH = Math.floor(sunsetDecimal);
-        const sM = Math.round((sunsetDecimal - sH) * 60);
-        const sunsetDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), sH, sM);
-        const diffMins = Math.round((sunsetDate - now) / 60000);
-        const remTxt = diffMins > 0 ? `(${Math.floor(diffMins / 60)}h ${diffMins % 60}m luz)` : "(De noche)";
-        document.getElementById("sunsetInfo").textContent = `${String(sH).padStart(2, "0")}:${String(sM).padStart(2, "0")} ${remTxt}`;
-      }
-    }
-
-    function startGpsWatch() {
-      if (!("geolocation" in navigator)) {
-        gpsStatus.textContent = "GPS no soportado";
-        return;
+      function toUtmString(lat, lon) {
+        const zone = Math.floor((lon + 180) / 6) + 1;
+        const hemi = lat >= 0 ? "N" : "S";
+        const a = 6378137.0, f = 1 / 298.257223563, k0 = 0.9996;
+        const e2 = 2 * f - f * f;
+        const rad = (d) => (d * Math.PI) / 180;
+        const phi = rad(lat);
+        const lam0 = rad((zone - 1) * 6 - 180 + 3);
+        const N = a / Math.sqrt(1 - e2 * Math.sin(phi) ** 2);
+        const T = Math.tan(phi) ** 2;
+        const C = (e2 / (1 - e2)) * Math.cos(phi) ** 2;
+        const A = Math.cos(phi) * (rad(lon) - lam0);
+        const M = a * ((1 - e2 / 4 - (3 * e2 ** 2) / 64) * phi - ((3 * e2) / 8 + (3 * e2 ** 2) / 32) * Math.sin(2 * phi) + ((15 * e2 ** 2) / 256) * Math.sin(4 * phi));
+        const easting = k0 * N * (A + ((1 - T + C) * A ** 3) / 6) + 500000;
+        let northing = k0 * (M + N * Math.tan(phi) * ((A ** 2) / 2 + ((5 - T + 9 * C) * A ** 4) / 24));
+        if (lat < 0) northing += 10000000;
+        return `UTM ${zone}${hemi} · X ${Math.round(easting)} · Y ${Math.round(northing)}`;
       }
 
-      let firstFix = true;
-      navigator.geolocation.watchPosition(
-        (pos) => {
-          const alt = pos.coords.altitude !== null ? Math.round(pos.coords.altitude) : null;
-          const speedKmh = pos.coords.speed !== null ? Math.round(pos.coords.speed * 3.6) : null;
-          currentPos = {
-            lat: pos.coords.latitude,
-            lng: pos.coords.longitude,
-            acc: Math.round(pos.coords.accuracy),
-            alt,
-            speed: speedKmh
-          };
-          gpsStatus.textContent = `GPS OK (±${currentPos.acc}m)`;
-          gpsStatus.classList.add("locked");
-
-          const eleTxt = alt !== null ? `${alt} m` : "-- m";
-          document.getElementById("eleCurrent").textContent = speedKmh !== null ? `${eleTxt} · ${speedKmh}km/h` : eleTxt;
-
-          if (alt !== null && isRecordingTrack) {
-            if (lastAlt !== null) {
-              const diff = alt - lastAlt;
-              if (Math.abs(diff) >= 2) {
-                if (diff > 0) totalGain += diff;
-                else totalLoss += Math.abs(diff);
-                document.getElementById("eleGainLoss").textContent = `+${totalGain} / -${totalLoss} m`;
-                lastAlt = alt;
-              }
-            } else {
-              lastAlt = alt;
-            }
-          }
-
-          if (userMarker) {
-            userMarker.setLatLng([currentPos.lat, currentPos.lng]);
-            if (firstFix) {
-              firstFix = false;
-              map.setView([currentPos.lat, currentPos.lng], 16);
-              updateSunsetTelemetry(currentPos.lat, currentPos.lng);
-            }
-          }
-
-          if (currentViewMode === "3d" && map3d) {
-            map3d.easeTo({ center: [currentPos.lng, currentPos.lat], bearing: headingDeg || 0, duration: 500 });
-          }
-
-          if (isRecordingTrack) {
-            const lastPt = trackPoints[trackPoints.length - 1];
-            const stepDist = lastPt ? calcDistance(lastPt.lat, lastPt.lng, currentPos.lat, currentPos.lng) : 999;
-            if (stepDist >= 8) {
-              if (lastPt) totalTrackMeters += stepDist;
-              trackPoints.push({
-                lat: currentPos.lat,
-                lng: currentPos.lng,
-                alt: alt || 0,
-                time: new Date().toISOString()
-              });
-              trackPolyline.setLatLngs(trackPoints.map((p) => [p.lat, p.lng]));
-              document.getElementById("trackDist").textContent =
-                totalTrackMeters >= 1000 ? `${(totalTrackMeters / 1000).toFixed(2)} km` : `${Math.round(totalTrackMeters)} m`;
-              document.getElementById("btnExportGpx").disabled = trackPoints.length < 2;
-              document.getElementById("btnClearTrack").disabled = false;
-              renderElevationChart();
-            }
-          }
-
-          updateRadar();
-          updateLiveNavigationHud();
-        },
-        () => {
-          gpsStatus.textContent = "Activa ubicación";
-          gpsStatus.classList.remove("locked");
-        },
-        { enableHighAccuracy: true, maximumAge: 2000, timeout: 10000 }
-      );
-    }
-
-    function renderElevationChart() {
-      const box = document.getElementById("eleChartBox");
-      const svg = document.getElementById("eleSvg");
-      if (trackPoints.length < 2) {
-        box.classList.remove("active");
-        return;
-      }
-      box.classList.add("active");
-      const alts = trackPoints.map((p) => p.alt);
-      const minA = Math.min(...alts);
-      const maxA = Math.max(...alts);
-      const span = Math.max(1, maxA - minA);
-      const ptsStr = trackPoints
-        .map((p, i) => {
-          const x = (i / (trackPoints.length - 1)) * 400;
-          const y = 62 - ((p.alt - minA) / span) * 52;
-          return `${x.toFixed(1)},${y.toFixed(1)}`;
-        })
-        .join(" ");
-      svg.innerHTML = `<polyline fill="none" stroke="#d9381e" stroke-width="2.5" points="${ptsStr}" />`;
-    }
-
-    // Controles de Ruta GPX
-    document.getElementById("btnToggleTrack").onclick = () => {
-      const btn = document.getElementById("btnToggleTrack");
-      isRecordingTrack = !isRecordingTrack;
-      if (isRecordingTrack) {
-        btn.textContent = "■ Pausar Ruta";
-        btn.classList.remove("btn-accent");
-        if (currentPos && trackPoints.length === 0) {
-          lastAlt = currentPos.alt;
-          trackPoints.push({ lat: currentPos.lat, lng: currentPos.lng, alt: currentPos.alt || 0, time: new Date().toISOString() });
-          trackPolyline.setLatLngs([[currentPos.lat, currentPos.lng]]);
-          document.getElementById("btnClearTrack").disabled = false;
-        }
-      } else {
-        btn.textContent = "● Reanudar Ruta";
-        btn.classList.add("btn-accent");
-      }
-    };
-
-    document.getElementById("btnClearTrack").onclick = () => {
-      isRecordingTrack = false;
-      trackPoints = [];
-      totalTrackMeters = 0;
-      totalGain = 0;
-      totalLoss = 0;
-      lastAlt = null;
-      trackPolyline.setLatLngs([]);
-      document.getElementById("eleChartBox").classList.remove("active");
-      document.getElementById("trackDist").textContent = "0 m";
-      document.getElementById("eleGainLoss").textContent = "+0 / -0 m";
-      document.getElementById("btnToggleTrack").textContent = "● Grabar Ruta GPX";
-      document.getElementById("btnToggleTrack").classList.add("btn-accent");
-      document.getElementById("btnExportGpx").disabled = true;
-      document.getElementById("btnClearTrack").disabled = true;
-    };
-
-    document.getElementById("btnExportGpx").onclick = () => {
-      if (trackPoints.length < 2) return;
-      const trkpts = trackPoints
-        .map((p) => `      <trkpt lat="${p.lat}" lon="${p.lng}"><ele>${p.alt}</ele><time>${p.time}</time></trkpt>`)
-        .join("\n");
-      const gpx = `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="BentoGPS" xmlns="http://www.topografix.com/GPX/1/1">
-  <trk>
-    <name>Ruta BentoGPS ${new Date().toLocaleDateString()}</name>
-    <trkseg>
-${trkpts}
-    </trkseg>
-  </trk>
-</gpx>`;
-      const blob = new Blob([gpx], { type: "application/gpx+xml" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `BentoGPS_Ruta_${Date.now()}.gpx`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
-    };
-
-    // Brújula del dispositivo
-    window.addEventListener("deviceorientationabsolute", (e) => {
-      if (e.alpha !== null) {
-        headingDeg = 360 - e.alpha;
-        updateRadar();
-        if (currentViewMode === "3d" && map3d) map3d.setBearing(headingDeg);
-      }
-    });
-    window.addEventListener("deviceorientation", (e) => {
-      if (e.webkitCompassHeading !== undefined) {
-        headingDeg = e.webkitCompassHeading;
-        updateRadar();
-        if (currentViewMode === "3d" && map3d) map3d.setBearing(headingDeg);
-      }
-    });
-
-    // =========================================================================
-    // 6. GUARDAR WAYPOINT + PLANTA PARKING + TEMPORIZADOR OTA + .ICS
-    // =========================================================================
-    document.getElementById("btnSaveHere").onclick = () => {
-      if (!currentPos) {
-        alert("Esperando señal GPS exacta. Muévete unos metros o espera un segundo.");
-        return;
-      }
-      const cat = document.getElementById("pinCategorySelect").value;
-      const labelInput = document.getElementById("pinLabel");
-      const parkMins = Number(document.getElementById("parkTimerSelect").value) || 0;
-      const defaultName = parkMins > 0 ? `Coche (OTA ${parkMins}m)` : `${cat} #${savedPins.length + 1}`;
-      const name = labelInput.value.trim() || defaultName;
-      const pin = {
-        id: Date.now(),
-        category: cat,
-        name,
-        lat: currentPos.lat,
-        lng: currentPos.lng,
-        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-      };
-      savedPins.unshift(pin);
-      activePinId = pin.id;
-      localStorage.setItem("bento_gps_pins", JSON.stringify(savedPins));
-      labelInput.value = "";
-
-      if (parkMins > 0) {
-        parkEndTime = Date.now() + parkMins * 60 * 1000;
-        localStorage.setItem("bento_gps_park_end", String(parkEndTime));
-        resumeParkTimer();
-      }
-      renderSavedPins();
-    };
-
-    function resumeParkTimer() {
-      if (parkInterval) clearInterval(parkInterval);
-      const banner = document.getElementById("parkBanner");
-      const display = document.getElementById("parkCountdown");
-      if (!parkEndTime || parkEndTime <= Date.now()) {
-        banner.classList.remove("active");
-        return;
-      }
-      banner.classList.add("active");
-      parkInterval = setInterval(() => {
-        const rem = parkEndTime - Date.now();
-        if (rem <= 0) {
-          clearInterval(parkInterval);
-          localStorage.removeItem("bento_gps_park_end");
-          display.textContent = "¡TIEMPO DE PARQUÍMETRO AGOTADO!";
-          playBeep(880, 450);
-          if (navigator.vibrate) navigator.vibrate([400, 200, 400]);
-          return;
-        }
-        const mins = Math.floor(rem / 60000);
-        const secs = Math.floor((rem % 60000) / 1000);
-        display.textContent = `Parquímetro OTA restante: ${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
-      }, 1000);
-    }
-
-    document.getElementById("btnDownloadOtaIcs").onclick = () => {
-      if (!parkEndTime || parkEndTime <= Date.now()) return;
-      const alertDate = new Date(Math.max(Date.now() + 60000, parkEndTime - 10 * 60000));
-      const pad = (n) => String(n).padStart(2, "0");
-      const fmtUtc = (d) =>
-        `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`;
-      const endUtc = fmtUtc(new Date(parkEndTime));
-      const startUtc = fmtUtc(alertDate);
-      const target = savedPins.find((p) => p.id === activePinId);
-      const locStr = target ? `${target.lat.toFixed(5)}, ${target.lng.toFixed(5)}` : "";
-
-      const ics = [
-        "BEGIN:VCALENDAR",
-        "VERSION:2.0",
-        "PRODID:-//BentoGPS//OTA//ES",
-        "BEGIN:VEVENT",
-        `UID:ota-${Date.now()}@bentokit`,
-        `DTSTAMP:${fmtUtc(new Date())}`,
-        `DTSTART:${startUtc}`,
-        `DTEND:${endUtc}`,
-        "SUMMARY:Renovar / Retirar coche (Parquímetro OTA)",
-        `DESCRIPTION:Aviso de parquímetro BentoGPS. Ubicación: https://maps.google.com/?q=${locStr}`,
-        "BEGIN:VALARM",
-        "TRIGGER:-PT5M",
-        "ACTION:DISPLAY",
-        "DESCRIPTION:Vence el parquímetro OTA",
-        "END:VALARM",
-        "END:VEVENT",
-        "END:VCALENDAR"
-      ].join("\n");
-
-      const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "Aviso_OTA_Coche.ics";
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
-    };
-
-    document.getElementById("btnCancelPark").onclick = () => {
-      clearInterval(parkInterval);
-      parkEndTime = 0;
-      localStorage.removeItem("bento_gps_park_end");
-      document.getElementById("parkBanner").classList.remove("active");
-    };
-
-    // =========================================================================
-    // 7. QR OFFLINE, COORDENADAS UTM/RESCATE Y VISTA CALLE 360°
-    // =========================================================================
-    function latLngToUtmString(lat, lng) {
-      const zone = Math.floor((lng + 180) / 6) + 1;
-      const band = lat >= 0 ? "N" : "S";
-      const a = 6378137.0;
-      const f = 1 / 298.257223563;
-      const k0 = 0.9996;
-      const e2 = 2 * f - f * f;
-      const ep2 = e2 / (1 - e2);
-      const latRad = (lat * Math.PI) / 180;
-      const lngRad = (lng * Math.PI) / 180;
-      const lng0 = (((zone - 1) * 6 - 180 + 3) * Math.PI) / 180;
-      const N = a / Math.sqrt(1 - e2 * Math.sin(latRad) ** 2);
-      const T = Math.tan(latRad) ** 2;
-      const C = ep2 * Math.cos(latRad) ** 2;
-      const A = Math.cos(latRad) * (lngRad - lng0);
-      const M =
-        a *
-        ((1 - e2 / 4 - (3 * e2 ** 2) / 64) * latRad -
-          ((3 * e2) / 8 + (3 * e2 ** 2) / 32) * Math.sin(2 * latRad) +
-          ((15 * e2 ** 2) / 256) * Math.sin(4 * latRad));
-      const easting = Math.round(k0 * N * (A + ((1 - T + C) * A ** 3) / 6) + 500000);
-      let northing = Math.round(k0 * (M + N * Math.tan(latRad) * (A ** 2 / 2 + ((5 - T + 9 * C + 4 * C ** 2) * A ** 4) / 24)));
-      if (lat < 0) northing += 10000000;
-      return `UTM ${zone}${band} ${easting}E ${northing}N`;
-    }
-
-    document.getElementById("btnShowGeoQr").onclick = () => {
-      const target = savedPins.find((p) => p.id === activePinId);
-      if (!target || typeof qrcode === "undefined") return;
-      const geoUri = `https://maps.google.com/?q=${target.lat.toFixed(6)},${target.lng.toFixed(6)}`;
-      const qr = qrcode(0, "M");
-      qr.addData(geoUri);
-      qr.make();
-
-      const c = document.getElementById("geoQrCanvas");
-      const ctx = c.getContext("2d");
-      const n = qr.getModuleCount();
-      const cell = (200 - 20) / n;
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, 200, 200);
-      ctx.fillStyle = "#111111";
-      for (let r = 0; r < n; r++) {
-        for (let col = 0; col < n; col++) {
-          if (qr.isDark(r, col)) {
-            ctx.fillRect(Math.floor(10 + col * cell), Math.floor(10 + r * cell), Math.ceil(cell), Math.ceil(cell));
-          }
-        }
-      }
-      document.getElementById("geoQrText").textContent = `${target.lat.toFixed(6)}, ${target.lng.toFixed(6)}`;
-      document.getElementById("geoQrModal").classList.add("active");
-    };
-
-    document.getElementById("btnCloseGeoQr").onclick = () => {
-      document.getElementById("geoQrModal").classList.remove("active");
-    };
-
-    document.getElementById("btnCopyEmergency").onclick = () => {
-      const target = savedPins.find((p) => p.id === activePinId);
-      if (!target) return;
-      const utm = latLngToUtmString(target.lat, target.lng);
-      const txt = `UBICACIÓN BENTOGPS (${target.name})\nCoords: ${target.lat.toFixed(6)}, ${target.lng.toFixed(6)}\n${utm}\nMapa: https://maps.google.com/?q=${target.lat.toFixed(6)},${target.lng.toFixed(6)}`;
-      navigator.clipboard.writeText(txt);
-      const btn = document.getElementById("btnCopyEmergency");
-      btn.textContent = "Copiado";
-      setTimeout(() => (btn.textContent = "Copiar SMS / Rescate"), 1500);
-    };
-
-    document.getElementById("btnStreetViewExt").onclick = () => {
-      const target = savedPins.find((p) => p.id === activePinId);
-      if (!target) return;
-      // Abre vista panorámica a pie de calle (Google Street View directo sin clave API)
-      const svUrl = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${target.lat},${target.lng}`;
-      window.open(svUrl, "_blank", "noopener");
-    };
-
-    // Sonar de proximidad (< 25 metros)
-    document.getElementById("btnBeepSearch").onclick = () => {
-      beepMode = !beepMode;
-      const btn = document.getElementById("btnBeepSearch");
-      btn.textContent = beepMode ? "Sonar: ON" : "Sonar: OFF";
-      btn.classList.toggle("btn-accent", beepMode);
-      if (beepMode) playBeep(600, 120);
-    };
-
-    function playBeep(freq = 750, duration = 100) {
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        const ctx = new AudioCtx();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.frequency.value = freq;
-        gain.gain.value = 0.15;
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        setTimeout(() => {
-          osc.stop();
-          ctx.close();
-        }, duration);
-      } catch (e) {}
-    }
-
-    function renderSavedPins() {
-      const list = document.getElementById("savedList");
-      list.innerHTML = "";
-      if (!savedPins.length) {
-        list.innerHTML = `<div class="meta-mono">Aún no hay ubicaciones guardadas.</div>`;
-        document.getElementById("radarCard").style.display = "none";
-        if (targetMarker) targetMarker.setOpacity(0);
-        if (directLine) directLine.setLatLngs([]);
-        return;
-      }
-
-      savedPins.forEach((pin) => {
-        const isActive = pin.id === activePinId;
-        const div = document.createElement("div");
-        div.className = "saved-item" + (isActive ? " active-target" : "");
-        div.innerHTML = `
-          <div>
-            <div><span class="cat-tag">${escapeHtml(pin.category || "Punto")}</span><strong style="font-size:0.82rem; text-transform:uppercase;">${escapeHtml(pin.name)}</strong></div>
-            <div class="meta-mono">${pin.lat.toFixed(5)}, ${pin.lng.toFixed(5)} · ${pin.time}</div>
-          </div>
-          <div class="btn-row">
-            <button type="button" class="btn btn-ok" data-route="${pin.id}" style="padding:6px 10px; font-size:0.62rem;">Cómo llegar</button>
-            <button type="button" class="btn ${isActive ? "btn-accent" : ""}" data-select="${pin.id}" style="padding:6px 10px; font-size:0.62rem;">
-              ${isActive ? "Activo" : "Radar"}
-            </button>
-            <button type="button" class="btn" data-del="${pin.id}" style="padding:6px 9px; font-size:0.62rem;">✕</button>
-          </div>
-        `;
-        div.querySelector("[data-route]").onclick = () => {
-          activePinId = pin.id;
-          renderSavedPins();
-          calculateTurnByTurnRoute(pin.lat, pin.lng);
-          window.scrollTo({ top: 0, behavior: "smooth" });
-        };
-        div.querySelector("[data-select]").onclick = () => {
-          activePinId = pin.id;
-          renderSavedPins();
-          if (map) map.setView([pin.lat, pin.lng], 16);
-        };
-        div.querySelector("[data-del]").onclick = () => {
-          savedPins = savedPins.filter((p) => p.id !== pin.id);
-          if (activePinId === pin.id) activePinId = savedPins.length ? savedPins[0].id : null;
-          localStorage.setItem("bento_gps_pins", JSON.stringify(savedPins));
-          renderSavedPins();
-        };
-        list.appendChild(div);
-      });
-
-      updateRadar();
-    }
-
-    function updateRadar() {
-      const target = savedPins.find((p) => p.id === activePinId);
-      const radarCard = document.getElementById("radarCard");
-      if (!target) {
-        radarCard.style.display = "none";
-        return;
-      }
-
-      radarCard.style.display = "flex";
-      document.getElementById("targetTitle").textContent = target.name;
-      document.getElementById("utmDisplay").textContent = latLngToUtmString(target.lat, target.lng);
-      document.getElementById("extMapsLink").href = `https://www.google.com/maps/dir/?api=1&destination=${target.lat},${target.lng}`;
-      document.getElementById("arTargetLabel").textContent = `Destino: ${target.name}`;
-
-      if (targetMarker) {
-        targetMarker.setLatLng([target.lat, target.lng]).setOpacity(1).bindPopup(target.name);
-      }
-
-      if (!currentPos) return;
-
-      if (directLine) {
-        directLine.setLatLngs([
-          [currentPos.lat, currentPos.lng],
-          [target.lat, target.lng]
-        ]);
-      }
-
-      const distMeters = calcDistance(currentPos.lat, currentPos.lng, target.lat, target.lng);
-      const bearing = calcBearing(currentPos.lat, currentPos.lng, target.lat, target.lng);
-      const relAngle = (bearing - headingDeg + 360) % 360;
-      const distTxt = distMeters >= 1000 ? `${(distMeters / 1000).toFixed(2)} km` : `${Math.round(distMeters)} m`;
-
-      document.getElementById("distDisplay").textContent = distTxt;
-      document.getElementById("coordsDisplay").textContent =
-        `Rumbo: ${Math.round(bearing)}° · Precisión GPS: ±${currentPos.acc} m`;
-      document.getElementById("compassArrow").style.transform = `rotate(${relAngle}deg)`;
-
-      // Actualizar HUD de Cámara AR
-      document.getElementById("arArrow").style.transform = `rotate(${relAngle}deg)`;
-      document.getElementById("arDistLabel").textContent = `${distTxt} · Rumbo ${Math.round(bearing)}°`;
-
-      if (beepMode && distMeters <= 25) {
-        const intervalMs = Math.max(250, distMeters * 60);
-        if (Date.now() - lastBeepTs >= intervalMs) {
-          lastBeepTs = Date.now();
-          playBeep(distMeters < 5 ? 1100 : 780, 90);
-          if (navigator.vibrate) navigator.vibrate(80);
-        }
-      }
-    }
-
-    function calcDistance(lat1, lon1, lat2, lon2) {
-      const R = 6371000;
-      const dLat = ((lat2 - lat1) * Math.PI) / 180;
-      const dLon = ((lon2 - lon1) * Math.PI) / 180;
-      const a =
-        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-        Math.cos((lat1 * Math.PI) / 180) *
-          Math.cos((lat2 * Math.PI) / 180) *
-          Math.sin(dLon / 2) *
-          Math.sin(dLon / 2);
-      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    }
-
-    function calcBearing(lat1, lon1, lat2, lon2) {
-      const y = Math.sin(((lon2 - lon1) * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180);
-      const x =
-        Math.cos((lat1 * Math.PI) / 180) * Math.sin((lat2 * Math.PI) / 180) -
-        Math.sin((lat1 * Math.PI) / 180) *
-          Math.cos((lat2 * Math.PI) / 180) *
-          Math.cos(((lon2 - lon1) * Math.PI) / 180);
-      return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
-    }
-
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, (m) => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[m]));
-    }
-
-    window.addEventListener("load", () => {
-      initMap();
+      updateNetStatus();
+      initMap2D();
       startGpsWatch();
-      if ("serviceWorker" in navigator) {
-        navigator.serviceWorker.register("./sw.js").catch(() => {});
-      }
-    });
+      loadSavedTracks();
+      refreshTileCacheCount();
+      updateParkCountdown();
+      renderElevationChart([]);
+      registerServiceWorker();
+    })();
   </script>
 </body>
 </html>

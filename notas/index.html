@@ -2,127 +2,40 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#f5f5f3" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#111111" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Bento Notas" />
+  <title>Bento Notas · Bloc Markdown, Listas y Fichas Privadas</title>
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
-  <title>Bento Notas</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="stylesheet" href="../shared/bento-core.css" />
+  <script src="../shared/bento-core.js"></script>
   <style>
-    :root {
-      --bg: #f5f5f3;
-      --surface: #ffffff;
-      --ink: #111111;
-      --muted: #5e5e5a;
-      --border: #dcdcd6;
-      --accent: #d9381e;
-      --accent-hover: #b82d16;
-      --ok: #1b7a3d;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      --sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Inter", Arial, sans-serif;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: var(--sans);
       background: var(--bg);
       color: var(--ink);
-      min-height: 100vh;
-      display: flex;
-      justify-content: center;
-      -webkit-font-smoothing: antialiased;
+      min-height: 100dvh;
+      padding: 10px 10px calc(22px + env(safe-area-inset-bottom));
+      line-height: 1.45;
     }
 
-    .container {
-      width: 100%;
-      max-width: 780px;
-      padding: 20px 14px 48px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      padding-bottom: 12px;
-      border-bottom: 2px solid var(--ink);
-    }
-
-    .brand h1 {
-      font-size: 1.15rem;
-      font-weight: 800;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-    }
-
-    .brand h1 span { color: var(--accent); }
-
-    .brand p {
-      font-family: var(--mono);
-      font-size: 0.65rem;
-      color: var(--muted);
-      text-transform: uppercase;
-      margin-top: 3px;
-    }
-
-    .tabs {
+    .app {
+      max-width: 980px;
+      margin: 0 auto;
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      border: 1px solid var(--ink);
+      gap: 10px;
+    }
+
+    header.app-header {
       background: var(--surface);
-    }
-
-    .tab-btn {
-      background: transparent;
-      border: none;
-      padding: 11px 6px;
-      font-family: var(--mono);
-      font-size: 0.7rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      cursor: pointer;
-      color: var(--ink);
-    }
-
-    .tab-btn + .tab-btn { border-left: 1px solid var(--ink); }
-    .tab-btn.active { background: var(--ink); color: var(--surface); }
-
-    .panel { display: none; flex-direction: column; gap: 14px; }
-    .panel.active { display: flex; }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--ink);
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    textarea.scratchpad {
-      width: 100%;
-      min-height: 210px;
-      background: var(--bg);
-      border: 1px solid var(--ink);
-      padding: 12px;
-      font-family: var(--mono);
-      font-size: 0.85rem;
-      line-height: 1.55;
-      color: var(--ink);
-      resize: vertical;
-      outline: none;
-    }
-
-    textarea.scratchpad:focus {
-      background: var(--surface);
-      border-color: var(--accent);
-    }
-
-    .bar-row {
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 10px 12px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -130,179 +43,249 @@
       gap: 8px;
     }
 
-    .meta-txt {
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+    }
+
+    .brand h1 {
+      font-size: 1rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: -0.02em;
+    }
+
+    .brand .sub {
       font-family: var(--mono);
-      font-size: 0.66rem;
+      font-size: 0.64rem;
       color: var(--muted);
       text-transform: uppercase;
     }
 
-    .btn-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .top-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .tabs-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .tab-btn {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 11px 6px;
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      border-right: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    .tab-btn:last-child { border-right: none; }
+    .tab-btn.active {
+      background: var(--ink);
+      color: var(--surface);
+    }
+
+    .panel { display: none; gap: 10px; }
+    .panel.active { display: grid; }
+
+    .card {
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 13px;
+      min-width: 0;
+    }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-title {
+      font-family: var(--mono);
+      font-size: 0.73rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
 
     .btn {
-      background: var(--surface);
-      border: 1px solid var(--ink);
-      color: var(--ink);
-      padding: 8px 12px;
       font-family: var(--mono);
       font-size: 0.68rem;
       font-weight: 700;
       text-transform: uppercase;
+      padding: 8px 10px;
+      min-height: 36px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--ink);
       cursor: pointer;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 5px;
+      text-decoration: none;
+      white-space: nowrap;
     }
 
-    .btn:hover { background: var(--ink); color: var(--surface); }
+    .btn:hover:not(:disabled) { background: var(--ink); color: var(--surface); }
+    .btn.active { background: var(--ink); color: var(--surface); }
+    .btn-primary { background: var(--ink); color: var(--surface); }
+    .btn-accent { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    .btn-ok { background: var(--ok); border-color: var(--ok); color: #ffffff; }
+    .btn-sm { padding: 5px 8px; min-height: 30px; font-size: 0.62rem; }
 
-    .btn-accent {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #ffffff;
-    }
-
-    .btn-accent:hover {
-      background: var(--accent-hover);
-      border-color: var(--accent-hover);
-      color: #ffffff;
-    }
-
-    .pinned-list, .contact-list, .check-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .pinned-item {
-      background: var(--surface);
-      border: 1px solid var(--ink);
-      padding: 10px 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 10px;
-    }
-
-    .pinned-body {
-      font-family: var(--mono);
-      font-size: 0.78rem;
-      white-space: pre-wrap;
-      word-break: break-word;
-      flex: 1;
-    }
-
-    .pinned-date {
-      font-size: 0.62rem;
-      color: var(--muted);
-      margin-top: 4px;
-    }
-
-    .form-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-      gap: 8px;
-    }
-
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .field label {
+    label {
       font-family: var(--mono);
       font-size: 0.64rem;
       font-weight: 700;
-      color: var(--muted);
       text-transform: uppercase;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 4px;
     }
 
-    .input {
+    input[type="text"],
+    input[type="tel"],
+    input[type="email"],
+    select,
+    textarea {
       width: 100%;
-      background: var(--bg);
-      border: 1px solid var(--ink);
+      min-width: 0;
+      font-family: var(--sans);
+      font-size: 0.86rem;
       padding: 9px 10px;
-      font-family: var(--mono);
-      font-size: 0.8rem;
+      min-height: 38px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--surface);
       color: var(--ink);
-      outline: none;
     }
 
-    .input:focus {
-      background: var(--surface);
-      border-color: var(--accent);
+    #padTextarea {
+      min-height: 170px;
+      resize: vertical;
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      line-height: 1.5;
     }
 
-    .contact-card {
-      background: var(--surface);
-      border: 1px solid var(--ink);
-      padding: 12px 14px;
+    .md-preview {
+      min-height: 170px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--surface-2);
+      padding: 12px;
+      display: none;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+
+    .md-preview.active { display: block; }
+    .md-preview h1, .md-preview h2, .md-preview h3 { margin: 8px 0 4px; line-height: 1.25; }
+    .md-preview ul { padding-left: 18px; margin: 6px 0; }
+    .md-preview code { font-family: var(--mono); background: var(--surface); padding: 1px 4px; border-radius: 2px; }
+    .md-preview pre { font-family: var(--mono); background: var(--surface); padding: 8px; overflow-x: auto; margin: 6px 0; border: 1px solid var(--border); }
+
+    /* Modo Discreto */
+    body.discreet .discreet-mask {
+      filter: blur(6px);
+      transition: filter 0.15s;
+    }
+    body.discreet .discreet-mask:hover,
+    body.discreet .discreet-mask:focus-within {
+      filter: none;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .stack { display: grid; gap: 8px; }
+
+    .pinned-grid,
+    .contacts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 10px;
+    }
+
+    .item-card {
+      background: var(--surface-2);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 10px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
+      min-width: 0;
+      word-break: break-word;
+      overflow-wrap: anywhere;
     }
 
-    .contact-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .contact-name {
+    .item-title {
       font-weight: 800;
-      font-size: 0.96rem;
-      text-transform: uppercase;
+      font-size: 0.9rem;
     }
 
-    .contact-pills {
+    .item-body {
+      font-size: 0.82rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+
+    .item-actions {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 5px;
+      margin-top: auto;
     }
 
-    .data-chip {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      padding: 6px 10px;
-      font-family: var(--mono);
-      font-size: 0.74rem;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      cursor: pointer;
-    }
-
-    .data-chip:hover { border-color: var(--accent); }
-    .data-chip strong { color: var(--accent); font-size: 0.64rem; text-transform: uppercase; }
-
-    /* Estilos de Listas / Checklists */
     .check-row {
-      background: var(--surface);
-      border: 1px solid var(--ink);
-      padding: 10px 12px;
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
+      padding: 8px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--surface-2);
     }
 
-    .check-label {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex: 1;
-      cursor: pointer;
-      font-family: var(--mono);
-      font-size: 0.8rem;
-      user-select: none;
-    }
-
-    .check-label input {
-      width: 17px;
-      height: 17px;
-      accent-color: var(--accent);
+    .check-row input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--ok);
+      flex-shrink: 0;
       cursor: pointer;
     }
 
@@ -311,447 +294,901 @@
       color: var(--muted);
     }
 
-    .progress-track {
-      width: 100%;
-      height: 6px;
-      background: var(--border);
+    .check-text {
+      flex: 1;
+      font-size: 0.88rem;
+      word-break: break-word;
+      overflow-wrap: anywhere;
     }
 
-    .progress-fill {
-      height: 100%;
-      width: 0%;
-      background: var(--accent);
-      transition: width 0.2s;
-    }
-
-    .mini-btn {
-      background: var(--surface);
-      border: 1px solid var(--ink);
-      padding: 4px 8px;
+    .dni-hint {
       font-family: var(--mono);
-      font-size: 0.64rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      cursor: pointer;
+      font-size: 0.66rem;
+      margin-top: 3px;
     }
+    .dni-hint.ok { color: var(--ok); }
+    .dni-hint.warn { color: var(--accent); }
 
-    .mini-btn:hover { background: var(--ink); color: var(--surface); }
-    .mini-btn.del:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
-
-    .toast {
-      position: fixed;
-      bottom: 18px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: var(--ink);
-      color: var(--surface);
-      font-family: var(--mono);
-      font-size: 0.7rem;
-      padding: 8px 14px;
-      border: 1px solid var(--accent);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.18s;
-      z-index: 50;
+    @media (max-width: 640px) {
+      body { padding: 8px 8px calc(16px + env(safe-area-inset-bottom)); }
+      .grid-2,
+      .pinned-grid,
+      .contacts-grid { grid-template-columns: 1fr; }
     }
-
-    .toast.show { opacity: 1; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
+  <div class="app">
+    <header class="app-header">
       <div class="brand">
-        <h1><span>BENTO</span> NOTAS</h1>
-        <p>Apuntes · Fichas DNI/Tel · Listas reutilizables en local</p>
+        <img class="brand-icon" src="./icon.svg" alt="Bento Notas" />
+        <div>
+          <h1>Bento Notas</h1>
+          <div class="sub">Bloc · Fichas · Listas 100% Local</div>
+        </div>
       </div>
-      <button type="button" class="btn" id="privacyToggleBtn">Discreto: OFF</button>
+
+      <div class="top-controls">
+        <button type="button" class="btn btn-sm" id="btnPrivacyToggle">Discreto: NO</button>
+        <button type="button" class="btn btn-sm" id="btnSnapshotSave">Instantánea</button>
+        <button type="button" class="btn btn-sm" id="btnExportJson">Exportar</button>
+        <button type="button" class="btn btn-sm" id="btnShareJson">Compartir</button>
+      </div>
     </header>
 
-    <nav class="tabs">
-      <button type="button" class="tab-btn active" data-tab="notesPanel">01 · Apunte</button>
-      <button type="button" class="tab-btn" data-tab="contactsPanel">02 · Fichas</button>
-      <button type="button" class="tab-btn" data-tab="listsPanel">03 · Listas</button>
+    <nav class="tabs-bar">
+      <button type="button" class="tab-btn active" data-tab="notes">01 · Bloc y Notas</button>
+      <button type="button" class="tab-btn" data-tab="contacts">02 · Fichas y DNI</button>
+      <button type="button" class="tab-btn" data-tab="lists">03 · Listas</button>
     </nav>
 
-    <!-- PANEL 1: APUNTE RÁPIDO -->
+    <!-- PANEL 1: BLOC Y NOTAS FIJADAS -->
     <section class="panel active" id="notesPanel">
       <div class="card">
-        <textarea id="scratchpad" class="scratchpad" placeholder="Escribe aquí cualquier cosa al vuelo... Se guarda automáticamente en este dispositivo."></textarea>
-        <div class="bar-row">
-          <span class="meta-txt" id="charCounter">0 caracteres · Guardado</span>
-          <div class="btn-row">
-            <button type="button" class="btn" id="clearPadBtn">Limpiar</button>
-            <button type="button" class="btn" id="copyPadBtn">Copiar</button>
-            <button type="button" class="btn btn-accent" id="pinNoteBtn">Fijar abajo ↓</button>
+        <div class="card-head">
+          <span class="card-title">Bloc Rápido</span>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+            <span id="padStats" style="font-family:var(--mono);font-size:0.65rem;color:var(--muted);">0 palabras · 0 líneas</span>
+            <button type="button" class="btn btn-sm" id="btnToggleMdPreview">Vista Markdown</button>
+            <button type="button" class="btn btn-sm" id="btnCopyPad">Copiar</button>
+            <button type="button" class="btn btn-sm" id="btnDownloadPadTxt">Descargar .MD</button>
+            <button type="button" class="btn btn-ok btn-sm" id="btnPinPad">Fijar nota</button>
           </div>
         </div>
+
+        <textarea id="padTextarea" class="discreet-mask" placeholder="Escribe notas rápidas, borradores o apuntes en Markdown (# Título, **negrita**, - lista)..."></textarea>
+        <div id="padPreview" class="md-preview discreet-mask"></div>
       </div>
 
-      <div class="bar-row">
-        <span class="meta-txt">Notas fijadas (<span id="pinnedCount">0</span>)</span>
-        <button type="button" class="mini-btn" id="exportTxtBtn">Descargar .TXT</button>
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title" id="pinnedCountTitle">Notas fijadas (0)</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <select id="pinTagFilter" style="width:auto;min-height:32px;padding:4px 8px;font-size:0.72rem;">
+              <option value="Todas">Todas las etiquetas</option>
+              <option value="Personal">Personal</option>
+              <option value="Trabajo">Trabajo</option>
+              <option value="Idea">Idea</option>
+              <option value="Urgente">Urgente</option>
+            </select>
+            <select id="newPinTagSelect" style="width:auto;min-height:32px;padding:4px 8px;font-size:0.72rem;">
+              <option value="Personal">Etiqueta: Personal</option>
+              <option value="Trabajo">Etiqueta: Trabajo</option>
+              <option value="Idea">Etiqueta: Idea</option>
+              <option value="Urgente">Etiqueta: Urgente</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="margin-bottom:10px;">
+          <input type="text" id="notesSearchInput" placeholder="Filtrar notas fijadas..." />
+        </div>
+
+        <div class="pinned-grid" id="pinnedList"></div>
       </div>
 
-      <div class="pinned-list" id="pinnedList"></div>
+      <div class="card" id="snapshotsCard" style="display:none;">
+        <div class="card-head">
+          <span class="card-title">Instantáneas Guardadas (IndexedDB)</span>
+        </div>
+        <div class="stack" id="snapshotsList"></div>
+      </div>
     </section>
 
-    <!-- PANEL 2: FICHAS DE USUARIOS (NOMBRE, DNI, TELÉFONO) -->
+    <!-- PANEL 2: FICHAS Y CONTACTOS -->
     <section class="panel" id="contactsPanel">
       <div class="card">
-        <div class="form-grid">
-          <div class="field">
-            <label for="cName">Nombre / Usuario</label>
-            <input type="text" id="cName" class="input" placeholder="Ej. Jon García" />
-          </div>
-          <div class="field">
-            <label for="cDni">DNI / NIE / ID</label>
-            <input type="text" id="cDni" class="input" placeholder="12345678Z" />
-          </div>
-          <div class="field">
-            <label for="cPhone">Teléfono</label>
-            <input type="tel" id="cPhone" class="input" placeholder="600 123 456" />
-          </div>
+        <div class="card-head">
+          <span class="card-title" id="contactFormTitle">Nueva Ficha o Contacto</span>
+          <button type="button" class="btn btn-sm" id="btnCancelContactEdit" style="display:none;">Cancelar edición</button>
         </div>
-        <div class="field">
-          <label for="cNote">Detalle rápido (opcional)</label>
-          <input type="text" id="cNote" class="input" placeholder="Grupo, empresa, matrícula, observación..." />
-        </div>
-        <button type="button" class="btn btn-accent" id="addContactBtn">Guardar Ficha</button>
+        <form id="contactForm" class="stack">
+          <input type="hidden" id="editingContactId" value="" />
+          <div class="grid-2">
+            <div>
+              <label for="cName">Nombre o entidad *</label>
+              <input type="text" id="cName" placeholder="Ej. Laura García / Gestoría" required />
+            </div>
+            <div>
+              <label for="cPhone">Teléfono</label>
+              <input type="tel" id="cPhone" placeholder="600 123 456" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div>
+              <label for="cEmail">Correo electrónico</label>
+              <input type="email" id="cEmail" placeholder="nombre@correo.es" />
+            </div>
+            <div>
+              <label for="cDni">DNI / NIE / CIF</label>
+              <input type="text" id="cDni" placeholder="12345678Z o X1234567L" />
+              <div class="dni-hint" id="dniValidationHint"></div>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div>
+              <label for="cAddress">Dirección postal</label>
+              <input type="text" id="cAddress" placeholder="Calle Mayor 12, Madrid" />
+            </div>
+            <div>
+              <label for="cNote">Nota adicional</label>
+              <input type="text" id="cNote" placeholder="IBAN, póliza, matrícula..." />
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary">Guardar Ficha</button>
+        </form>
       </div>
 
-      <div class="bar-row">
-        <input type="search" id="searchContactInput" class="input" style="max-width:320px;" placeholder="Buscar por nombre, DNI o teléfono..." />
-        <span class="meta-txt">Fichas: <strong id="contactCount">0</strong></span>
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title" id="contactsCountTitle">Fichas guardadas (0)</span>
+        </div>
+        <div style="margin-bottom:10px;">
+          <input type="text" id="contactsSearchInput" placeholder="Buscar por nombre, teléfono, DNI o dirección..." />
+        </div>
+        <div class="contacts-grid" id="contactsList"></div>
       </div>
-
-      <div class="contact-list" id="contactList"></div>
     </section>
 
-    <!-- PANEL 3: LISTAS / CHECKLISTS -->
+    <!-- PANEL 3: MÚLTIPLES LISTAS DE VERIFICACIÓN -->
     <section class="panel" id="listsPanel">
       <div class="card">
-        <div style="display:flex; gap:8px;">
-          <input type="text" id="newCheckInput" class="input" placeholder="Añadir elemento a la lista (Pulsa Enter)..." />
-          <button type="button" class="btn btn-accent" id="addCheckBtn">Añadir</button>
-        </div>
-
-        <div class="bar-row">
-          <span class="meta-txt" id="listProgressTxt">0 de 0 completados</span>
-          <div class="btn-row">
-            <button type="button" class="mini-btn" id="uncheckAllBtn">Desmarcar todo</button>
-            <button type="button" class="mini-btn del" id="clearDoneBtn">Borrar marcados</button>
+        <div class="card-head">
+          <span class="card-title">Tus Listas</span>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm" id="btnNewList">+ Nueva lista</button>
+            <button type="button" class="btn btn-sm" id="btnRenameList">Renombrar</button>
+            <button type="button" class="btn btn-sm" id="btnDuplicateList">Duplicar</button>
+            <button type="button" class="btn btn-sm" id="btnDeleteList">Borrar lista</button>
           </div>
         </div>
 
-        <div class="progress-track">
-          <div class="progress-fill" id="listProgressFill"></div>
-        </div>
-      </div>
+        <div id="listSelectorRow" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;"></div>
 
-      <div class="check-list" id="checkList"></div>
+        <form id="listNameInlineForm" style="display:none;margin-bottom:10px;gap:6px;" class="grid-2">
+          <input type="text" id="listNameInput" placeholder="Nombre de la lista..." />
+          <div style="display:flex;gap:6px;">
+            <button type="submit" class="btn btn-ok btn-sm">Guardar nombre</button>
+            <button type="button" class="btn btn-sm" id="btnCancelListName">Cancelar</button>
+          </div>
+        </form>
+
+        <form id="addCheckForm" style="display:flex;gap:6px;margin-bottom:10px;">
+          <input type="text" id="newCheckInput" placeholder="Añadir tarea o artículo..." />
+          <button type="submit" class="btn btn-primary">Añadir</button>
+        </form>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <span id="checksProgressText" style="font-family:var(--mono);font-size:0.68rem;color:var(--muted);">0 de 0 completados</span>
+          <button type="button" class="btn btn-sm" id="btnClearChecked">Limpiar marcados</button>
+        </div>
+
+        <div class="stack" id="checksList"></div>
+      </div>
     </section>
   </div>
 
-  <div class="toast" id="toast">Copiado</div>
-
   <script>
-    const PAD_KEY = "bento_notas_pad_v1";
-    const PINNED_KEY = "bento_notas_pinned_v1";
-    const CONTACTS_KEY = "bento_notas_contacts_v1";
-    const CHECKS_KEY = "bento_notas_checks_v1";
+    (() => {
+      "use strict";
 
-    let privacyMode = false;
-    let pinnedNotes = JSON.parse(localStorage.getItem(PINNED_KEY) || "[]");
-    let contacts = JSON.parse(localStorage.getItem(CONTACTS_KEY) || "[]");
-    let checkItems = JSON.parse(localStorage.getItem(CHECKS_KEY) || "[]");
+      const PAD_KEY = "bento_notas_pad_v1";
+      const PINNED_KEY = "bento_notas_pinned_v1";
+      const CONTACTS_KEY = "bento_notas_contacts_v1";
+      const CHECKS_KEY = "bento_notas_checks_v1";
+      const LISTS_KEY = "bento_notas_lists_v2";
+      const PREFS_KEY = "bento_notas_prefs_v1";
+      const DB_NAME = "BentoNotasDB_v1";
+      const DB_VER = 1;
 
-    function showToast(msg) {
-      const t = document.getElementById("toast");
-      t.textContent = msg;
-      t.classList.add("show");
-      clearTimeout(t._timer);
-      t._timer = setTimeout(() => t.classList.remove("show"), 1800);
-    }
-
-    async function copyText(txt, label = "Copiado") {
-      try {
-        await navigator.clipboard.writeText(txt);
-        showToast(label);
-      } catch (e) {
-        showToast("No se pudo copiar");
-      }
-    }
-
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, m => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[m]));
-    }
-
-    function maskSensitive(val) {
-      if (!privacyMode || !val) return val;
-      if (val.length <= 3) return "***";
-      return "••••" + val.slice(-3);
-    }
-
-    document.querySelectorAll(".tab-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
-        btn.classList.add("active");
-        document.getElementById(btn.dataset.tab).classList.add("active");
+      let dbHandle = null;
+      let prefs = BentoCore.storage.getJson(PREFS_KEY, {
+        privacyMode: false,
+        activeTab: "notes",
+        activeListId: "default"
       });
-    });
+      let pinnedNotes = BentoCore.storage.getJson(PINNED_KEY, []);
+      if (!Array.isArray(pinnedNotes)) pinnedNotes = [];
+      let contacts = BentoCore.storage.getJson(CONTACTS_KEY, []);
+      if (!Array.isArray(contacts)) contacts = [];
 
-    const privacyBtn = document.getElementById("privacyToggleBtn");
-    privacyBtn.onclick = () => {
-      privacyMode = !privacyMode;
-      privacyBtn.textContent = privacyMode ? "Discreto: ON" : "Discreto: OFF";
-      privacyBtn.style.borderColor = privacyMode ? "var(--accent)" : "var(--ink)";
-      privacyBtn.style.color = privacyMode ? "var(--accent)" : "var(--ink)";
-      renderContacts();
-    };
-
-    // ================= APUNTE RÁPIDO =================
-    const scratchpad = document.getElementById("scratchpad");
-    const charCounter = document.getElementById("charCounter");
-
-    scratchpad.value = localStorage.getItem(PAD_KEY) || "";
-    updateCharCount();
-
-    function updateCharCount() {
-      charCounter.textContent = `${scratchpad.value.length} caracteres · Guardado`;
-    }
-
-    scratchpad.addEventListener("input", () => {
-      localStorage.setItem(PAD_KEY, scratchpad.value);
-      updateCharCount();
-    });
-
-    document.getElementById("copyPadBtn").onclick = () => {
-      if (scratchpad.value.trim()) copyText(scratchpad.value, "Apunte copiado");
-    };
-
-    document.getElementById("clearPadBtn").onclick = () => {
-      if (!scratchpad.value) return;
-      if (confirm("¿Vaciar el cuadro de apunte rápido?")) {
-        scratchpad.value = "";
-        localStorage.setItem(PAD_KEY, "");
-        updateCharCount();
+      // Migración listas v2 manteniendo checks v1 sincronizado
+      let listsV2 = BentoCore.storage.getJson(LISTS_KEY, null);
+      if (!Array.isArray(listsV2) || !listsV2.length) {
+        const legacyChecks = BentoCore.storage.getJson(CHECKS_KEY, []);
+        listsV2 = [{
+          id: "default",
+          name: "Lista general",
+          items: Array.isArray(legacyChecks) ? legacyChecks : []
+        }];
+        BentoCore.storage.setJson(LISTS_KEY, listsV2);
       }
-    };
+      let activeListId = prefs.activeListId || listsV2[0].id;
+      if (!listsV2.some((l) => l.id === activeListId)) activeListId = listsV2[0].id;
 
-    document.getElementById("pinNoteBtn").onclick = () => {
-      const text = scratchpad.value.trim();
-      if (!text) return showToast("Escribe algo antes de fijar");
-      pinnedNotes.unshift({
-        id: Date.now(),
-        text,
-        date: new Date().toLocaleString("es-ES", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
-      });
-      localStorage.setItem(PINNED_KEY, JSON.stringify(pinnedNotes));
-      scratchpad.value = "";
-      localStorage.setItem(PAD_KEY, "");
-      updateCharCount();
-      renderPinned();
-      showToast("Nota fijada");
-    };
+      let isMdPreview = false;
+      let listFormMode = null; // "new" | "rename" | null
 
-    function renderPinned() {
-      const list = document.getElementById("pinnedList");
-      document.getElementById("pinnedCount").textContent = pinnedNotes.length;
-      list.innerHTML = "";
+      // DOM
+      const padTextarea = document.getElementById("padTextarea");
+      const padPreview = document.getElementById("padPreview");
+      const padStats = document.getElementById("padStats");
+      const btnPrivacyToggle = document.getElementById("btnPrivacyToggle");
+      const btnToggleMdPreview = document.getElementById("btnToggleMdPreview");
 
-      pinnedNotes.forEach(item => {
-        const div = document.createElement("div");
-        div.className = "pinned-item";
-        div.innerHTML = `
-          <div class="pinned-body">${escapeHtml(item.text)}<div class="pinned-date">${item.date}</div></div>
-          <div class="btn-row">
-            <button type="button" class="mini-btn" data-act="copy">Copiar</button>
-            <button type="button" class="mini-btn del" data-act="del">✕</button>
-          </div>
-        `;
-        div.querySelector('[data-act="copy"]').onclick = () => copyText(item.text, "Nota copiada");
-        div.querySelector('[data-act="del"]').onclick = () => {
-          pinnedNotes = pinnedNotes.filter(n => n.id !== item.id);
-          localStorage.setItem(PINNED_KEY, JSON.stringify(pinnedNotes));
-          renderPinned();
-        };
-        list.appendChild(div);
-      });
-    }
-
-    document.getElementById("exportTxtBtn").onclick = () => {
-      const lines = [];
-      if (scratchpad.value.trim()) lines.push("=== APUNTE ACTUAL ===\n" + scratchpad.value.trim());
-      if (pinnedNotes.length) {
-        lines.push("=== NOTAS FIJADAS ===\n" + pinnedNotes.map(n => `[${n.date}]\n${n.text}`).join("\n\n---\n\n"));
-      }
-      if (!lines.length) return showToast("No hay notas para exportar");
-      const blob = new Blob([lines.join("\n\n")], { type: "text/plain;charset=utf-8" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "Bento-Notas.txt";
-      a.click();
-    };
-
-    // ================= FICHAS =================
-    document.getElementById("addContactBtn").onclick = () => {
-      const name = document.getElementById("cName").value.trim();
-      const dni = document.getElementById("cDni").value.trim().toUpperCase();
-      const phone = document.getElementById("cPhone").value.trim();
-      const note = document.getElementById("cNote").value.trim();
-
-      if (!name && !dni && !phone) return showToast("Rellena al menos un dato");
-
-      contacts.unshift({ id: Date.now(), name: name || "Sin nombre", dni, phone, note });
-      localStorage.setItem(CONTACTS_KEY, JSON.stringify(contacts));
-
-      document.getElementById("cName").value = "";
-      document.getElementById("cDni").value = "";
-      document.getElementById("cPhone").value = "";
-      document.getElementById("cNote").value = "";
-      renderContacts();
-      showToast("Ficha guardada");
-    };
-
-    document.getElementById("searchContactInput").oninput = renderContacts;
-
-    function renderContacts() {
-      const list = document.getElementById("contactList");
-      const q = document.getElementById("searchContactInput").value.trim().toLowerCase();
-      const filtered = contacts.filter(c =>
-        c.name.toLowerCase().includes(q) ||
-        (c.dni && c.dni.toLowerCase().includes(q)) ||
-        (c.phone && c.phone.toLowerCase().includes(q)) ||
-        (c.note && c.note.toLowerCase().includes(q))
-      );
-
-      document.getElementById("contactCount").textContent = contacts.length;
-      list.innerHTML = "";
-
-      if (!filtered.length) {
-        list.innerHTML = `<div class="meta-txt" style="text-align:center; padding:16px; border:1px dashed var(--border);">No hay fichas guardadas.</div>`;
-        return;
-      }
-
-      filtered.forEach(c => {
-        const card = document.createElement("div");
-        card.className = "contact-card";
-        card.innerHTML = `
-          <div class="contact-top">
-            <span class="contact-name">${escapeHtml(c.name)}</span>
-            <div class="btn-row">
-              <button type="button" class="mini-btn" data-act="copyAll">Copiar ficha</button>
-              <button type="button" class="mini-btn del" data-act="del">✕</button>
-            </div>
-          </div>
-          <div class="contact-pills">
-            ${c.dni ? `<button type="button" class="data-chip" data-act="copyDni"><strong>DNI</strong> <span>${escapeHtml(maskSensitive(c.dni))}</span></button>` : ""}
-            ${c.phone ? `<button type="button" class="data-chip" data-act="copyPhone"><strong>TEL</strong> <span>${escapeHtml(maskSensitive(c.phone))}</span></button>` : ""}
-            ${c.note ? `<span class="data-chip" style="cursor:default;"><strong>NOTA</strong> <span>${escapeHtml(c.note)}</span></span>` : ""}
-          </div>
-        `;
-
-        if (c.dni) card.querySelector('[data-act="copyDni"]').onclick = () => copyText(c.dni, "DNI copiado");
-        if (c.phone) card.querySelector('[data-act="copyPhone"]').onclick = () => copyText(c.phone, "Teléfono copiado");
-        card.querySelector('[data-act="copyAll"]').onclick = () => {
-          const full = [c.name, c.dni && `DNI: ${c.dni}`, c.phone && `Tel: ${c.phone}`, c.note].filter(Boolean).join(" | ");
-          copyText(full, "Ficha completa copiada");
-        };
-        card.querySelector('[data-act="del"]').onclick = () => {
-          if (confirm(`¿Borrar la ficha de "${c.name}"?`)) {
-            contacts = contacts.filter(x => x.id !== c.id);
-            localStorage.setItem(CONTACTS_KEY, JSON.stringify(contacts));
-            renderContacts();
+      // --- BentoCore Navigation ---
+      BentoCore.mountAppBar({
+        appId: "notas",
+        appName: "Bento Notas",
+        onBack: () => {
+          if (isMdPreview) {
+            toggleMarkdownPreview(false);
+            return true;
           }
-        };
-        list.appendChild(card);
+          if (listFormMode) {
+            listFormMode = null;
+            document.getElementById("listNameInlineForm").style.display = "none";
+            return true;
+          }
+          return false;
+        }
       });
-    }
 
-    // ================= LISTAS / CHECKLISTS =================
-    const newCheckInput = document.getElementById("newCheckInput");
-
-    function addCheckItem() {
-      const text = newCheckInput.value.trim();
-      if (!text) return;
-      checkItems.push({ id: Date.now(), text, done: false });
-      localStorage.setItem(CHECKS_KEY, JSON.stringify(checkItems));
-      newCheckInput.value = "";
-      renderChecks();
-    }
-
-    document.getElementById("addCheckBtn").onclick = addCheckItem;
-    newCheckInput.addEventListener("keydown", e => {
-      if (e.key === "Enter") addCheckItem();
-    });
-
-    document.getElementById("uncheckAllBtn").onclick = () => {
-      checkItems.forEach(item => (item.done = false));
-      localStorage.setItem(CHECKS_KEY, JSON.stringify(checkItems));
-      renderChecks();
-      showToast("Lista reiniciada");
-    };
-
-    document.getElementById("clearDoneBtn").onclick = () => {
-      checkItems = checkItems.filter(item => !item.done);
-      localStorage.setItem(CHECKS_KEY, JSON.stringify(checkItems));
-      renderChecks();
-    };
-
-    function renderChecks() {
-      const list = document.getElementById("checkList");
-      const total = checkItems.length;
-      const doneCount = checkItems.filter(i => i.done).length;
-      const pct = total ? Math.round((doneCount / total) * 100) : 0;
-
-      document.getElementById("listProgressTxt").textContent = `${doneCount} de ${total} completados`;
-      document.getElementById("listProgressFill").style.width = pct + "%";
-      list.innerHTML = "";
-
-      if (!total) {
-        list.innerHTML = `<div class="meta-txt" style="text-align:center; padding:16px; border:1px dashed var(--border);">Lista vacía. Añade arriba tu primer elemento.</div>`;
-        return;
+      function registerServiceWorker() {
+        if ("serviceWorker" in navigator) {
+          navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
+        }
       }
 
-      checkItems.forEach(item => {
-        const row = document.createElement("div");
-        row.className = "check-row" + (item.done ? " done" : "");
-        row.innerHTML = `
-          <label class="check-label">
-            <input type="checkbox" ${item.done ? "checked" : ""} />
-            <span class="check-text">${escapeHtml(item.text)}</span>
-          </label>
-          <button type="button" class="mini-btn del">✕</button>
-        `;
+      // --- Modo Discreto ---
+      function applyPrivacyUi() {
+        document.body.classList.toggle("discreet", Boolean(prefs.privacyMode));
+        btnPrivacyToggle.textContent = prefs.privacyMode ? "Discreto: SÍ" : "Discreto: NO";
+        btnPrivacyToggle.classList.toggle("active", Boolean(prefs.privacyMode));
+      }
 
-        row.querySelector("input").onchange = e => {
-          item.done = e.target.checked;
-          localStorage.setItem(CHECKS_KEY, JSON.stringify(checkItems));
-          renderChecks();
-        };
+      btnPrivacyToggle.onclick = () => {
+        prefs.privacyMode = !prefs.privacyMode;
+        BentoCore.storage.setJson(PREFS_KEY, prefs);
+        applyPrivacyUi();
+      };
 
-        row.querySelector(".del").onclick = () => {
-          checkItems = checkItems.filter(x => x.id !== item.id);
-          localStorage.setItem(CHECKS_KEY, JSON.stringify(checkItems));
-          renderChecks();
-        };
+      // --- Pestañas ---
+      function switchTab(tab) {
+        prefs.activeTab = tab;
+        BentoCore.storage.setJson(PREFS_KEY, prefs);
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+        document.getElementById("notesPanel").classList.toggle("active", tab === "notes");
+        document.getElementById("contactsPanel").classList.toggle("active", tab === "contacts");
+        document.getElementById("listsPanel").classList.toggle("active", tab === "lists");
+      }
 
-        list.appendChild(row);
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.onclick = () => switchTab(btn.dataset.tab);
       });
-    }
 
-    renderPinned();
-    renderContacts();
-    renderChecks();
-    if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
-  });
-}
+      // --- Bloc Rápido + Markdown ---
+      function updatePadStats() {
+        const text = padTextarea.value;
+        const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+        const lines = text ? text.split(/\r?\n/).length : 0;
+        padStats.textContent = `${words} palabras · ${lines} líneas`;
+      }
+
+      function renderMarkdownSafe(mdText) {
+        const esc = BentoCore.escapeHtml(mdText || "");
+        const lines = esc.split(/\r?\n/);
+        let html = "";
+        let inUl = false;
+        let inPre = false;
+        for (const line of lines) {
+          if (line.startsWith("```")) {
+            if (inUl) { html += "</ul>"; inUl = false; }
+            html += inPre ? "</pre>" : "<pre>";
+            inPre = !inPre;
+            continue;
+          }
+          if (inPre) {
+            html += line + "\n";
+            continue;
+          }
+          let fmt = line
+            .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+            .replace(/`([^`]+)`/g, "<code>$1</code>");
+          if (line.startsWith("### ")) {
+            if (inUl) { html += "</ul>"; inUl = false; }
+            html += `<h3>${fmt.slice(4)}</h3>`;
+          } else if (line.startsWith("## ")) {
+            if (inUl) { html += "</ul>"; inUl = false; }
+            html += `<h2>${fmt.slice(3)}</h2>`;
+          } else if (line.startsWith("# ")) {
+            if (inUl) { html += "</ul>"; inUl = false; }
+            html += `<h1>${fmt.slice(2)}</h1>`;
+          } else if (/^[-*]\s+/.test(line)) {
+            if (!inUl) { html += "<ul>"; inUl = true; }
+            html += `<li>${fmt.replace(/^[-*]\s+/, "")}</li>`;
+          } else {
+            if (inUl) { html += "</ul>"; inUl = false; }
+            html += fmt.trim() ? `<p>${fmt}</p>` : `<div style="height:8px;"></div>`;
+          }
+        }
+        if (inUl) html += "</ul>";
+        if (inPre) html += "</pre>";
+        return html;
+      }
+
+      function toggleMarkdownPreview(forceState) {
+        isMdPreview = typeof forceState === "boolean" ? forceState : !isMdPreview;
+        btnToggleMdPreview.classList.toggle("active", isMdPreview);
+        btnToggleMdPreview.textContent = isMdPreview ? "Editar texto" : "Vista Markdown";
+        if (isMdPreview) {
+          padPreview.innerHTML = renderMarkdownSafe(padTextarea.value);
+          padTextarea.style.display = "none";
+          padPreview.classList.add("active");
+        } else {
+          padPreview.classList.remove("active");
+          padTextarea.style.display = "block";
+        }
+      }
+
+      padTextarea.value = BentoCore.storage.getRaw(PAD_KEY, "");
+      updatePadStats();
+
+      padTextarea.oninput = () => {
+        BentoCore.storage.setRaw(PAD_KEY, padTextarea.value);
+        updatePadStats();
+      };
+
+      btnToggleMdPreview.onclick = () => toggleMarkdownPreview();
+
+      document.getElementById("btnCopyPad").onclick = () => {
+        if (!padTextarea.value) return;
+        BentoCore.copyText(padTextarea.value, "Bloc copiado.");
+      };
+
+      document.getElementById("btnDownloadPadTxt").onclick = () => {
+        const blob = new Blob([padTextarea.value], { type: "text/markdown;charset=utf-8" });
+        BentoCore.downloadBlob(blob, "Bento-Notas-Bloc.md");
+      };
+
+      document.getElementById("btnPinPad").onclick = () => {
+        const text = padTextarea.value.trim();
+        if (!text) {
+          BentoCore.toast("El bloc está vacío.");
+          return;
+        }
+        const tag = document.getElementById("newPinTagSelect").value;
+        pinnedNotes.unshift({
+          id: String(Date.now()),
+          text,
+          tag,
+          updatedAt: new Date().toISOString()
+        });
+        BentoCore.storage.setJson(PINNED_KEY, pinnedNotes);
+        padTextarea.value = "";
+        BentoCore.storage.setRaw(PAD_KEY, "");
+        updatePadStats();
+        if (isMdPreview) toggleMarkdownPreview(false);
+        renderPinnedNotes();
+        BentoCore.toast("Nota fijada correctamente.");
+      };
+
+      // --- Notas Fijadas + Edición + Subir al Bloc ---
+      document.getElementById("notesSearchInput").oninput = renderPinnedNotes;
+      document.getElementById("pinTagFilter").onchange = renderPinnedNotes;
+
+      function renderPinnedNotes() {
+        const q = document.getElementById("notesSearchInput").value.trim().toLowerCase();
+        const tagF = document.getElementById("pinTagFilter").value;
+        const list = document.getElementById("pinnedList");
+        list.innerHTML = "";
+
+        const filtered = pinnedNotes.filter((n) => {
+          const tagOk = tagF === "Todas" || (n.tag || "Personal") === tagF;
+          const qOk = !q || (n.text || "").toLowerCase().includes(q) || (n.tag || "").toLowerCase().includes(q);
+          return tagOk && qOk;
+        });
+
+        document.getElementById("pinnedCountTitle").textContent =
+          q || tagF !== "Todas"
+            ? `Notas fijadas (${filtered.length} de ${pinnedNotes.length})`
+            : `Notas fijadas (${pinnedNotes.length})`;
+
+        if (!filtered.length) {
+          list.innerHTML = `<div style="grid-column:1/-1;font-family:var(--mono);font-size:0.74rem;color:var(--muted);">No hay notas fijadas que mostrar.</div>`;
+          return;
+        }
+
+        filtered.forEach((n) => {
+          const card = document.createElement("article");
+          card.className = "item-card";
+          card.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <span class="bk-badge">${BentoCore.escapeHtml(n.tag || "Personal")}</span>
+              <span style="font-family:var(--mono);font-size:0.6rem;color:var(--muted);">
+                ${n.updatedAt ? new Date(n.updatedAt).toLocaleDateString("es-ES") : ""}
+              </span>
+            </div>
+            <div class="item-body discreet-mask">${BentoCore.escapeHtml(n.text)}</div>
+            <div class="edit-box" style="display:none;gap:6px;">
+              <textarea style="min-height:80px;"></textarea>
+              <button type="button" class="btn btn-ok btn-sm" data-act="save">Guardar cambios</button>
+            </div>
+            <div class="item-actions">
+              <button type="button" class="btn btn-sm" data-act="pad">Subir al bloc</button>
+              <button type="button" class="btn btn-sm" data-act="edit">Editar</button>
+              <button type="button" class="btn btn-sm" data-act="copy">Copiar</button>
+              <button type="button" class="btn btn-sm" data-act="del">Borrar</button>
+            </div>
+          `;
+
+          const bodyEl = card.querySelector(".item-body");
+          const editBox = card.querySelector(".edit-box");
+          const editArea = editBox.querySelector("textarea");
+
+          card.querySelector('[data-act="pad"]').onclick = () => {
+            padTextarea.value = padTextarea.value ? `${padTextarea.value}\n\n${n.text}` : n.text;
+            BentoCore.storage.setRaw(PAD_KEY, padTextarea.value);
+            updatePadStats();
+            padTextarea.focus();
+            BentoCore.toast("Nota cargada en el bloc.");
+          };
+
+          card.querySelector('[data-act="edit"]').onclick = () => {
+            const opening = editBox.style.display === "none";
+            editBox.style.display = opening ? "grid" : "none";
+            bodyEl.style.display = opening ? "none" : "block";
+            if (opening) editArea.value = n.text;
+          };
+
+          card.querySelector('[data-act="save"]').onclick = () => {
+            const nextTxt = editArea.value.trim();
+            if (!nextTxt) return;
+            n.text = nextTxt;
+            n.updatedAt = new Date().toISOString();
+            BentoCore.storage.setJson(PINNED_KEY, pinnedNotes);
+            renderPinnedNotes();
+            BentoCore.toast("Nota actualizada.");
+          };
+
+          card.querySelector('[data-act="copy"]').onclick = () => BentoCore.copyText(n.text, "Nota copiada.");
+          card.querySelector('[data-act="del"]').onclick = () => {
+            pinnedNotes = pinnedNotes.filter((x) => x.id !== n.id);
+            BentoCore.storage.setJson(PINNED_KEY, pinnedNotes);
+            renderPinnedNotes();
+          };
+
+          list.appendChild(card);
+        });
+      }
+
+      // --- Validación DNI/NIE Español + Fichas vCard ---
+      function validateSpanishDniNie(rawVal) {
+        const clean = (rawVal || "").toUpperCase().replace(/[\s-]/g, "");
+        if (!clean) return null;
+        if (!/^[XYZ0-9][0-9]{7}[A-Z]$/.test(clean)) return { valid: false, msg: "Formato esperado: 8 dígitos + letra (o X/Y/Z + 7 + letra)" };
+        const letters = "TRWAGMYFPDXBNJZSQVHLCKE";
+        let numStr = clean.slice(0, 8).replace("X", "0").replace("Y", "1").replace("Z", "2");
+        const expected = letters[parseInt(numStr, 10) % 23];
+        const actual = clean[8];
+        if (expected === actual) return { valid: true, msg: `DNI/NIE válido (letra ${expected})` };
+        return { valid: false, msg: `Letra incorrecta (corresponde ${expected})` };
+      }
+
+      document.getElementById("cDni").oninput = (e) => {
+        const res = validateSpanishDniNie(e.target.value);
+        const hint = document.getElementById("dniValidationHint");
+        if (!res) { hint.textContent = ""; return; }
+        hint.textContent = res.msg;
+        hint.className = "dni-hint " + (res.valid ? "ok" : "warn");
+      };
+
+      document.getElementById("btnCancelContactEdit").onclick = () => {
+        document.getElementById("contactForm").reset();
+        document.getElementById("editingContactId").value = "";
+        document.getElementById("contactFormTitle").textContent = "Nueva Ficha o Contacto";
+        document.getElementById("btnCancelContactEdit").style.display = "none";
+        document.getElementById("dniValidationHint").textContent = "";
+      };
+
+      document.getElementById("contactForm").onsubmit = (e) => {
+        e.preventDefault();
+        const editId = document.getElementById("editingContactId").value;
+        const entry = {
+          id: editId || String(Date.now()),
+          name: document.getElementById("cName").value.trim(),
+          phone: document.getElementById("cPhone").value.trim(),
+          email: document.getElementById("cEmail").value.trim(),
+          dni: document.getElementById("cDni").value.trim().toUpperCase(),
+          address: document.getElementById("cAddress").value.trim(),
+          note: document.getElementById("cNote").value.trim()
+        };
+        if (!entry.name) return;
+
+        if (editId) {
+          const i = contacts.findIndex((c) => c.id === editId);
+          if (i !== -1) contacts[i] = entry;
+        } else {
+          contacts.unshift(entry);
+        }
+        BentoCore.storage.setJson(CONTACTS_KEY, contacts);
+        document.getElementById("btnCancelContactEdit").click();
+        renderContacts();
+        BentoCore.toast(editId ? "Ficha actualizada." : "Ficha guardada.");
+      };
+
+      document.getElementById("contactsSearchInput").oninput = renderContacts;
+
+      function exportVCard(c) {
+        const lines = [
+          "BEGIN:VCARD",
+          "VERSION:3.0",
+          `FN:${c.name || ""}`,
+          c.phone ? `TEL;TYPE=CELL:${c.phone}` : "",
+          c.email ? `EMAIL:${c.email}` : "",
+          c.address ? `ADR:;;${c.address};;;;` : "",
+          (c.dni || c.note) ? `NOTE:${[c.dni ? "DNI: " + c.dni : "", c.note].filter(Boolean).join(" | ")}` : "",
+          "END:VCARD"
+        ].filter(Boolean).join("\r\n");
+        const blob = new Blob([lines], { type: "text/vcard;charset=utf-8" });
+        BentoCore.downloadBlob(blob, `${(c.name || "contacto").replace(/\s+/g, "_")}.vcf`);
+      }
+
+      function renderContacts() {
+        const q = document.getElementById("contactsSearchInput").value.trim().toLowerCase();
+        const list = document.getElementById("contactsList");
+        list.innerHTML = "";
+
+        const filtered = contacts.filter((c) => {
+          if (!q) return true;
+          return [c.name, c.phone, c.email, c.dni, c.address, c.note].some((v) => (v || "").toLowerCase().includes(q));
+        });
+
+        document.getElementById("contactsCountTitle").textContent = q
+          ? `Fichas guardadas (${filtered.length} de ${contacts.length})`
+          : `Fichas guardadas (${contacts.length})`;
+
+        if (!filtered.length) {
+          list.innerHTML = `<div style="grid-column:1/-1;font-family:var(--mono);font-size:0.74rem;color:var(--muted);">No hay fichas guardadas.</div>`;
+          return;
+        }
+
+        filtered.forEach((c) => {
+          const cleanPhone = (c.phone || "").replace(/[^0-9+]/g, "");
+          const waPhone = cleanPhone.replace(/^\+/, "");
+          const card = document.createElement("article");
+          card.className = "item-card";
+          card.innerHTML = `
+            <div class="item-title">${BentoCore.escapeHtml(c.name)}</div>
+            <div class="discreet-mask" style="font-size:0.78rem;display:grid;gap:2px;">
+              ${c.phone ? `<div>Tel: <strong>${BentoCore.escapeHtml(c.phone)}</strong></div>` : ""}
+              ${c.dni ? `<div>DNI/NIE: <strong>${BentoCore.escapeHtml(c.dni)}</strong></div>` : ""}
+              ${c.email ? `<div>Email: ${BentoCore.escapeHtml(c.email)}</div>` : ""}
+              ${c.address ? `<div>Dir: ${BentoCore.escapeHtml(c.address)}</div>` : ""}
+              ${c.note ? `<div style="color:var(--muted);">${BentoCore.escapeHtml(c.note)}</div>` : ""}
+            </div>
+            <div class="item-actions">
+              ${cleanPhone ? `<a class="btn btn-sm btn-ok" href="tel:${cleanPhone}">Llamar</a>` : ""}
+              ${waPhone ? `<a class="btn btn-sm" href="https://wa.me/${waPhone}" target="_blank" rel="noopener">WhatsApp</a>` : ""}
+              <button type="button" class="btn btn-sm" data-act="vcf">.VCF</button>
+              <button type="button" class="btn btn-sm" data-act="edit">Editar</button>
+              <button type="button" class="btn btn-sm" data-act="del">Borrar</button>
+            </div>
+          `;
+          card.querySelector('[data-act="vcf"]').onclick = () => exportVCard(c);
+          card.querySelector('[data-act="edit"]').onclick = () => {
+            document.getElementById("editingContactId").value = c.id;
+            document.getElementById("cName").value = c.name || "";
+            document.getElementById("cPhone").value = c.phone || "";
+            document.getElementById("cEmail").value = c.email || "";
+            document.getElementById("cDni").value = c.dni || "";
+            document.getElementById("cAddress").value = c.address || "";
+            document.getElementById("cNote").value = c.note || "";
+            document.getElementById("contactFormTitle").textContent = `Editando: ${c.name}`;
+            document.getElementById("btnCancelContactEdit").style.display = "inline-flex";
+            document.getElementById("cName").focus();
+          };
+          card.querySelector('[data-act="del"]').onclick = () => {
+            contacts = contacts.filter((x) => x.id !== c.id);
+            BentoCore.storage.setJson(CONTACTS_KEY, contacts);
+            renderContacts();
+          };
+          list.appendChild(card);
+        });
+      }
+
+      // --- Múltiples Listas ---
+      function getActiveList() {
+        return listsV2.find((l) => l.id === activeListId) || listsV2[0];
+      }
+
+      function persistLists() {
+        BentoCore.storage.setJson(LISTS_KEY, listsV2);
+        const cur = getActiveList();
+        if (cur) BentoCore.storage.setJson(CHECKS_KEY, cur.items);
+        prefs.activeListId = activeListId;
+        BentoCore.storage.setJson(PREFS_KEY, prefs);
+      }
+
+      function renderListsUi() {
+        const selectorRow = document.getElementById("listSelectorRow");
+        selectorRow.innerHTML = "";
+        listsV2.forEach((lst) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "btn btn-sm" + (lst.id === activeListId ? " active" : "");
+          btn.textContent = `${lst.name} (${lst.items.length})`;
+          btn.onclick = () => {
+            activeListId = lst.id;
+            persistLists();
+            renderListsUi();
+          };
+          selectorRow.appendChild(btn);
+        });
+
+        const cur = getActiveList();
+        const doneCount = cur.items.filter((i) => i.done).length;
+        document.getElementById("checksProgressText").textContent = `${doneCount} de ${cur.items.length} completados`;
+
+        const checksEl = document.getElementById("checksList");
+        checksEl.innerHTML = "";
+        if (!cur.items.length) {
+          checksEl.innerHTML = `<div style="font-family:var(--mono);font-size:0.74rem;color:var(--muted);">Lista vacía. Añade un elemento arriba.</div>`;
+          return;
+        }
+
+        cur.items.forEach((item, idx) => {
+          const row = document.createElement("div");
+          row.className = "check-row" + (item.done ? " done" : "");
+          row.innerHTML = `
+            <input type="checkbox" ${item.done ? "checked" : ""} />
+            <span class="check-text">${BentoCore.escapeHtml(item.text)}</span>
+            <button type="button" class="btn btn-sm" data-act="edit">Editar</button>
+            <button type="button" class="btn btn-sm" data-act="del">✕</button>
+          `;
+
+          row.querySelector('input[type="checkbox"]').onchange = (ev) => {
+            item.done = ev.target.checked;
+            persistLists();
+            renderListsUi();
+          };
+
+          const spanEl = row.querySelector(".check-text");
+          row.querySelector('[data-act="edit"]').onclick = () => {
+            const inp = document.createElement("input");
+            inp.type = "text";
+            inp.value = item.text;
+            inp.style.flex = "1";
+            spanEl.replaceWith(inp);
+            inp.focus();
+            const commit = () => {
+              const v = inp.value.trim();
+              if (v) item.text = v;
+              persistLists();
+              renderListsUi();
+            };
+            inp.onblur = commit;
+            inp.onkeydown = (ke) => { if (ke.key === "Enter") { ke.preventDefault(); commit(); } };
+          };
+
+          row.querySelector('[data-act="del"]').onclick = () => {
+            cur.items.splice(idx, 1);
+            persistLists();
+            renderListsUi();
+          };
+
+          checksEl.appendChild(row);
+        });
+      }
+
+      document.getElementById("addCheckForm").onsubmit = (e) => {
+        e.preventDefault();
+        const input = document.getElementById("newCheckInput");
+        const text = input.value.trim();
+        if (!text) return;
+        const cur = getActiveList();
+        cur.items.unshift({ id: String(Date.now()), text, done: false });
+        input.value = "";
+        persistLists();
+        renderListsUi();
+      };
+
+      document.getElementById("btnClearChecked").onclick = () => {
+        const cur = getActiveList();
+        cur.items = cur.items.filter((i) => !i.done);
+        persistLists();
+        renderListsUi();
+      };
+
+      function openListNameForm(mode, initial) {
+        listFormMode = mode;
+        const form = document.getElementById("listNameInlineForm");
+        const input = document.getElementById("listNameInput");
+        input.value = initial || "";
+        form.style.display = "grid";
+        input.focus();
+      }
+
+      document.getElementById("btnNewList").onclick = () => openListNameForm("new", "");
+      document.getElementById("btnRenameList").onclick = () => openListNameForm("rename", getActiveList().name);
+      document.getElementById("btnCancelListName").onclick = () => {
+        listFormMode = null;
+        document.getElementById("listNameInlineForm").style.display = "none";
+      };
+
+      document.getElementById("listNameInlineForm").onsubmit = (e) => {
+        e.preventDefault();
+        const name = document.getElementById("listNameInput").value.trim();
+        if (!name) return;
+        if (listFormMode === "new") {
+          const newList = { id: "list-" + Date.now(), name, items: [] };
+          listsV2.push(newList);
+          activeListId = newList.id;
+        } else if (listFormMode === "rename") {
+          getActiveList().name = name;
+        }
+        listFormMode = null;
+        document.getElementById("listNameInlineForm").style.display = "none";
+        persistLists();
+        renderListsUi();
+      };
+
+      document.getElementById("btnDuplicateList").onclick = () => {
+        const cur = getActiveList();
+        const copy = {
+          id: "list-" + Date.now(),
+          name: `${cur.name} (copia)`,
+          items: cur.items.map((it) => ({ ...it, id: String(Date.now() + Math.random()), done: false }))
+        };
+        listsV2.push(copy);
+        activeListId = copy.id;
+        persistLists();
+        renderListsUi();
+        BentoCore.toast("Lista duplicada.");
+      };
+
+      document.getElementById("btnDeleteList").onclick = () => {
+        if (listsV2.length <= 1) {
+          BentoCore.toast("Debe existir al menos una lista.");
+          return;
+        }
+        const cur = getActiveList();
+        if (!confirm(`¿Eliminar la lista "${cur.name}"?`)) return;
+        listsV2 = listsV2.filter((l) => l.id !== cur.id);
+        activeListId = listsV2[0].id;
+        persistLists();
+        renderListsUi();
+      };
+
+      // --- Instantáneas IDB + Exportación JSON ---
+      async function getDb() {
+        if (dbHandle) return dbHandle;
+        dbHandle = await BentoCore.idb.open(DB_NAME, DB_VER, (db) => {
+          if (!db.objectStoreNames.contains("snapshots")) {
+            db.createObjectStore("snapshots", { keyPath: "id" });
+          }
+        });
+        return dbHandle;
+      }
+
+      async function renderSnapshots() {
+        try {
+          const db = await getDb();
+          const all = await BentoCore.idb.getAll(db, "snapshots");
+          all.sort((a, b) => Number(b.id) - Number(a.id));
+          const card = document.getElementById("snapshotsCard");
+          const list = document.getElementById("snapshotsList");
+          if (!all.length) { card.style.display = "none"; return; }
+          card.style.display = "block";
+          list.innerHTML = "";
+          all.forEach((snap) => {
+            const row = document.createElement("div");
+            row.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 9px;background:var(--surface-2);border:1px solid var(--border);";
+            row.innerHTML = `
+              <span style="font-family:var(--mono);font-size:0.72rem;">${BentoCore.escapeHtml(snap.label)} · ${snap.pinnedCount || 0} notas · ${snap.contactsCount || 0} fichas</span>
+              <div style="display:flex;gap:5px;">
+                <button type="button" class="btn btn-sm" data-act="restore">Restaurar</button>
+                <button type="button" class="btn btn-sm" data-act="del">Borrar</button>
+              </div>
+            `;
+            row.querySelector('[data-act="restore"]').onclick = () => {
+              if (!confirm("¿Restaurar esta instantánea?")) return;
+              padTextarea.value = snap.pad || "";
+              BentoCore.storage.setRaw(PAD_KEY, padTextarea.value);
+              pinnedNotes = Array.isArray(snap.pinnedNotes) ? snap.pinnedNotes : [];
+              BentoCore.storage.setJson(PINNED_KEY, pinnedNotes);
+              contacts = Array.isArray(snap.contacts) ? snap.contacts : [];
+              BentoCore.storage.setJson(CONTACTS_KEY, contacts);
+              if (Array.isArray(snap.listsV2) && snap.listsV2.length) {
+                listsV2 = snap.listsV2;
+                activeListId = listsV2[0].id;
+                persistLists();
+              }
+              updatePadStats();
+              renderPinnedNotes();
+              renderContacts();
+              renderListsUi();
+              BentoCore.toast("Instantánea restaurada.");
+            };
+            row.querySelector('[data-act="del"]').onclick = async () => {
+              await BentoCore.idb.del(db, "snapshots", snap.id);
+              renderSnapshots();
+            };
+            list.appendChild(row);
+          });
+        } catch (err) {}
+      }
+
+      document.getElementById("btnSnapshotSave").onclick = async () => {
+        try {
+          const db = await getDb();
+          const now = new Date();
+          await BentoCore.idb.put(db, "snapshots", {
+            id: String(now.getTime()),
+            label: now.toLocaleString("es-ES", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }),
+            pad: padTextarea.value,
+            pinnedNotes,
+            contacts,
+            listsV2,
+            pinnedCount: pinnedNotes.length,
+            contactsCount: contacts.length
+          });
+          await renderSnapshots();
+          BentoCore.toast("Instantánea guardada en IndexedDB.");
+        } catch (err) {
+          BentoCore.toast("No se pudo guardar la instantánea.");
+        }
+      };
+
+      function buildNotasJsonBlob() {
+        const data = {
+          app: "bento-notas",
+          exportedAt: new Date().toISOString(),
+          pad: padTextarea.value,
+          pinnedNotes,
+          contacts,
+          listsV2
+        };
+        return new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      }
+
+      document.getElementById("btnExportJson").onclick = () => {
+        BentoCore.downloadBlob(buildNotasJsonBlob(), `Bento-Notas-${new Date().toISOString().slice(0, 10)}.json`);
+        BentoCore.toast("Exportación JSON descargada.");
+      };
+
+      document.getElementById("btnShareJson").onclick = () => {
+        BentoCore.shareFile(buildNotasJsonBlob(), `Bento-Notas-${new Date().toISOString().slice(0, 10)}.json`, "Notas BentoKit", "Copia local de Bento Notas.");
+      };
+
+      applyPrivacyUi();
+      switchTab(prefs.activeTab || "notes");
+      renderPinnedNotes();
+      renderContacts();
+      renderListsUi();
+      renderSnapshots();
+      registerServiceWorker();
+    })();
   </script>
 </body>
 </html>

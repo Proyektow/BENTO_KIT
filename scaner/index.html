@@ -2,36 +2,32 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#f5f5f3" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
-  <title>Bento Scaner+</title>
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>Bento Scaner+ · Libros, OCR y QR</title>
+
+  <link rel="stylesheet" href="../shared/bento-core.css" />
+  <script src="../shared/bento-core.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <script async src="https://docs.opencv.org/4.8.0/opencv.js" onload="onOpenCvReady()"></script>
-  <style>
-    :root {
-      --bg: #f5f5f3;
-      --surface: #ffffff;
-      --ink: #111111;
-      --muted: #5e5e5a;
-      --border: #dcdcd6;
-      --accent: #d9381e;
-      --accent-hover: #b82d16;
-      --ok: #1b7a3d;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      --sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Inter", Arial, sans-serif;
-    }
 
+  <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
     body {
       font-family: var(--sans);
       background: var(--bg);
       color: var(--ink);
-      min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       justify-content: center;
       -webkit-font-smoothing: antialiased;
@@ -40,10 +36,10 @@
     .container {
       width: 100%;
       max-width: 920px;
-      padding: 18px 14px 48px;
+      padding: 16px 14px calc(52px + env(safe-area-inset-bottom));
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 14px;
     }
 
     header {
@@ -51,9 +47,9 @@
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 10px;
-      padding-bottom: 12px;
-      border-bottom: 2px solid var(--ink);
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--border-strong);
     }
 
     .brand h1 {
@@ -67,33 +63,62 @@
 
     .brand p {
       font-family: var(--mono);
-      font-size: 0.65rem;
+      font-size: 0.64rem;
       color: var(--muted);
       text-transform: uppercase;
-      margin-top: 3px;
+      margin-top: 2px;
     }
 
     .status-pill {
       font-family: var(--mono);
-      font-size: 0.66rem;
+      font-size: 0.62rem;
       font-weight: 700;
-      padding: 5px 10px;
-      border: 1px solid var(--ink);
+      padding: 4px 8px;
+      border: 1px solid var(--border-strong);
       background: var(--surface);
+      color: var(--ink);
       text-transform: uppercase;
     }
 
     .status-pill.ready { border-color: var(--ok); color: var(--ok); }
 
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .tab-btn {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      color: var(--ink);
+      padding: 10px 8px;
+      min-height: 38px;
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--ink);
+      color: var(--surface);
+      border-bottom: 3px solid var(--accent);
+    }
+
+    .panel { display: none; flex-direction: column; gap: 14px; }
+    .panel.active { display: flex; }
+
     .controls-bar {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
       gap: 8px;
     }
 
     .control-group {
       background: var(--surface);
-      border: 1px solid var(--ink);
+      border: 1px solid var(--border-strong);
       padding: 8px 10px;
       display: flex;
       flex-direction: column;
@@ -102,16 +127,13 @@
 
     .control-label {
       font-family: var(--mono);
-      font-size: 0.62rem;
+      font-size: 0.6rem;
       font-weight: 700;
       color: var(--muted);
       text-transform: uppercase;
     }
 
-    .seg-row {
-      display: flex;
-      gap: 4px;
-    }
+    .seg-row { display: flex; gap: 4px; }
 
     .seg-btn {
       flex: 1;
@@ -119,7 +141,7 @@
       border: 1px solid var(--border);
       color: var(--ink);
       font-family: var(--mono);
-      font-size: 0.66rem;
+      font-size: 0.64rem;
       font-weight: 700;
       padding: 6px 4px;
       cursor: pointer;
@@ -129,7 +151,7 @@
     .seg-btn.active {
       background: var(--ink);
       color: var(--surface);
-      border-color: var(--ink);
+      border-color: var(--border-strong);
     }
 
     .seg-btn.accent-active.active {
@@ -138,14 +160,13 @@
       color: #ffffff;
     }
 
-    /* Visor de cámara */
     .stage {
       position: relative;
       width: 100%;
       background: #181817;
-      border: 2px solid var(--ink);
+      border: 2px solid var(--border-strong);
       aspect-ratio: 4 / 3;
-      max-height: 58vh;
+      max-height: 54dvh;
       overflow: hidden;
       display: flex;
       align-items: center;
@@ -165,9 +186,9 @@
     .stage-placeholder {
       text-align: center;
       color: #e5e5e0;
-      padding: 24px;
+      padding: 20px;
       font-family: var(--mono);
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       display: flex;
       flex-direction: column;
       gap: 12px;
@@ -189,13 +210,13 @@
 
     .hud-badge {
       position: absolute;
-      top: 10px;
-      left: 10px;
+      top: 8px;
+      left: 8px;
       background: rgba(17, 17, 17, 0.85);
       color: #ffffff;
       font-family: var(--mono);
-      font-size: 0.66rem;
-      padding: 5px 9px;
+      font-size: 0.64rem;
+      padding: 4px 8px;
       border: 1px solid rgba(255,255,255,0.25);
       z-index: 4;
       text-transform: uppercase;
@@ -221,17 +242,20 @@
 
     .btn {
       background: var(--surface);
-      border: 1px solid var(--ink);
+      border: 1px solid var(--border-strong);
       color: var(--ink);
-      padding: 10px 14px;
+      padding: 8px 12px;
+      min-height: 36px;
       font-family: var(--mono);
-      font-size: 0.72rem;
+      font-size: 0.68rem;
       font-weight: 700;
       text-transform: uppercase;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 6px;
+      text-decoration: none;
     }
 
     .btn:hover:not(:disabled) { background: var(--ink); color: var(--surface); }
@@ -249,20 +273,55 @@
       color: #ffffff;
     }
 
-    /* Galería de páginas capturadas */
+    .btn-ok {
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+
+    .btn-ok:hover:not(:disabled) {
+      background: var(--ok);
+      color: #ffffff;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .input, select, textarea {
+      width: 100%;
+      min-width: 0;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      padding: 8px 10px;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--ink);
+      outline: none;
+    }
+
+    .input:focus, select:focus, textarea:focus {
+      background: var(--surface);
+      border-color: var(--accent);
+    }
+
     .pages-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
       gap: 8px;
-      padding-top: 8px;
+      padding-top: 6px;
       border-top: 1px solid var(--border);
     }
 
     .pages-header h2 {
       font-family: var(--mono);
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       text-transform: uppercase;
     }
 
@@ -271,34 +330,34 @@
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 8px;
       background: var(--surface);
-      border: 1px solid var(--ink);
-      padding: 10px 12px;
+      border: 1px solid var(--border-strong);
+      padding: 9px 11px;
       font-family: var(--mono);
-      font-size: 0.68rem;
+      font-size: 0.66rem;
     }
 
     .pages-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
-      gap: 12px;
+      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+      gap: 10px;
     }
 
     .page-card {
       background: var(--surface);
-      border: 1px solid var(--ink);
+      border: 1px solid var(--border-strong);
       padding: 8px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
     }
 
     .page-thumb {
       width: 100%;
       aspect-ratio: 3 / 4;
       object-fit: contain;
-      background: #eaeae5;
+      background: var(--surface-2);
       border: 1px solid var(--border);
       cursor: zoom-in;
     }
@@ -308,21 +367,22 @@
       justify-content: space-between;
       align-items: center;
       font-family: var(--mono);
-      font-size: 0.65rem;
+      font-size: 0.64rem;
       font-weight: 700;
     }
 
     .page-tools {
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(6, 1fr);
       gap: 4px;
     }
 
     .mini-btn {
       background: var(--bg);
-      border: 1px solid var(--ink);
+      border: 1px solid var(--border-strong);
+      color: var(--ink);
       font-family: var(--mono);
-      font-size: 0.6rem;
+      font-size: 0.58rem;
       font-weight: 700;
       padding: 5px 2px;
       cursor: pointer;
@@ -333,38 +393,24 @@
     .mini-btn.ok-done { border-color: var(--ok); color: var(--ok); }
     .mini-btn.danger:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
 
-    /* Panel de texto OCR extraído */
     .ocr-box {
       display: none;
       flex-direction: column;
       gap: 10px;
       background: var(--surface);
-      border: 1px solid var(--ink);
-      padding: 14px;
+      border: 1px solid var(--border-strong);
+      padding: 13px;
     }
 
     .ocr-box.active { display: flex; }
 
-    .ocr-box textarea {
-      width: 100%;
-      background: var(--bg);
-      border: 1px solid var(--ink);
-      padding: 10px;
-      font-family: var(--mono);
-      font-size: 0.74rem;
-      color: var(--ink);
-      outline: none;
-      resize: vertical;
-    }
-
-    /* Modal editor fino (enderezar + borrador de dedos) */
     .modal {
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(17, 17, 17, 0.82);
-      z-index: 30;
-      padding: 16px;
+      background: rgba(11, 14, 12, 0.84);
+      z-index: 150;
+      padding: 14px;
       align-items: center;
       justify-content: center;
     }
@@ -373,20 +419,20 @@
 
     .modal-box {
       background: var(--bg);
-      border: 2px solid var(--ink);
+      border: 2px solid var(--border-strong);
       width: 100%;
       max-width: 680px;
-      max-height: 92vh;
+      max-height: 92dvh;
       overflow-y: auto;
-      padding: 16px;
+      padding: 15px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
     }
 
     .editor-canvas-wrap {
       background: #222;
-      border: 1px solid var(--ink);
+      border: 1px solid var(--border-strong);
       display: flex;
       justify-content: center;
       align-items: center;
@@ -395,7 +441,7 @@
 
     #editCanvas {
       max-width: 100%;
-      max-height: 55vh;
+      max-height: 52dvh;
       touch-action: none;
       cursor: crosshair;
     }
@@ -403,16 +449,64 @@
     .slider-row {
       display: flex;
       align-items: center;
-      gap: 10px;
+      flex-wrap: wrap;
+      gap: 8px;
       font-family: var(--mono);
-      font-size: 0.7rem;
+      font-size: 0.68rem;
     }
 
-    .slider-row input[type="range"] { flex: 1; }
+    .slider-row input[type="range"] { flex: 1; min-width: 120px; }
+
+    /* QR */
+    .qr-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    #qrGenCanvas {
+      width: 210px;
+      height: 210px;
+      border: 2px solid var(--border-strong);
+      background: #ffffff;
+      image-rendering: pixelated;
+      margin: 0 auto;
+      display: block;
+    }
+
+    .qr-video-box {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      background: #111111;
+      padding: 10px;
+      border: 1px solid var(--border-strong);
+    }
+
+    .qr-video-box.active { display: flex; }
+
+    #qrCamVideo {
+      width: 100%;
+      max-height: 260px;
+      object-fit: cover;
+    }
+
+    .qr-hist-item {
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      padding: 9px 11px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+    }
 
     .toast {
       position: fixed;
-      bottom: 16px;
+      bottom: calc(16px + env(safe-area-inset-bottom));
       left: 50%;
       transform: translateX(-50%);
       background: var(--ink);
@@ -420,13 +514,18 @@
       border-left: 4px solid var(--accent);
       padding: 10px 16px;
       font-family: var(--mono);
-      font-size: 0.72rem;
-      z-index: 50;
+      font-size: 0.7rem;
+      z-index: 260;
       display: none;
       max-width: 92vw;
     }
 
     .toast.show { display: block; }
+
+    @media (max-width: 640px) {
+      .qr-grid { grid-template-columns: 1fr; }
+      .pages-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    }
   </style>
 </head>
 <body>
@@ -434,129 +533,227 @@
     <header>
       <div class="brand">
         <h1><span>BENTO</span> SCANER+</h1>
-        <p>Libro 1/2 pág · Autoescaneo · Perspectiva · OCR · PDF Local</p>
+        <p>Libro 1/2 pág · Auto-captura · OCR · Lector y Generador QR</p>
       </div>
-      <div class="status-pill" id="cvStatus">Cargando motor óptico...</div>
+      <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px;" id="scanerHeaderRight">
+        <div class="status-pill" id="cvStatus">Cargando motor óptico...</div>
+      </div>
     </header>
 
-    <!-- Configuración de escaneo -->
-    <section class="controls-bar">
-      <div class="control-group">
-        <span class="control-label">Modo de página</span>
-        <div class="seg-row" id="pageModeGroup">
-          <button type="button" class="seg-btn active" data-val="auto">Auto</button>
-          <button type="button" class="seg-btn" data-val="1">1 Pág</button>
-          <button type="button" class="seg-btn" data-val="2">2 Págs</button>
+    <nav class="tabs">
+      <button type="button" class="tab-btn active" data-tab="tab-scan">01 · Escáner Libros</button>
+      <button type="button" class="tab-btn" data-tab="tab-qr">02 · Lector y Generador QR</button>
+    </nav>
+
+    <!-- ===================================================================== -->
+    <!-- 01 · ESCÁNER DE LIBROS Y DOCUMENTOS                                   -->
+    <!-- ===================================================================== -->
+    <section class="panel active" id="tab-scan">
+      <section class="controls-bar">
+        <div class="control-group">
+          <span class="control-label">Modo de página</span>
+          <div class="seg-row" id="pageModeGroup">
+            <button type="button" class="seg-btn active" data-val="auto">Auto</button>
+            <button type="button" class="seg-btn" data-val="1">1 Pág</button>
+            <button type="button" class="seg-btn" data-val="2">2 Págs</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <span class="control-label">Disparo al pasar hoja</span>
+          <div class="seg-row" id="autoScanGroup">
+            <button type="button" class="seg-btn active" data-val="off">Manual</button>
+            <button type="button" class="seg-btn accent-active" data-val="on">Auto-Captura</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <span class="control-label">Mejora de color</span>
+          <div class="seg-row" id="filterGroup">
+            <button type="button" class="seg-btn active" data-val="bw">Doc B/N</button>
+            <button type="button" class="seg-btn" data-val="gray">Gris</button>
+            <button type="button" class="seg-btn" data-val="color">Color</button>
+            <button type="button" class="seg-btn" data-val="raw">Orig</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="stage" id="stage">
+        <video id="video" playsinline muted></video>
+        <canvas id="overlayCanvas"></canvas>
+        <div class="flash-overlay" id="flashOverlay"></div>
+        <div class="hud-badge" id="hudBadge">Cámara en espera</div>
+        <div class="stability-bar" id="stabilityBar"></div>
+
+        <div class="stage-placeholder" id="stagePlaceholder">
+          <div>Activa la cámara para detectar hojas automáticamente o importa fotos de páginas.</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
+            <button type="button" class="btn btn-accent" id="startCamBtn">Activar Cámara</button>
+            <label class="btn" style="cursor:pointer;">
+              Subir Foto(s)
+              <input type="file" id="fileInput" accept="image/*" multiple hidden />
+            </label>
+          </div>
         </div>
       </div>
 
-      <div class="control-group">
-        <span class="control-label">Disparo al pasar hoja</span>
-        <div class="seg-row" id="autoScanGroup">
-          <button type="button" class="seg-btn active" data-val="off">Manual</button>
-          <button type="button" class="seg-btn accent-active" data-val="on">Auto-Captura</button>
-        </div>
-      </div>
-
-      <div class="control-group">
-        <span class="control-label">Mejora de color</span>
-        <div class="seg-row" id="filterGroup">
-          <button type="button" class="seg-btn active" data-val="bw">Doc B/N</button>
-          <button type="button" class="seg-btn" data-val="gray">Gris</button>
-          <button type="button" class="seg-btn" data-val="color">Color</button>
-          <button type="button" class="seg-btn" data-val="raw">Orig</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- Visor de cámara en vivo -->
-    <div class="stage" id="stage">
-      <video id="video" playsinline muted></video>
-      <canvas id="overlayCanvas"></canvas>
-      <div class="flash-overlay" id="flashOverlay"></div>
-      <div class="hud-badge" id="hudBadge">Cámara en espera</div>
-      <div class="stability-bar" id="stabilityBar"></div>
-
-      <div class="stage-placeholder" id="stagePlaceholder">
-        <div>Activa la cámara para detectar hojas automáticamente o importa fotos de páginas.</div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
-          <button type="button" class="btn btn-accent" id="startCamBtn">Activar Cámara</button>
-          <label class="btn" style="cursor:pointer;">
-            Subir Foto(s)
-            <input type="file" id="fileInput" accept="image/*" multiple hidden />
-          </label>
-        </div>
-      </div>
-    </div>
-
-    <!-- Botones principales -->
-    <div class="action-row">
-      <button type="button" class="btn btn-accent" id="captureBtn">Capturar Ahora</button>
-      <label class="btn" style="cursor:pointer;">
-        + Añadir desde archivo
-        <input type="file" id="fileInput2" accept="image/*" multiple hidden />
-      </label>
-      <button type="button" class="btn" id="switchCamBtn" style="display:none;">Cambiar Cámara</button>
-    </div>
-
-    <!-- Lista de páginas escaneadas -->
-    <section class="pages-header">
-      <h2>Páginas escaneadas (<span id="pageCount">0</span>)</h2>
       <div class="action-row">
-        <button type="button" class="btn" id="ocrAllBtn">OCR Todo</button>
-        <button type="button" class="btn" id="clearAllBtn">Vaciar</button>
-        <button type="button" class="btn" id="exportZipBtn">Descargar ZIP</button>
-        <button type="button" class="btn btn-accent" id="exportPdfBtn">Exportar PDF</button>
+        <button type="button" class="btn btn-accent" id="captureBtn">Capturar Ahora</button>
+        <label class="btn" style="cursor:pointer;">
+          + Añadir desde archivo
+          <input type="file" id="fileInput2" accept="image/*" multiple hidden />
+        </label>
+        <button type="button" class="btn" id="switchCamBtn" style="display:none;">Cambiar Cámara</button>
+        <button type="button" class="btn" id="stopDocCamBtn" style="display:none;">Cerrar Cámara</button>
       </div>
+
+      <section class="pages-header">
+        <h2>Páginas guardadas (<span id="pageCount">0</span>)</h2>
+        <div class="action-row">
+          <button type="button" class="btn" id="ocrAllBtn">OCR Todo</button>
+          <button type="button" class="btn" id="clearAllBtn">Vaciar</button>
+          <button type="button" class="btn" id="exportZipBtn">Descargar ZIP</button>
+          <button type="button" class="btn btn-accent" id="exportPdfBtn">Exportar PDF</button>
+          <button type="button" class="btn btn-ok" id="sharePdfBtn">Compartir PDF</button>
+        </div>
+      </section>
+
+      <div class="ocr-option-bar">
+        <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-weight:700;">
+          <input type="checkbox" id="searchablePdfCheck" style="width:16px; height:16px; accent-color:var(--accent);" />
+          Incrustar capa de texto OCR al exportar PDF (Ctrl+F)
+        </label>
+        <span style="color:var(--muted); font-size:0.62rem;">100 % Local (Guardado en IndexedDB)</span>
+      </div>
+
+      <main class="pages-grid" id="pagesGrid"></main>
+
+      <section class="ocr-box" id="ocrBox">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <strong style="font-family:var(--mono); font-size:0.74rem; color:var(--accent); text-transform:uppercase;">
+            Texto extraído por OCR local
+          </strong>
+          <div class="action-row">
+            <button type="button" class="btn" id="copyOcrBtn" style="padding:6px 10px; font-size:0.64rem;">Copiar texto</button>
+            <button type="button" class="btn" id="downloadTxtBtn" style="padding:6px 10px; font-size:0.64rem;">Descargar .TXT</button>
+          </div>
+        </div>
+        <textarea id="ocrTextArea" rows="6" placeholder="Aquí aparecerá el texto reconocido de tus páginas..."></textarea>
+      </section>
     </section>
 
-    <!-- Opción de PDF Buscable con capa OCR -->
-    <div class="ocr-option-bar">
-      <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-weight:700;">
-        <input type="checkbox" id="searchablePdfCheck" style="width:16px; height:16px; accent-color:var(--accent);" />
-        Incrustar capa de texto OCR al exportar PDF (Permite buscar palabras con Ctrl+F)
-      </label>
-      <span style="color:var(--muted); font-size:0.62rem;">100 % Local (Tesseract.js)</span>
-    </div>
+    <!-- ===================================================================== -->
+    <!-- 02 · LECTOR Y GENERADOR QR / CÓDIGOS DE BARRAS (100 % SIN CONEXIÓN)   -->
+    <!-- ===================================================================== -->
+    <section class="panel" id="tab-qr">
+      <div class="qr-grid">
+        <!-- Lector QR -->
+        <div class="card">
+          <span class="control-label" style="color:var(--accent);">Lector QR y Códigos de Barras</span>
+          <p style="font-family:var(--mono); font-size:0.67rem; color:var(--muted);">
+            Lee códigos QR o de barras desde cámara o imagen guardada en tu móvil sin conexión.
+          </p>
+          <div class="action-row">
+            <button type="button" class="btn btn-accent" id="btnStartQrCam">Escanear con Cámara</button>
+            <label class="btn" style="cursor:pointer;">
+              Leer desde Imagen
+              <input type="file" id="qrImageInput" accept="image/*" hidden />
+            </label>
+          </div>
 
-    <main class="pages-grid" id="pagesGrid"></main>
+          <div class="qr-video-box" id="qrVideoBox">
+            <video id="qrCamVideo" playsinline muted></video>
+            <button type="button" class="btn" id="btnStopQrCam">Cerrar Cámara</button>
+          </div>
 
-    <!-- Panel de texto OCR extraído -->
-    <section class="ocr-box" id="ocrBox">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-        <strong style="font-family:var(--mono); font-size:0.74rem; color:var(--accent); text-transform:uppercase;">
-          Texto extraído por OCR local
-        </strong>
-        <div class="action-row">
-          <button type="button" class="btn" id="copyOcrBtn" style="padding:6px 10px; font-size:0.64rem;">Copiar texto</button>
-          <button type="button" class="btn" id="downloadTxtBtn" style="padding:6px 10px; font-size:0.64rem;">Descargar .TXT</button>
+          <div id="qrDecodedResult" style="display:none; flex-direction:column; gap:8px; background:var(--bg); border:1px solid var(--border-strong); padding:10px;">
+            <strong style="font-family:var(--mono); font-size:0.66rem; color:var(--ok);">CÓDIGO DETECTADO:</strong>
+            <div id="qrDecodedText" style="font-family:var(--mono); font-size:0.78rem; word-break:break-all;"></div>
+            <div class="action-row">
+              <button type="button" class="btn btn-accent" id="btnCopyQrDecoded">Copiar</button>
+              <button type="button" class="btn btn-ok" id="btnShareQrDecoded">Compartir</button>
+              <a class="btn" id="btnOpenQrLink" href="#" target="_blank" rel="noopener" style="display:none;">Abrir enlace ↗</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Generador QR -->
+        <div class="card">
+          <span class="control-label" style="color:var(--accent);">Generador de Códigos QR (Sin Red)</span>
+          <select id="qrTypeSelect">
+            <option value="text">Enlace URL o Texto libre</option>
+            <option value="wifi">Red Wi-Fi (Conexión rápida)</option>
+            <option value="vcard">Contacto rápido (vCard)</option>
+          </select>
+
+          <div id="qrFieldsText">
+            <textarea id="qrGenTextInput" rows="3" placeholder="https://... o cualquier texto"></textarea>
+          </div>
+
+          <div id="qrFieldsWifi" style="display:none; flex-direction:column; gap:7px;">
+            <input type="text" id="qrWifiSsid" class="input" placeholder="Nombre de la red Wi-Fi (SSID)" />
+            <input type="text" id="qrWifiPass" class="input" placeholder="Contraseña del Wi-Fi" />
+            <select id="qrWifiSec">
+              <option value="WPA">Seguridad WPA / WPA2</option>
+              <option value="WEP">WEP</option>
+              <option value="nopass">Abierta (sin clave)</option>
+            </select>
+          </div>
+
+          <div id="qrFieldsVcard" style="display:none; flex-direction:column; gap:7px;">
+            <input type="text" id="qrVcName" class="input" placeholder="Nombre completo" />
+            <input type="text" id="qrVcPhone" class="input" placeholder="Teléfono" />
+            <input type="text" id="qrVcEmail" class="input" placeholder="Correo electrónico (opcional)" />
+          </div>
+
+          <button type="button" class="btn btn-accent" id="btnGenerateQr">Generar Código QR</button>
+
+          <div id="qrGenOutput" style="display:none; flex-direction:column; gap:8px; align-items:center;">
+            <canvas id="qrGenCanvas" width="210" height="210"></canvas>
+            <div class="action-row">
+              <button type="button" class="btn" id="btnDownloadQrPng">Descargar PNG</button>
+              <button type="button" class="btn btn-ok" id="btnShareQrPng">Compartir QR</button>
+            </div>
+          </div>
         </div>
       </div>
-      <textarea id="ocrTextArea" rows="6" placeholder="Aquí aparecerá el texto reconocido de tus páginas..."></textarea>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <span class="control-label" style="color:var(--accent);">Historial local de códigos leídos</span>
+          <button type="button" class="btn" id="btnClearQrHistory" style="min-height:28px; padding:4px 8px; font-size:0.6rem;">Limpiar</button>
+        </div>
+        <div id="qrHistoryList" style="display:flex; flex-direction:column; gap:7px;"></div>
+      </div>
     </section>
   </div>
 
-  <!-- Modal de enderezado fino y borrado de dedos -->
-  <div class="modal" id="editorModal">
+  <!-- Modal editor fino (enderezar + borrador dedos + recorte 4 puntos) -->
+  <div class="modal" id="editorModal" role="dialog" aria-modal="true">
     <div class="modal-box">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <strong style="font-family:var(--mono); font-size:0.8rem; text-transform:uppercase;">Ajuste fino y limpieza de dedos</strong>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+        <strong style="font-family:var(--mono); font-size:0.78rem; text-transform:uppercase;">Ajuste fino, Perspectiva y Dedos</strong>
         <button type="button" class="btn" id="closeEditorBtn">Cerrar</button>
       </div>
-      <p style="font-family:var(--mono); font-size:0.66rem; color:var(--muted);">
+      <div class="seg-row">
+        <button type="button" class="seg-btn active" id="modeBrushBtn">Pincel limpia-dedos</button>
+        <button type="button" class="seg-btn" id="modeCrop4Btn">Recorte perspectiva (4 puntos)</button>
+      </div>
+      <p id="editorHint" style="font-family:var(--mono); font-size:0.64rem; color:var(--muted);">
         Pasa el dedo o ratón sobre los bordes para cubrir dedos con el tono del papel, o ajusta la inclinación.
       </p>
       <div class="editor-canvas-wrap">
         <canvas id="editCanvas"></canvas>
       </div>
-      <div class="slider-row">
+      <div class="slider-row" id="tiltRow">
         <span>Enderezar:</span>
         <input type="range" id="tiltSlider" min="-8" max="8" step="0.2" value="0" />
         <span id="tiltVal">0.0°</span>
       </div>
       <div class="slider-row">
-        <span>Pincel papel:</span>
+        <span id="brushLabel">Pincel papel:</span>
         <input type="range" id="brushSlider" min="10" max="60" step="2" value="28" />
+        <button type="button" class="btn" id="applyCrop4Btn" style="display:none;">Aplicar Recorte</button>
         <button type="button" class="btn" id="resetEditBtn">Restaurar</button>
         <button type="button" class="btn btn-accent" id="saveEditBtn">Guardar cambios</button>
       </div>
@@ -565,17 +762,23 @@
 
   <canvas id="workCanvas" hidden></canvas>
   <canvas id="motionCanvas" width="96" height="72" hidden></canvas>
+  <canvas id="qrWorkCanvas" hidden></canvas>
+  <div class="toast" id="toast"></div>
 
   <script>
+    const DB_NAME = "BentoScanerDB_v1";
+    const QR_HIST_KEY = "bentoscaner_qr_history_v1";
+    const PREFS_KEY = "bentoscaner_prefs_v1";
+
     let cvReady = false;
     let stream = null;
     let facingMode = "environment";
-    let pageMode = "auto";      // "auto" | "1" | "2"
+    let pageMode = "auto";
     let autoScan = false;
-    let colorFilter = "bw";     // "bw" | "gray" | "color" | "raw"
-    let scannedPages = [];      // [{ id, rawDataUrl, processedDataUrl, modeLabel, ocrText }]
+    let colorFilter = "bw";
+    let scannedPages = [];
+    let qrHistory = BentoCore.storage.getJson(QR_HIST_KEY, []);
 
-    // Variables de detección de movimiento / estabilidad para auto-captura
     let prevGrayFrame = null;
     let stableFrames = 0;
     let waitingForPageTurn = false;
@@ -600,6 +803,36 @@
       t._timer = setTimeout(() => t.classList.remove("show"), 3500);
     }
 
+    function openScanerDb() {
+      return BentoCore.idb.open(DB_NAME, 1, (db) => {
+        if (!db.objectStoreNames.contains("pages")) {
+          db.createObjectStore("pages", { keyPath: "id" });
+        }
+      });
+    }
+
+    async function syncPagesToDb() {
+      try {
+        const db = await openScanerDb();
+        await BentoCore.idb.clear(db, "pages");
+        for (let i = 0; i < scannedPages.length; i++) {
+          await BentoCore.idb.put(db, "pages", { ...scannedPages[i], order: i });
+        }
+        db.close();
+      } catch (e) {}
+    }
+
+    async function loadPagesFromDb() {
+      try {
+        const db = await openScanerDb();
+        const rows = await BentoCore.idb.getAll(db, "pages");
+        db.close();
+        scannedPages = rows.sort((a, b) => (a.order || 0) - (b.order || 0));
+        renderPages();
+        updateOcrTextBox();
+      } catch (e) {}
+    }
+
     function markCvReady() {
       if (cvReady) return;
       cvReady = true;
@@ -610,52 +843,54 @@
 
     function onOpenCvReady() {
       if (typeof cv !== "undefined") {
-        if (cv.Mat) {
-          markCvReady();
-        } else {
-          cv["onRuntimeInitialized"] = markCvReady;
-        }
+        if (cv.Mat) markCvReady();
+        else cv["onRuntimeInitialized"] = markCvReady;
       }
     }
 
-    // Configuración de botones segmentados
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.add("active");
+        if (btn.dataset.tab !== "tab-qr") stopQrCam();
+      };
+    });
+
     function setupSegGroup(groupId, callback) {
       const group = document.getElementById(groupId);
-      group.querySelectorAll(".seg-btn").forEach(btn => {
+      group.querySelectorAll(".seg-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
-          group.querySelectorAll(".seg-btn").forEach(b => b.classList.remove("active"));
+          group.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
           btn.classList.add("active");
           callback(btn.dataset.val);
         });
       });
     }
 
-    setupSegGroup("pageModeGroup", val => { pageMode = val; });
-    setupSegGroup("autoScanGroup", val => {
+    setupSegGroup("pageModeGroup", (val) => { pageMode = val; });
+    setupSegGroup("autoScanGroup", (val) => {
       autoScan = (val === "on");
       stableFrames = 0;
       waitingForPageTurn = false;
       stabilityBar.style.width = "0%";
       hudBadge.textContent = autoScan ? "Auto-captura armada: enfoca hoja" : "Modo manual activo";
     });
-    setupSegGroup("filterGroup", val => { colorFilter = val; });
+    setupSegGroup("filterGroup", (val) => { colorFilter = val; });
 
-    // Iniciar cámara
     async function startCamera() {
       try {
-        if (stream) stream.getTracks().forEach(t => t.stop());
+        if (stream) stream.getTracks().forEach((t) => t.stop());
         stream = await navigator.mediaDevices.getUserMedia({
-          video: {
-            facingMode: { ideal: facingMode },
-            width: { ideal: 1920 },
-            height: { ideal: 1080 }
-          },
+          video: { facingMode: { ideal: facingMode }, width: { ideal: 1920 }, height: { ideal: 1080 } },
           audio: false
         });
         video.srcObject = stream;
         await video.play();
         document.getElementById("stagePlaceholder").style.display = "none";
         document.getElementById("switchCamBtn").style.display = "inline-flex";
+        document.getElementById("stopDocCamBtn").style.display = "inline-flex";
         hudBadge.textContent = "Cámara activa · Buscando bordes";
         requestAnimationFrame(processLiveLoop);
       } catch (err) {
@@ -663,7 +898,20 @@
       }
     }
 
+    function stopDocCamera() {
+      if (stream) {
+        stream.getTracks().forEach((t) => t.stop());
+        stream = null;
+      }
+      video.srcObject = null;
+      document.getElementById("stagePlaceholder").style.display = "flex";
+      document.getElementById("switchCamBtn").style.display = "none";
+      document.getElementById("stopDocCamBtn").style.display = "none";
+      hudBadge.textContent = "Cámara en espera";
+    }
+
     document.getElementById("startCamBtn").onclick = startCamera;
+    document.getElementById("stopDocCamBtn").onclick = stopDocCamera;
     document.getElementById("switchCamBtn").onclick = () => {
       facingMode = facingMode === "environment" ? "user" : "environment";
       startCamera();
@@ -686,7 +934,6 @@
       setTimeout(() => flash.classList.remove("flash"), 160);
     }
 
-    // Bucle en vivo: detección de contorno + control de estabilidad al pasar hoja
     let frameTick = 0;
     function processLiveLoop() {
       if (!stream || video.paused || video.ended) return;
@@ -746,15 +993,12 @@
         }
       }
 
-      if (lastDetectedQuad) {
-        drawQuadOverlay(lastDetectedQuad);
-      }
-
+      if (lastDetectedQuad) drawQuadOverlay(lastDetectedQuad);
       requestAnimationFrame(processLiveLoop);
     }
 
     function drawQuadOverlay(quad) {
-      overlayCtx.strokeStyle = "#d9381e";
+      overlayCtx.strokeStyle = "#d9461a";
       overlayCtx.lineWidth = Math.max(4, overlayCanvas.width * 0.005);
       overlayCtx.beginPath();
       overlayCtx.moveTo(quad[0].x, quad[0].y);
@@ -794,8 +1038,7 @@
 
         workCanvas.width = w;
         workCanvas.height = h;
-        const wCtx = workCanvas.getContext("2d");
-        wCtx.drawImage(sourceEl, 0, 0, w, h);
+        workCanvas.getContext("2d").drawImage(sourceEl, 0, 0, w, h);
 
         let src = cv.imread(workCanvas);
         let gray = new cv.Mat();
@@ -826,10 +1069,7 @@
               maxArea = area;
               let pts = [];
               for (let j = 0; j < 4; j++) {
-                pts.push({
-                  x: approx.data32S[j * 2] / scale,
-                  y: approx.data32S[j * 2 + 1] / scale
-                });
+                pts.push({ x: approx.data32S[j * 2] / scale, y: approx.data32S[j * 2 + 1] / scale });
               }
               bestQuad = orderQuadPoints(pts);
             }
@@ -851,9 +1091,7 @@
       const tl = sortedBySum[0];
       const br = sortedBySum[3];
       const remaining = [sortedBySum[1], sortedBySum[2]].sort((a, b) => (a.y - a.x) - (b.y - b.x));
-      const tr = remaining[0];
-      const bl = remaining[1];
-      return [tl, tr, br, bl];
+      return [tl, remaining[0], br, remaining[1]];
     }
 
     function captureFromVideo() {
@@ -872,7 +1110,7 @@
     document.getElementById("captureBtn").onclick = captureFromVideo;
 
     function handleFiles(files) {
-      Array.from(files).forEach(file => {
+      Array.from(files).forEach((file) => {
         const img = new Image();
         img.onload = () => {
           const quad = detectDocumentQuadFromSource(img);
@@ -883,10 +1121,9 @@
       });
     }
 
-    document.getElementById("fileInput").onchange = e => handleFiles(e.target.files);
-    document.getElementById("fileInput2").onchange = e => handleFiles(e.target.files);
+    document.getElementById("fileInput").onchange = (e) => handleFiles(e.target.files);
+    document.getElementById("fileInput2").onchange = (e) => handleFiles(e.target.files);
 
-    // Detectar la columna del pliegue central oscuro en un libro abierto (entre 40 % y 60 % del ancho)
     function findBookSpineColumn(canvas) {
       const w = canvas.width;
       const h = canvas.height;
@@ -915,7 +1152,6 @@
       return startX + bestOffset;
     }
 
-    // Enderezar perspectiva, dividir en 1 o 2 páginas y aplicar mejora de color
     function processCapturedSource(sourceEl, detectedQuad) {
       const srcW = sourceEl.videoWidth || sourceEl.naturalWidth || sourceEl.width;
       const srcH = sourceEl.videoHeight || sourceEl.naturalHeight || sourceEl.height;
@@ -950,8 +1186,40 @@
         notify("Libro dividido en 2 páginas (Izquierda + Derecha).");
       } else {
         addScannedPage(warpedCanvas, "1 Pág");
-        notify(`Página ${scannedPages.length} capturada.`);
+        notify(`Página ${scannedPages.length + 1} capturada.`);
       }
+    }
+
+    // Homografía pure-JS de respaldo (cuando OpenCV no está cargado)
+    function computeHomographyPureJs(srcPts, dstPts) {
+      const A = [];
+      for (let i = 0; i < 4; i++) {
+        const xs = srcPts[i].x, ys = srcPts[i].y;
+        const xd = dstPts[i].x, yd = dstPts[i].y;
+        A.push([xs, ys, 1, 0, 0, 0, -xd * xs, -xd * ys, xd]);
+        A.push([0, 0, 0, xs, ys, 1, -yd * xs, -yd * ys, yd]);
+      }
+      const n = 8;
+      for (let i = 0; i < n; i++) {
+        let maxR = i;
+        for (let k = i + 1; k < n; k++) {
+          if (Math.abs(A[k][i]) > Math.abs(A[maxR][i])) maxR = k;
+        }
+        [A[i], A[maxR]] = [A[maxR], A[i]];
+        if (Math.abs(A[i][i]) < 1e-10) return null;
+        for (let k = i + 1; k < n; k++) {
+          const c = -A[k][i] / A[i][i];
+          for (let j = i; j < n + 1; j++) A[k][j] = i === j ? 0 : A[k][j] + c * A[i][j];
+        }
+      }
+      const h = new Array(9);
+      h[8] = 1;
+      for (let i = n - 1; i >= 0; i--) {
+        let s = A[i][n];
+        for (let j = i + 1; j < n; j++) s -= A[i][j] * h[j];
+        h[i] = s / A[i][i];
+      }
+      return h;
     }
 
     function warpPerspectiveCanvas(sourceEl, quad) {
@@ -975,35 +1243,51 @@
       out.width = dstW;
       out.height = dstH;
 
-      if (!cvReady) {
-        out.getContext("2d").drawImage(tmp, 0, 0, dstW, dstH);
+      if (cvReady) {
+        try {
+          let src = cv.imread(tmp);
+          let dst = new cv.Mat();
+          let srcTri = cv.matFromArray(4, 1, cv.CV_32FC2, [
+            quad[0].x, quad[0].y, quad[1].x, quad[1].y, quad[2].x, quad[2].y, quad[3].x, quad[3].y
+          ]);
+          let dstTri = cv.matFromArray(4, 1, cv.CV_32FC2, [0, 0, dstW, 0, dstW, dstH, 0, dstH]);
+          let M = cv.getPerspectiveTransform(srcTri, dstTri);
+          cv.warpPerspective(src, dst, M, new cv.Size(dstW, dstH), cv.INTER_LINEAR, cv.BORDER_REPLICATE);
+          cv.imshow(out, dst);
+          src.delete(); dst.delete(); srcTri.delete(); dstTri.delete(); M.delete();
+          return out;
+        } catch (e) {}
+      }
+
+      // Fallback pure-JS homography
+      const H = computeHomographyPureJs(
+        [{ x: 0, y: 0 }, { x: dstW, y: 0 }, { x: dstW, y: dstH }, { x: 0, y: dstH }],
+        quad
+      );
+      if (H) {
+        const sData = tmp.getContext("2d").getImageData(0, 0, srcW, srcH).data;
+        const dCtx = out.getContext("2d");
+        const dImg = dCtx.createImageData(dstW, dstH);
+        const dData = dImg.data;
+        for (let y = 0; y < dstH; y++) {
+          for (let x = 0; x < dstW; x++) {
+            const denom = H[6] * x + H[7] * y + 1;
+            const sx = Math.round((H[0] * x + H[1] * y + H[2]) / denom);
+            const sy = Math.round((H[3] * x + H[4] * y + H[5]) / denom);
+            const di = (y * dstW + x) * 4;
+            if (sx >= 0 && sx < srcW && sy >= 0 && sy < srcH) {
+              const si = (sy * srcW + sx) * 4;
+              dData[di] = sData[si]; dData[di + 1] = sData[si + 1]; dData[di + 2] = sData[si + 2]; dData[di + 3] = 255;
+            } else {
+              dData[di] = dData[di + 1] = dData[di + 2] = 255; dData[di + 3] = 255;
+            }
+          }
+        }
+        dCtx.putImageData(dImg, 0, 0);
         return out;
       }
 
-      try {
-        let src = cv.imread(tmp);
-        let dst = new cv.Mat();
-        let srcTri = cv.matFromArray(4, 1, cv.CV_32FC2, [
-          quad[0].x, quad[0].y,
-          quad[1].x, quad[1].y,
-          quad[2].x, quad[2].y,
-          quad[3].x, quad[3].y
-        ]);
-        let dstTri = cv.matFromArray(4, 1, cv.CV_32FC2, [
-          0, 0,
-          dstW, 0,
-          dstW, dstH,
-          0, dstH
-        ]);
-
-        let M = cv.getPerspectiveTransform(srcTri, dstTri);
-        cv.warpPerspective(src, dst, M, new cv.Size(dstW, dstH), cv.INTER_LINEAR, cv.BORDER_REPLICATE);
-        cv.imshow(out, dst);
-
-        src.delete(); dst.delete(); srcTri.delete(); dstTri.delete(); M.delete();
-      } catch (e) {
-        out.getContext("2d").drawImage(tmp, 0, 0, dstW, dstH);
-      }
+      out.getContext("2d").drawImage(tmp, 0, 0, dstW, dstH);
       return out;
     }
 
@@ -1053,13 +1337,14 @@
       applyDocumentFilter(procCanvas, colorFilter);
 
       scannedPages.push({
-        id: Date.now() + Math.random(),
+        id: "SCAN-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
         rawDataUrl,
         processedDataUrl: procCanvas.toDataURL("image/jpeg", 0.92),
         modeLabel,
         ocrText: ""
       });
       renderPages();
+      syncPagesToDb();
     }
 
     function renderPages() {
@@ -1076,11 +1361,10 @@
             <span style="color:var(--accent);">${page.modeLabel}</span>
           </div>
           <div class="page-tools">
-            <button type="button" class="mini-btn ${page.ocrText ? "ok-done" : ""}" data-act="ocr" title="Extraer texto OCR">
-              ${page.ocrText ? "✓OCR" : "OCR"}
-            </button>
+            <button type="button" class="mini-btn ${page.ocrText ? "ok-done" : ""}" data-act="ocr" title="Extraer texto OCR">${page.ocrText ? "✓OCR" : "OCR"}</button>
             <button type="button" class="mini-btn" data-act="rot" title="Rotar 90°">90°</button>
-            <button type="button" class="mini-btn" data-act="edit" title="Enderezar y limpiar dedos">Pulir</button>
+            <button type="button" class="mini-btn" data-act="edit" title="Pulir o recortar">Pulir</button>
+            <button type="button" class="mini-btn" data-act="png" title="Descargar PNG">PNG</button>
             <button type="button" class="mini-btn" data-act="up" title="Mover antes">↑</button>
             <button type="button" class="mini-btn danger" data-act="del" title="Borrar">✕</button>
           </div>
@@ -1090,17 +1374,24 @@
         card.querySelector('[data-act="ocr"]').onclick = () => runOcrOnPage(idx);
         card.querySelector('[data-act="edit"]').onclick = () => openEditor(idx);
         card.querySelector('[data-act="rot"]').onclick = () => rotatePage(idx);
+        card.querySelector('[data-act="png"]').onclick = async () => {
+          const res = await fetch(page.processedDataUrl);
+          const blob = await res.blob();
+          BentoCore.downloadBlob(blob, `Pagina_${String(idx + 1).padStart(2, "0")}.png`);
+        };
         card.querySelector('[data-act="up"]').onclick = () => {
           if (idx > 0) {
             [scannedPages[idx - 1], scannedPages[idx]] = [scannedPages[idx], scannedPages[idx - 1]];
             renderPages();
             updateOcrTextBox();
+            syncPagesToDb();
           }
         };
         card.querySelector('[data-act="del"]').onclick = () => {
           scannedPages.splice(idx, 1);
           renderPages();
           updateOcrTextBox();
+          syncPagesToDb();
         };
 
         pagesGrid.appendChild(card);
@@ -1119,24 +1410,20 @@
         ctx.drawImage(img, -img.width / 2, -img.height / 2);
         scannedPages[idx].processedDataUrl = c.toDataURL("image/jpeg", 0.92);
         renderPages();
+        syncPagesToDb();
       };
       img.src = scannedPages[idx].processedDataUrl;
     }
 
-    // =========================================================================
-    // OCR LOCAL BAJO DEMANDA (TESSERACT.JS)
-    // =========================================================================
     async function runOcrOnPage(idx) {
-      if (!window.Tesseract) {
-        notify("El motor OCR aún no se ha cargado.");
-        return;
-      }
+      if (!window.Tesseract) return notify("El motor OCR requiere una primera carga con red.");
       notify(`Ejecutando OCR en página ${idx + 1}...`);
       try {
         const res = await Tesseract.recognize(scannedPages[idx].processedDataUrl, "spa");
         scannedPages[idx].ocrText = res.data.text.trim();
         renderPages();
         updateOcrTextBox();
+        syncPagesToDb();
         notify(`Texto extraído de la página ${idx + 1}.`);
       } catch (err) {
         notify("Error al leer texto en esta página.");
@@ -1155,6 +1442,7 @@
         }
       }
       updateOcrTextBox();
+      syncPagesToDb();
       notify("OCR completado en todas las páginas.");
     };
 
@@ -1174,30 +1462,56 @@
     }
 
     document.getElementById("copyOcrBtn").onclick = () => {
-      navigator.clipboard.writeText(document.getElementById("ocrTextArea").value);
-      notify("Texto OCR copiado al portapapeles.");
+      BentoCore.copyText(document.getElementById("ocrTextArea").value, "Texto OCR copiado al portapapeles.");
     };
 
     document.getElementById("downloadTxtBtn").onclick = () => {
       const txt = document.getElementById("ocrTextArea").value;
       const blob = new Blob([txt], { type: "text/plain;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "Bento-Scaner-Plus-OCR.txt";
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      BentoCore.downloadBlob(blob, "Bento-Scaner-Plus-OCR.txt");
     };
 
-    // Editor fino: inclinación + borrador de dedos con muestreo inteligente de papel
+    // Editor fino: limpieza dedos + inclinación + recorte perspectiva 4 puntos
     let editingIdx = -1;
     let baseEditImg = null;
+    let editorMode = "brush"; // "brush" | "crop4"
+    let crop4Corners = [];
+    let crop4DragIdx = -1;
     let isPainting = false;
     const editCanvas = document.getElementById("editCanvas");
     const editCtx = editCanvas.getContext("2d", { willReadFrequently: true });
     const tiltSlider = document.getElementById("tiltSlider");
     const tiltVal = document.getElementById("tiltVal");
     const brushSlider = document.getElementById("brushSlider");
+
+    function setEditorMode(mode) {
+      editorMode = mode;
+      document.getElementById("modeBrushBtn").classList.toggle("active", mode === "brush");
+      document.getElementById("modeCrop4Btn").classList.toggle("active", mode === "crop4");
+      document.getElementById("tiltRow").style.display = mode === "brush" ? "flex" : "none";
+      document.getElementById("brushSlider").style.display = mode === "brush" ? "block" : "none";
+      document.getElementById("brushLabel").style.display = mode === "brush" ? "inline" : "none";
+      document.getElementById("applyCrop4Btn").style.display = mode === "crop4" ? "inline-flex" : "none";
+      document.getElementById("editorHint").textContent = mode === "brush"
+        ? "Pasa el dedo o ratón sobre los bordes para cubrir dedos con el tono del papel."
+        : "Arrastra las 4 esquinas rojas para corregir la perspectiva y pulsa 'Aplicar Recorte'.";
+      if (mode === "crop4") {
+        const px = editCanvas.width * 0.08;
+        const py = editCanvas.height * 0.08;
+        crop4Corners = [
+          { x: px, y: py },
+          { x: editCanvas.width - px, y: py },
+          { x: editCanvas.width - px, y: editCanvas.height - py },
+          { x: px, y: editCanvas.height - py }
+        ];
+        drawEditCrop4();
+      } else if (baseEditImg) {
+        editCtx.drawImage(baseEditImg, 0, 0);
+      }
+    }
+
+    document.getElementById("modeBrushBtn").onclick = () => setEditorMode("brush");
+    document.getElementById("modeCrop4Btn").onclick = () => setEditorMode("crop4");
 
     function openEditor(idx) {
       editingIdx = idx;
@@ -1208,15 +1522,57 @@
         editCanvas.width = baseEditImg.width;
         editCanvas.height = baseEditImg.height;
         editCtx.drawImage(baseEditImg, 0, 0);
+        setEditorMode("brush");
         document.getElementById("editorModal").classList.add("open");
       };
       baseEditImg.src = scannedPages[idx].processedDataUrl;
     }
 
+    function drawEditCrop4() {
+      if (!baseEditImg) return;
+      editCtx.clearRect(0, 0, editCanvas.width, editCanvas.height);
+      editCtx.drawImage(baseEditImg, 0, 0);
+      editCtx.strokeStyle = "#d9461a";
+      editCtx.lineWidth = Math.max(3, editCanvas.width * 0.005);
+      editCtx.beginPath();
+      editCtx.moveTo(crop4Corners[0].x, crop4Corners[0].y);
+      for (let i = 1; i < 4; i++) editCtx.lineTo(crop4Corners[i].x, crop4Corners[i].y);
+      editCtx.closePath();
+      editCtx.stroke();
+
+      crop4Corners.forEach((pt) => {
+        editCtx.fillStyle = "#d9461a";
+        editCtx.beginPath();
+        editCtx.arc(pt.x, pt.y, Math.max(12, editCanvas.width * 0.022), 0, Math.PI * 2);
+        editCtx.fill();
+        editCtx.strokeStyle = "#ffffff";
+        editCtx.lineWidth = 2;
+        editCtx.stroke();
+      });
+    }
+
+    document.getElementById("applyCrop4Btn").onclick = () => {
+      if (!baseEditImg || crop4Corners.length !== 4) return;
+      const tmp = document.createElement("canvas");
+      tmp.width = baseEditImg.width;
+      tmp.height = baseEditImg.height;
+      tmp.getContext("2d").drawImage(baseEditImg, 0, 0);
+      const warped = warpPerspectiveCanvas(tmp, crop4Corners);
+      editCanvas.width = warped.width;
+      editCanvas.height = warped.height;
+      editCtx.drawImage(warped, 0, 0);
+      const nextImg = new Image();
+      nextImg.onload = () => {
+        baseEditImg = nextImg;
+        setEditorMode("brush");
+      };
+      nextImg.src = warped.toDataURL("image/jpeg", 0.94);
+    };
+
     tiltSlider.oninput = () => {
       const deg = parseFloat(tiltSlider.value);
       tiltVal.textContent = deg.toFixed(1) + "°";
-      if (!baseEditImg) return;
+      if (!baseEditImg || editorMode !== "brush") return;
       editCtx.fillStyle = "#ffffff";
       editCtx.fillRect(0, 0, editCanvas.width, editCanvas.height);
       editCtx.save();
@@ -1254,16 +1610,52 @@
       editCtx.fill();
     }
 
-    editCanvas.addEventListener("pointerdown", e => { isPainting = true; paintPaperOverFinger(e.clientX, e.clientY); });
-    editCanvas.addEventListener("pointermove", e => { if (isPainting) paintPaperOverFinger(e.clientX, e.clientY); });
-    window.addEventListener("pointerup", () => { isPainting = false; });
+    editCanvas.addEventListener("pointerdown", (e) => {
+      const rect = editCanvas.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * editCanvas.width;
+      const y = ((e.clientY - rect.top) / rect.height) * editCanvas.height;
+
+      if (editorMode === "crop4") {
+        let best = -1, bestD = editCanvas.width * 0.09;
+        crop4Corners.forEach((pt, idx) => {
+          const d = Math.hypot(pt.x - x, pt.y - y);
+          if (d < bestD) { bestD = d; best = idx; }
+        });
+        crop4DragIdx = best;
+        return;
+      }
+      isPainting = true;
+      paintPaperOverFinger(e.clientX, e.clientY);
+    });
+
+    editCanvas.addEventListener("pointermove", (e) => {
+      if (editorMode === "crop4" && crop4DragIdx !== -1) {
+        const rect = editCanvas.getBoundingClientRect();
+        crop4Corners[crop4DragIdx] = {
+          x: Math.max(0, Math.min(editCanvas.width, ((e.clientX - rect.left) / rect.width) * editCanvas.width)),
+          y: Math.max(0, Math.min(editCanvas.height, ((e.clientY - rect.top) / rect.height) * editCanvas.height))
+        };
+        drawEditCrop4();
+        return;
+      }
+      if (editorMode === "brush" && isPainting) {
+        paintPaperOverFinger(e.clientX, e.clientY);
+      }
+    });
+
+    window.addEventListener("pointerup", () => {
+      isPainting = false;
+      crop4DragIdx = -1;
+    });
 
     document.getElementById("resetEditBtn").onclick = () => { if (editingIdx >= 0) openEditor(editingIdx); };
     document.getElementById("closeEditorBtn").onclick = () => document.getElementById("editorModal").classList.remove("open");
     document.getElementById("saveEditBtn").onclick = () => {
       if (editingIdx >= 0) {
+        if (editorMode === "crop4") document.getElementById("applyCrop4Btn").click();
         scannedPages[editingIdx].processedDataUrl = editCanvas.toDataURL("image/jpeg", 0.92);
         renderPages();
+        syncPagesToDb();
       }
       document.getElementById("editorModal").classList.remove("open");
     };
@@ -1273,12 +1665,15 @@
         scannedPages = [];
         renderPages();
         updateOcrTextBox();
+        syncPagesToDb();
       }
     };
 
-    // Exportar todas las páginas en un único PDF (normal o con capa de texto OCR buscable)
-    document.getElementById("exportPdfBtn").onclick = async () => {
-      if (!scannedPages.length) return notify("No hay páginas escaneadas todavía.");
+    async function buildScanerPdfBlob() {
+      if (!scannedPages.length) {
+        notify("No hay páginas escaneadas todavía.");
+        return null;
+      }
       const makeSearchable = document.getElementById("searchablePdfCheck").checked;
 
       if (makeSearchable && window.Tesseract) {
@@ -1291,6 +1686,7 @@
         }
         renderPages();
         updateOcrTextBox();
+        syncPagesToDb();
       }
 
       const { jsPDF } = window.jspdf;
@@ -1306,9 +1702,8 @@
           pdf.addPage([img.width, img.height], orientation);
         }
 
-        // Si está activado PDF buscable, dibujar texto invisible debajo de la imagen para Ctrl+F
         if (makeSearchable && pageObj.ocrText) {
-          const lines = pageObj.ocrText.split("\n").filter(l => l.trim());
+          const lines = pageObj.ocrText.split("\n").filter((l) => l.trim());
           const stepY = Math.max(14, Math.floor((img.height - 60) / Math.max(1, lines.length)));
           pdf.setFontSize(10);
           lines.forEach((line, lIdx) => {
@@ -1319,11 +1714,22 @@
         pdf.addImage(pageObj.processedDataUrl, "JPEG", 0, 0, img.width, img.height);
       }
 
-      pdf.save("Bento-Scaner-Plus.pdf");
-      notify(makeSearchable ? "PDF buscable con OCR descargado." : "PDF descargado.");
+      return pdf.output("blob");
+    }
+
+    document.getElementById("exportPdfBtn").onclick = async () => {
+      const blob = await buildScanerPdfBlob();
+      if (!blob) return;
+      BentoCore.downloadBlob(blob, "Bento-Scaner-Plus.pdf");
+      notify("PDF descargado.");
     };
 
-    // Exportar en ZIP
+    document.getElementById("sharePdfBtn").onclick = async () => {
+      const blob = await buildScanerPdfBlob();
+      if (!blob) return;
+      await BentoCore.shareFile(blob, "Bento-Scaner-Plus.pdf", "Documento escaneado · Bento Scaner+");
+    };
+
     document.getElementById("exportZipBtn").onclick = async () => {
       if (!scannedPages.length) return notify("No hay páginas escaneadas todavía.");
       const zip = new JSZip();
@@ -1332,21 +1738,259 @@
         zip.file(`pagina_${String(idx + 1).padStart(2, "0")}.jpg`, base64, { base64: true });
       });
       const blob = await zip.generateAsync({ type: "blob" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "Bento-Scaner-Plus.zip";
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      BentoCore.downloadBlob(blob, "Bento-Scaner-Plus.zip");
     };
 
     function loadImageAsync(src) {
-      return new Promise(res => {
+      return new Promise((res) => {
         const img = new Image();
         img.onload = () => res(img);
         img.src = src;
       });
     }
+
+    // =========================================================================
+    // 02 · LECTOR Y GENERADOR QR / CÓDIGOS DE BARRAS
+    // =========================================================================
+    let qrCamStream = null;
+    let qrScanRaf = null;
+
+    function addQrToHistory(val) {
+      qrHistory = [{ id: Date.now(), value: val, date: new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }) }, ...qrHistory.filter((x) => x.value !== val)].slice(0, 20);
+      BentoCore.storage.setJson(QR_HIST_KEY, qrHistory);
+      renderQrHistory();
+    }
+
+    function showQrDecoded(val) {
+      addQrToHistory(val);
+      document.getElementById("qrDecodedResult").style.display = "flex";
+      document.getElementById("qrDecodedText").textContent = val;
+      const openBtn = document.getElementById("btnOpenQrLink");
+      if (/^https?:\/\//i.test(val.trim())) {
+        openBtn.href = val.trim();
+        openBtn.style.display = "inline-flex";
+      } else {
+        openBtn.style.display = "none";
+      }
+      notify("Código detectado.");
+    }
+
+    document.getElementById("btnCopyQrDecoded").onclick = () => {
+      BentoCore.copyText(document.getElementById("qrDecodedText").textContent, "Contenido copiado.");
+    };
+
+    document.getElementById("btnShareQrDecoded").onclick = () => {
+      BentoCore.shareText("Código QR", document.getElementById("qrDecodedText").textContent);
+    };
+
+    function renderQrHistory() {
+      const list = document.getElementById("qrHistoryList");
+      list.innerHTML = "";
+      if (!qrHistory.length) {
+        list.innerHTML = `<div style="font-family:var(--mono); font-size:0.68rem; color:var(--muted);">Aún no has escaneado ningún código.</div>`;
+        return;
+      }
+      qrHistory.forEach((item) => {
+        const div = document.createElement("div");
+        div.className = "qr-hist-item";
+        div.innerHTML = `
+          <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:65%;">${BentoCore.escapeHtml(item.value)}</span>
+          <div class="action-row">
+            <span style="font-size:0.6rem; color:var(--muted);">${item.date}</span>
+            <button type="button" class="mini-btn" data-copy="1">Copiar</button>
+          </div>
+        `;
+        div.querySelector("[data-copy]").onclick = () => BentoCore.copyText(item.value, "Copiado.");
+        list.appendChild(div);
+      });
+    }
+
+    document.getElementById("btnClearQrHistory").onclick = () => {
+      qrHistory = [];
+      BentoCore.storage.remove(QR_HIST_KEY);
+      renderQrHistory();
+    };
+
+    function stopQrCam() {
+      if (qrScanRaf) { cancelAnimationFrame(qrScanRaf); qrScanRaf = null; }
+      if (qrCamStream) { qrCamStream.getTracks().forEach((t) => t.stop()); qrCamStream = null; }
+      document.getElementById("qrVideoBox").classList.remove("active");
+    }
+
+    document.getElementById("btnStopQrCam").onclick = stopQrCam;
+
+    document.getElementById("btnStartQrCam").onclick = async () => {
+      try {
+        stopQrCam();
+        qrCamStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+        const vid = document.getElementById("qrCamVideo");
+        vid.srcObject = qrCamStream;
+        await vid.play();
+        document.getElementById("qrVideoBox").classList.add("active");
+
+        const detector = ("BarcodeDetector" in window)
+          ? new BarcodeDetector({ formats: ["qr_code", "ean_13", "ean_8", "code_128", "upc_a"] })
+          : null;
+        const wc = document.getElementById("qrWorkCanvas");
+        const wctx = wc.getContext("2d", { willReadFrequently: true });
+
+        const tick = async () => {
+          if (!qrCamStream) return;
+          if (vid.readyState === vid.HAVE_ENOUGH_DATA) {
+            if (detector) {
+              try {
+                const res = await detector.detect(vid);
+                if (res.length && res[0].rawValue) {
+                  stopQrCam();
+                  showQrDecoded(res[0].rawValue);
+                  return;
+                }
+              } catch (e) {}
+            }
+            if (typeof jsQR === "function" && vid.videoWidth > 0) {
+              wc.width = vid.videoWidth;
+              wc.height = vid.videoHeight;
+              wctx.drawImage(vid, 0, 0);
+              const imgData = wctx.getImageData(0, 0, wc.width, wc.height);
+              const code = jsQR(imgData.data, wc.width, wc.height);
+              if (code && code.data) {
+                stopQrCam();
+                showQrDecoded(code.data);
+                return;
+              }
+            }
+          }
+          qrScanRaf = requestAnimationFrame(tick);
+        };
+        qrScanRaf = requestAnimationFrame(tick);
+      } catch (e) {
+        notify("No se pudo iniciar la cámara para QR.");
+      }
+    };
+
+    document.getElementById("qrImageInput").onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      try {
+        const img = await loadImageAsync(url);
+        const wc = document.getElementById("qrWorkCanvas");
+        wc.width = img.width;
+        wc.height = img.height;
+        const wctx = wc.getContext("2d", { willReadFrequently: true });
+        wctx.drawImage(img, 0, 0);
+
+        if ("BarcodeDetector" in window) {
+          try {
+            const det = new BarcodeDetector({ formats: ["qr_code", "ean_13", "ean_8", "code_128", "upc_a"] });
+            const res = await det.detect(wc);
+            if (res.length && res[0].rawValue) {
+              showQrDecoded(res[0].rawValue);
+              return;
+            }
+          } catch (err) {}
+        }
+
+        if (typeof jsQR === "function") {
+          const imgData = wctx.getImageData(0, 0, wc.width, wc.height);
+          const code = jsQR(imgData.data, wc.width, wc.height);
+          if (code && code.data) {
+            showQrDecoded(code.data);
+            return;
+          }
+        }
+        notify("No se detectó ningún QR o código en esa imagen.");
+      } finally {
+        URL.revokeObjectURL(url);
+        e.target.value = "";
+      }
+    };
+
+    document.getElementById("qrTypeSelect").onchange = (e) => {
+      const t = e.target.value;
+      document.getElementById("qrFieldsText").style.display = t === "text" ? "block" : "none";
+      document.getElementById("qrFieldsWifi").style.display = t === "wifi" ? "flex" : "none";
+      document.getElementById("qrFieldsVcard").style.display = t === "vcard" ? "flex" : "none";
+    };
+
+    document.getElementById("btnGenerateQr").onclick = () => {
+      if (typeof qrcode === "undefined") return notify("Generador QR aún cargando.");
+      const t = document.getElementById("qrTypeSelect").value;
+      let payload = "";
+      if (t === "text") {
+        payload = document.getElementById("qrGenTextInput").value.trim();
+      } else if (t === "wifi") {
+        const ssid = document.getElementById("qrWifiSsid").value.trim();
+        const pass = document.getElementById("qrWifiPass").value;
+        const sec = document.getElementById("qrWifiSec").value;
+        if (!ssid) return notify("Escribe el nombre de la red Wi-Fi.");
+        payload = `WIFI:T:${sec};S:${ssid};P:${pass};;`;
+      } else {
+        const name = document.getElementById("qrVcName").value.trim();
+        const phone = document.getElementById("qrVcPhone").value.trim();
+        const email = document.getElementById("qrVcEmail").value.trim();
+        if (!name && !phone) return notify("Indica al menos nombre o teléfono.");
+        payload = `BEGIN:VCARD\nVERSION:3.0\nFN:${name}\nTEL:${phone}\nEMAIL:${email}\nEND:VCARD`;
+      }
+
+      if (!payload) return notify("Escribe el contenido para generar el QR.");
+      const qr = qrcode(0, "M");
+      qr.addData(payload);
+      qr.make();
+
+      const c = document.getElementById("qrGenCanvas");
+      const ctx = c.getContext("2d");
+      const n = qr.getModuleCount();
+      const pad = 12;
+      const cell = (c.width - pad * 2) / n;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.fillStyle = "#111111";
+      for (let r = 0; r < n; r++) {
+        for (let col = 0; col < n; col++) {
+          if (qr.isDark(r, col)) {
+            ctx.fillRect(Math.floor(pad + col * cell), Math.floor(pad + r * cell), Math.ceil(cell), Math.ceil(cell));
+          }
+        }
+      }
+      document.getElementById("qrGenOutput").style.display = "flex";
+    };
+
+    document.getElementById("btnDownloadQrPng").onclick = () => {
+      document.getElementById("qrGenCanvas").toBlob((blob) => {
+        if (blob) BentoCore.downloadBlob(blob, "Codigo_QR_Bento.png");
+      });
+    };
+
+    document.getElementById("btnShareQrPng").onclick = () => {
+      document.getElementById("qrGenCanvas").toBlob((blob) => {
+        if (blob) BentoCore.shareFile(blob, "Codigo_QR_Bento.png", "Código QR · Bento Scaner+");
+      });
+    };
+
+    BentoCore.mountAppBar({
+      appId: "scaner",
+      appName: "Bento Scaner+",
+      container: document.getElementById("scanerHeaderRight"),
+      onBack: () => {
+        if (document.getElementById("editorModal").classList.contains("open")) {
+          document.getElementById("editorModal").classList.remove("open");
+          return true;
+        }
+        if (qrCamStream) {
+          stopQrCam();
+          return true;
+        }
+        if (stream) {
+          stopDocCamera();
+          return true;
+        }
+        return false;
+      }
+    });
+
+    loadPagesFromDb();
+    renderQrHistory();
 
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {

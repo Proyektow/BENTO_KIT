@@ -2,35 +2,27 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#f5f5f3" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
-  <title>BentoCount · Control de Gastos, Metas y Evolución</title>
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>Bento Count · Finanzas, Hábitos y Foco</title>
+
+  <link rel="stylesheet" href="../shared/bento-core.css" />
+  <script src="../shared/bento-core.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 
   <style>
-    :root {
-      --bg: #f5f5f3;
-      --surface: #ffffff;
-      --ink: #111111;
-      --muted: #5e5e5a;
-      --border: #dcdcd6;
-      --accent: #d9381e;
-      --accent-hover: #b82d16;
-      --warn: #d97706;
-      --ok: #1b7a3d;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      --sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Inter", Arial, sans-serif;
-    }
-
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
     body {
       font-family: var(--sans);
       background: var(--bg);
       color: var(--ink);
-      min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       justify-content: center;
       -webkit-font-smoothing: antialiased;
@@ -38,11 +30,11 @@
 
     .container {
       width: 100%;
-      max-width: 860px;
-      padding: 20px 14px 56px;
+      max-width: 900px;
+      padding: 16px 14px calc(56px + env(safe-area-inset-bottom));
       display: flex;
       flex-direction: column;
-      gap: 15px;
+      gap: 14px;
     }
 
     header {
@@ -50,13 +42,13 @@
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 10px;
-      padding-bottom: 12px;
-      border-bottom: 2px solid var(--ink);
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--border-strong);
     }
 
     .brand h1 {
-      font-size: 1.2rem;
+      font-size: 1.15rem;
       font-weight: 800;
       letter-spacing: 0.06em;
       text-transform: uppercase;
@@ -66,51 +58,40 @@
 
     .brand p {
       font-family: var(--mono);
-      font-size: 0.65rem;
+      font-size: 0.64rem;
       color: var(--muted);
       text-transform: uppercase;
-      margin-top: 3px;
+      margin-top: 2px;
     }
 
     .header-controls {
       display: flex;
       align-items: center;
-      gap: 8px;
-    }
-
-    .badge-local {
-      font-family: var(--mono);
-      font-size: 0.64rem;
-      font-weight: 700;
-      padding: 5px 9px;
-      border: 1px solid var(--ok);
-      color: var(--ok);
-      background: var(--surface);
-      text-transform: uppercase;
+      flex-wrap: wrap;
+      gap: 6px;
     }
 
     input[type="month"] {
       font-family: var(--mono);
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       font-weight: 700;
       padding: 5px 8px;
-      border: 1px solid var(--ink);
+      border: 1px solid var(--border-strong);
       background: var(--surface);
       color: var(--ink);
       outline: none;
     }
 
-    /* KPIs principales */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 10px;
+      gap: 9px;
     }
 
     .kpi-card {
       background: var(--surface);
-      border: 1px solid var(--ink);
-      padding: 12px;
+      border: 1px solid var(--border-strong);
+      padding: 11px;
       display: flex;
       flex-direction: column;
       gap: 4px;
@@ -124,39 +105,38 @@
 
     .kpi-label {
       font-family: var(--mono);
-      font-size: 0.6rem;
+      font-size: 0.58rem;
       text-transform: uppercase;
       color: var(--muted);
     }
 
-    .kpi-card.highlight .kpi-label { color: #b8b8b2; }
+    .kpi-card.highlight .kpi-label { color: var(--border); }
 
     .kpi-value {
       font-family: var(--mono);
-      font-size: 1.25rem;
+      font-size: 1.18rem;
       font-weight: 800;
       letter-spacing: -0.02em;
     }
 
     .kpi-sub {
       font-family: var(--mono);
-      font-size: 0.6rem;
+      font-size: 0.58rem;
       color: var(--muted);
     }
 
-    .kpi-card.highlight .kpi-sub { color: #dcdcd6; }
+    .kpi-card.highlight .kpi-sub { color: var(--border); }
 
     .val-ok { color: var(--ok); }
     .val-bad { color: var(--accent); }
 
-    /* Monitor de Tope de Gasto Mensual */
     .cap-box {
       background: var(--surface);
-      border: 1px solid var(--ink);
-      padding: 14px 16px;
+      border: 1px solid var(--border-strong);
+      padding: 12px 14px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
     }
 
     .cap-header {
@@ -177,7 +157,7 @@
       width: 100%;
       height: 22px;
       background: var(--bg);
-      border: 1px solid var(--ink);
+      border: 1px solid var(--border-strong);
       position: relative;
       overflow: hidden;
     }
@@ -200,7 +180,7 @@
       justify-content: space-between;
       padding: 0 10px;
       font-family: var(--mono);
-      font-size: 0.68rem;
+      font-size: 0.66rem;
       font-weight: 800;
       color: var(--ink);
       pointer-events: none;
@@ -208,24 +188,24 @@
 
     .cap-status-msg {
       font-family: var(--mono);
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       font-weight: 700;
     }
 
-    /* Pestañas (4 secciones) */
     .tabs {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(5, 1fr);
       gap: 6px;
     }
 
     .tab-btn {
       background: var(--surface);
-      border: 1px solid var(--ink);
+      border: 1px solid var(--border-strong);
       color: var(--ink);
-      padding: 10px 6px;
+      padding: 9px 5px;
+      min-height: 36px;
       font-family: var(--mono);
-      font-size: 0.64rem;
+      font-size: 0.62rem;
       font-weight: 700;
       text-transform: uppercase;
       cursor: pointer;
@@ -238,21 +218,21 @@
       border-bottom: 3px solid var(--accent);
     }
 
-    .panel { display: none; flex-direction: column; gap: 14px; }
+    .panel { display: none; flex-direction: column; gap: 13px; }
     .panel.active { display: flex; }
 
     .card {
       background: var(--surface);
-      border: 1px solid var(--ink);
-      padding: 18px;
+      border: 1px solid var(--border-strong);
+      padding: 14px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
     }
 
     .section-tag {
       font-family: var(--mono);
-      font-size: 0.68rem;
+      font-size: 0.65rem;
       font-weight: 800;
       color: var(--accent);
       text-transform: uppercase;
@@ -260,12 +240,11 @@
 
     .desc-text {
       font-family: var(--mono);
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       color: var(--muted);
       line-height: 1.45;
     }
 
-    /* Formulario rápido */
     .type-switch {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -273,8 +252,9 @@
     }
 
     .type-opt {
-      border: 1px solid var(--ink);
+      border: 1px solid var(--border-strong);
       background: var(--bg);
+      color: var(--ink);
       padding: 9px;
       font-family: var(--mono);
       font-size: 0.72rem;
@@ -307,6 +287,7 @@
       display: flex;
       flex-direction: column;
       gap: 4px;
+      min-width: 0;
     }
 
     label {
@@ -314,15 +295,17 @@
       font-size: 0.62rem;
       font-weight: 700;
       text-transform: uppercase;
+      color: var(--ink);
     }
 
     input[type="text"], input[type="number"], select {
       width: 100%;
+      min-width: 0;
       background: var(--bg);
-      border: 1px solid var(--ink);
-      padding: 9px 10px;
+      border: 1px solid var(--border-strong);
+      padding: 8px 10px;
       font-family: var(--mono);
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       color: var(--ink);
       outline: none;
     }
@@ -334,18 +317,19 @@
 
     .btn {
       background: var(--surface);
-      border: 1px solid var(--ink);
+      border: 1px solid var(--border-strong);
       color: var(--ink);
-      padding: 9px 12px;
+      padding: 8px 11px;
+      min-height: 34px;
       font-family: var(--mono);
-      font-size: 0.66rem;
+      font-size: 0.65rem;
       font-weight: 700;
       text-transform: uppercase;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 5px;
     }
 
     .btn:hover:not(:disabled) { background: var(--ink); color: var(--surface); }
@@ -381,8 +365,9 @@
 
     .chip-btn {
       background: var(--bg);
-      border: 1px solid var(--border);
-      padding: 4px 8px;
+      border: 1px solid var(--border-strong);
+      color: var(--ink);
+      padding: 5px 9px;
       font-family: var(--mono);
       font-size: 0.64rem;
       font-weight: 700;
@@ -390,13 +375,12 @@
     }
 
     .chip-btn:hover {
-      border-color: var(--ink);
+      border-color: var(--accent);
       background: var(--surface);
     }
 
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
-    /* Lista de movimientos */
     .tx-list {
       display: flex;
       flex-direction: column;
@@ -406,8 +390,8 @@
     .tx-item {
       background: var(--bg);
       border: 1px solid var(--border);
-      border-left: 4px solid var(--ink);
-      padding: 10px 12px;
+      border-left: 4px solid var(--border-strong);
+      padding: 9px 11px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -419,13 +403,13 @@
     .tx-item.income { border-left-color: var(--ok); }
 
     .tx-title {
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-weight: 700;
     }
 
     .tx-meta {
       font-family: var(--mono);
-      font-size: 0.66rem;
+      font-size: 0.64rem;
       color: var(--muted);
       margin-top: 2px;
     }
@@ -442,23 +426,22 @@
 
     .tx-amount {
       font-family: var(--mono);
-      font-size: 0.94rem;
+      font-size: 0.92rem;
       font-weight: 800;
     }
 
-    /* Barras Regla 50/30/20 y Huchas */
     .rule-row {
       display: flex;
       flex-direction: column;
       gap: 6px;
-      padding: 6px 0;
+      padding: 5px 0;
     }
 
     .rule-head {
       display: flex;
       justify-content: space-between;
       font-family: var(--mono);
-      font-size: 0.75rem;
+      font-size: 0.72rem;
       font-weight: 800;
       flex-wrap: wrap;
       gap: 4px;
@@ -466,9 +449,9 @@
 
     .bar-bg {
       width: 100%;
-      height: 18px;
+      height: 16px;
       background: var(--bg);
-      border: 1px solid var(--ink);
+      border: 1px solid var(--border-strong);
       position: relative;
     }
 
@@ -486,7 +469,7 @@
       width: 100%;
       background: var(--bg);
       border: 1px solid var(--border);
-      padding: 12px;
+      padding: 10px;
     }
 
     canvas {
@@ -494,19 +477,92 @@
       display: block;
     }
 
-    /* Huchas de ahorro */
     .goal-card {
       background: var(--bg);
-      border: 1px solid var(--ink);
-      padding: 12px;
+      border: 1px solid var(--border-strong);
+      padding: 11px;
       display: flex;
       flex-direction: column;
       gap: 8px;
     }
 
+    .inline-custom-goal {
+      display: none;
+      gap: 6px;
+      align-items: center;
+      margin-top: 4px;
+    }
+
+    .inline-custom-goal.open { display: flex; }
+
+    /* Temporizador HIIT / Pomodoro y Hábitos */
+    .timer-display-box {
+      background: var(--bg);
+      border: 2px solid var(--border-strong);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      text-align: center;
+    }
+
+    .timer-phase {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .timer-phase.rest { color: var(--ok); }
+
+    .timer-clock {
+      font-family: var(--mono);
+      font-size: 2.8rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .heatmap-wrap {
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      padding: 10px;
+      overflow-x: auto;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 14, 12, 0.8);
+      z-index: 150;
+      padding: 14px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal.open { display: flex; }
+
+    .modal-box {
+      background: var(--bg);
+      border: 2px solid var(--border-strong);
+      padding: 14px;
+      max-width: 520px;
+      width: 100%;
+      max-height: 88dvh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
     .toast {
       position: fixed;
-      bottom: 16px;
+      bottom: calc(16px + env(safe-area-inset-bottom));
       left: 50%;
       transform: translateX(-50%);
       background: var(--ink);
@@ -514,16 +570,17 @@
       border-left: 4px solid var(--accent);
       padding: 10px 16px;
       font-family: var(--mono);
-      font-size: 0.72rem;
-      z-index: 50;
+      font-size: 0.7rem;
+      z-index: 260;
       display: none;
+      max-width: 92vw;
     }
 
     .toast.show { display: block; }
 
     @media (max-width: 680px) {
       .kpi-grid { grid-template-columns: repeat(2, 1fr); }
-      .tabs { grid-template-columns: repeat(2, 1fr); }
+      .tabs { grid-template-columns: repeat(3, 1fr); }
       .form-grid { grid-template-columns: 1fr; }
     }
   </style>
@@ -533,11 +590,10 @@
     <header>
       <div class="brand">
         <h1><span>BENTO</span> COUNT</h1>
-        <p>Presupuesto · Metas · Evolución Anual · 100 % Offline</p>
+        <p>Finanzas · Huchas · Hábitos · Temporizador · Sin conexión</p>
       </div>
-      <div class="header-controls">
-        <input type="month" id="monthPicker" />
-        <div class="badge-local">● Offline</div>
+      <div class="header-controls" id="countHeaderControls">
+        <input type="month" id="monthPicker" aria-label="Mes seleccionado" />
       </div>
     </header>
 
@@ -570,7 +626,7 @@
       <div class="cap-header">
         <span class="section-tag">Tope máximo de gasto mensual (Límite objetivo)</span>
         <div class="cap-input-group">
-          <input type="number" id="spendingCapInput" step="10" min="0" placeholder="Ej: 650" style="width:110px; padding:6px 8px;" />
+          <input type="number" id="spendingCapInput" step="10" min="0" placeholder="Ej: 650" style="width:105px; padding:6px 8px;" />
           <button type="button" class="btn btn-accent" id="btnSaveCap" style="padding:6px 10px; font-size:0.64rem;">Fijar Tope</button>
           <button type="button" class="btn" id="btnClearCap" style="padding:6px 8px; font-size:0.64rem;" title="Quitar límite">✕</button>
         </div>
@@ -588,16 +644,17 @@
       </div>
 
       <div class="desc-text" id="capEmptyHint">
-        Define una cantidad máxima de gasto al mes (ej. 600 €) para ver cuánto margen te queda en cada compra y recibir avisos si te acercas al límite.
+        Define una cantidad máxima de gasto al mes (ej. 600 €) para ver cuánto margen te queda en cada compra y recibir avisos al acercarte al límite.
       </div>
     </section>
 
-    <!-- NAVEGACIÓN (4 PESTAÑAS) -->
+    <!-- NAVEGACIÓN (5 PESTAÑAS) -->
     <nav class="tabs">
       <button type="button" class="tab-btn active" data-tab="tab-movs">01 · Movimientos</button>
       <button type="button" class="tab-btn" data-tab="tab-stats">02 · Radiografía</button>
-      <button type="button" class="tab-btn" data-tab="tab-goals">03 · Huchas y Límites</button>
-      <button type="button" class="tab-btn" data-tab="tab-fixed">04 · Fijos y Respaldo</button>
+      <button type="button" class="tab-btn" data-tab="tab-goals">03 · Huchas</button>
+      <button type="button" class="tab-btn" data-tab="tab-fixed">04 · Fijos / CSV</button>
+      <button type="button" class="tab-btn" data-tab="tab-habits">05 · Hábitos y Foco</button>
     </nav>
 
     <!-- ===================================================================== -->
@@ -606,9 +663,9 @@
     <section class="panel active" id="tab-movs">
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <span class="section-tag">Nuevo apunte rápido (Soporta #etiquetas en concepto)</span>
+          <span class="section-tag">Nuevo apunte rápido (Soporta #etiquetas)</span>
           <label class="btn btn-ok" style="padding:6px 10px; font-size:0.62rem; cursor:pointer;">
-            📷 Foto Ticket (OCR)
+            Foto Ticket (OCR)
             <input type="file" id="countTicketPhotoInput" accept="image/*" capture="environment" hidden />
           </label>
         </div>
@@ -644,7 +701,6 @@
         </div>
       </div>
 
-      <!-- Buscador y filtros -->
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <span class="section-tag">Historial y Buscador por #Etiquetas</span>
@@ -656,8 +712,8 @@
         </div>
 
         <div class="row">
-          <input type="text" id="searchTxInput" style="flex:2; min-width:170px;" placeholder="Filtrar por texto o #etiqueta (ej: #coche, mercadona)..." />
-          <select id="filterCat" style="flex:1; min-width:150px;">
+          <input type="text" id="searchTxInput" style="flex:2; min-width:160px;" placeholder="Filtrar por texto o #etiqueta (ej: #coche, mercadona)..." />
+          <select id="filterCat" style="flex:1; min-width:140px;">
             <option value="ALL">Todas las categorías</option>
           </select>
         </div>
@@ -724,11 +780,10 @@
     <!-- 03 · HUCHAS / METAS DE AHORRO Y TOPES POR CATEGORÍA                   -->
     <!-- ===================================================================== -->
     <section class="panel" id="tab-goals">
-      <!-- Huchas de ahorro -->
       <div class="card">
         <span class="section-tag">Huchas y Metas de Ahorro</span>
         <p class="desc-text">
-          Crea objetivos concretos (Viaje, Fondo de emergencia, Ordenador) y ve apartando dinero poco a poco para ver cuánto te falta.
+          Crea objetivos concretos (Viaje, Fondo de emergencia, Ordenador) y ve apartando dinero poco a poco.
         </p>
 
         <div class="form-grid" style="grid-template-columns: 1.6fr 1fr auto;">
@@ -746,9 +801,8 @@
         <div class="tx-list" id="goalsList"></div>
       </div>
 
-      <!-- Topes individuales por categoría -->
       <div class="card">
-        <span class="section-tag">Topes Individuales por Categoría (Alertas de partida)</span>
+        <span class="section-tag">Topes Individuales por Categoría</span>
         <p class="desc-text">
           Pon un límite mensual a categorías donde es fácil pasarse (ej. máximo 120 € en Ocio o 250 € en Súper).
         </p>
@@ -812,10 +866,11 @@
       <div class="card">
         <span class="section-tag">Exportar y Copia de Seguridad Local</span>
         <p class="desc-text">
-          Tus datos nunca salen de este navegador. Puedes descargar el mes en Excel/CSV o guardar un respaldo completo JSON.
+          Tus datos nunca salen de este dispositivo. Descarga el mes en CSV, compártelo o guarda un respaldo completo JSON.
         </p>
         <div class="row">
-          <button type="button" class="btn btn-accent" id="btnExportCsv">Exportar Mes a CSV (Excel)</button>
+          <button type="button" class="btn btn-accent" id="btnExportCsv">Exportar Mes a CSV</button>
+          <button type="button" class="btn btn-ok" id="btnShareCsv">Compartir CSV</button>
           <button type="button" class="btn" id="btnBackupJson">Descargar Respaldo JSON</button>
           <label class="btn" style="cursor:pointer;">
             Restaurar JSON
@@ -824,11 +879,108 @@
         </div>
       </div>
     </section>
+
+    <!-- ===================================================================== -->
+    <!-- 05 · MULTICONTADORES, RACHAS DE HÁBITOS Y TEMPORIZADOR DE INTERVALOS  -->
+    <!-- ===================================================================== -->
+    <section class="panel" id="tab-habits">
+      <!-- Contadores y Hábitos con Mapa de Calor -->
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <span class="section-tag">Contadores diarios y Rachas de Hábitos</span>
+          <div class="row">
+            <button type="button" class="btn" id="btnExportHabitsCsv">CSV Hábitos</button>
+          </div>
+        </div>
+
+        <div class="form-grid" style="grid-template-columns: 1.8fr 0.8fr 0.8fr auto;">
+          <div class="field">
+            <label>Hábito o Contador</label>
+            <input type="text" id="habitNameInput" placeholder="Ej: Leer 20 págs, Flexiones, Sin azúcar..." />
+          </div>
+          <div class="field">
+            <label>Meta diaria</label>
+            <input type="number" id="habitTargetInput" value="1" min="1" />
+          </div>
+          <div class="field">
+            <label>Paso (+)</label>
+            <input type="number" id="habitStepInput" value="1" min="1" />
+          </div>
+          <button type="button" class="btn btn-accent" id="btnAddHabit">Crear</button>
+        </div>
+
+        <div class="tx-list" id="habitsList"></div>
+
+        <div class="heatmap-wrap">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; flex-wrap:wrap; gap:6px;">
+            <span class="desc-text"><strong>Calendario de constancia (Últimas 12 semanas)</strong></span>
+            <span class="desc-text" id="heatmapDayStatus">Toca un recuadro para ver el día</span>
+          </div>
+          <svg id="habitsHeatmapSvg" width="100%" height="96" viewBox="0 0 360 96" preserveAspectRatio="xMinYMid meet"></svg>
+        </div>
+      </div>
+
+      <!-- Temporizador Pomodoro / Tabata / HIIT con Audio, Voz y WakeLock -->
+      <div class="card">
+        <span class="section-tag">Temporizador de Intervalos (Pomodoro / Tabata / HIIT)</span>
+        <div class="row">
+          <button type="button" class="bk-chip" data-timer-preset="pomodoro">Pomodoro 25m / 5m × 4</button>
+          <button type="button" class="bk-chip" data-timer-preset="tabata">Tabata 20s / 10s × 8</button>
+          <button type="button" class="bk-chip" data-timer-preset="hiit">HIIT 40s / 20s × 10</button>
+        </div>
+
+        <div class="row">
+          <div class="field" style="flex:1; min-width:95px;">
+            <label>Trabajo (seg)</label>
+            <input type="number" id="timerWorkSec" value="1500" min="5" />
+          </div>
+          <div class="field" style="flex:1; min-width:95px;">
+            <label>Descanso (seg)</label>
+            <input type="number" id="timerRestSec" value="300" min="0" />
+          </div>
+          <div class="field" style="flex:1; min-width:85px;">
+            <label>Rondas</label>
+            <input type="number" id="timerRounds" value="4" min="1" max="50" />
+          </div>
+          <label style="display:flex; align-items:center; gap:6px; cursor:pointer; align-self:flex-end; padding-bottom:6px;">
+            <input type="checkbox" id="timerVoiceToggle" checked /> Avisos de voz
+          </label>
+        </div>
+
+        <div class="timer-display-box">
+          <div class="timer-phase" id="timerPhaseLabel">LISTO PARA EMPEZAR</div>
+          <div class="timer-clock" id="timerClockDisplay">25:00</div>
+          <div class="desc-text" id="timerRoundInfo">Ronda 1 de 4 · Pantalla activa automática al iniciar</div>
+          <div class="row" style="margin-top:4px;">
+            <button type="button" class="btn btn-accent" id="btnTimerStart">▶ Iniciar</button>
+            <button type="button" class="btn" id="btnTimerPause" disabled>⏸ Pausar</button>
+            <button type="button" class="btn" id="btnTimerReset">↺ Reiniciar</button>
+          </div>
+        </div>
+
+        <div class="desc-text" id="timerSessionsSummary">Sesiones completadas hoy: 0</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Modal vista previa de foto de ticket -->
+  <div class="modal" id="receiptModal" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong style="font-family:var(--mono); font-size:0.8rem; text-transform:uppercase;">Foto del Ticket Guardado</strong>
+        <button type="button" class="btn" id="closeReceiptModal">Cerrar</button>
+      </div>
+      <img id="receiptPreviewImg" alt="Ticket" style="max-width:100%; max-height:60dvh; object-fit:contain; border:1px solid var(--border-strong);" />
+      <div class="row">
+        <button type="button" class="btn btn-accent" id="downloadReceiptBtn">Descargar Foto</button>
+      </div>
+    </div>
   </div>
 
   <div class="toast" id="toast"></div>
 
   <script>
+    const DB_NAME = "BentoCountDB_v1";
     const CATEGORIES = {
       expense: [
         { id: "comida", label: "Comida y Súper", bucket: "needs" },
@@ -851,11 +1003,16 @@
     [...CATEGORIES.expense, ...CATEGORIES.income].forEach((c) => (ALL_CAT_MAP[c.id] = c));
 
     let currentType = "expense";
-    let transactions = JSON.parse(localStorage.getItem("bentocount_tx_v1") || "[]");
-    let recurring = JSON.parse(localStorage.getItem("bentocount_rec_v1") || "[]");
-    let spendingCap = parseFloat(localStorage.getItem("bentocount_cap_v1") || "0") || 0;
-    let savingsGoals = JSON.parse(localStorage.getItem("bentocount_goals_v1") || "[]");
-    let categoryLimits = JSON.parse(localStorage.getItem("bentocount_catlimits_v1") || "{}");
+    let transactions = BentoCore.storage.getJson("bentocount_tx_v1", []);
+    let recurring = BentoCore.storage.getJson("bentocount_rec_v1", []);
+    let spendingCap = parseFloat(BentoCore.storage.getRaw("bentocount_cap_v1", "0")) || 0;
+    let savingsGoals = BentoCore.storage.getJson("bentocount_goals_v1", []);
+    let categoryLimits = BentoCore.storage.getJson("bentocount_catlimits_v1", {});
+    let habits = BentoCore.storage.getJson("bentocount_habits_v1", []);
+    let timerSessions = BentoCore.storage.getJson("bentocount_sessions_v1", []);
+
+    let pendingReceiptBlob = null;
+    let receiptIdsSet = new Set();
 
     const monthPicker = document.getElementById("monthPicker");
     const now = new Date();
@@ -877,14 +1034,85 @@
     }
 
     function saveData() {
-      localStorage.setItem("bentocount_tx_v1", JSON.stringify(transactions));
-      localStorage.setItem("bentocount_rec_v1", JSON.stringify(recurring));
-      localStorage.setItem("bentocount_cap_v1", String(spendingCap));
-      localStorage.setItem("bentocount_goals_v1", JSON.stringify(savingsGoals));
-      localStorage.setItem("bentocount_catlimits_v1", JSON.stringify(categoryLimits));
+      BentoCore.storage.setJson("bentocount_tx_v1", transactions);
+      BentoCore.storage.setJson("bentocount_rec_v1", recurring);
+      BentoCore.storage.setRaw("bentocount_cap_v1", String(spendingCap));
+      BentoCore.storage.setJson("bentocount_goals_v1", savingsGoals);
+      BentoCore.storage.setJson("bentocount_catlimits_v1", categoryLimits);
     }
 
-    // Fijar / borrar tope máximo mensual
+    function openCountDb() {
+      return BentoCore.idb.open(DB_NAME, 1, (db) => {
+        if (!db.objectStoreNames.contains("receipts")) {
+          db.createObjectStore("receipts", { keyPath: "id" });
+        }
+      });
+    }
+
+    async function loadReceiptIndex() {
+      try {
+        const db = await openCountDb();
+        const rows = await BentoCore.idb.getAll(db, "receipts");
+        db.close();
+        receiptIdsSet = new Set(rows.map((r) => r.id));
+        renderAll();
+      } catch (e) {}
+    }
+
+    async function saveReceiptForTx(txId, blob) {
+      try {
+        const db = await openCountDb();
+        await BentoCore.idb.put(db, "receipts", { id: txId, blob, createdAt: Date.now() });
+        db.close();
+        receiptIdsSet.add(txId);
+      } catch (e) {}
+    }
+
+    async function compressImageBlob(file) {
+      const url = URL.createObjectURL(file);
+      try {
+        const img = await new Promise((resolve, reject) => {
+          const el = new Image();
+          el.onload = () => resolve(el);
+          el.onerror = reject;
+          el.src = url;
+        });
+        const scale = Math.min(1, 700 / Math.max(img.width, img.height));
+        const c = document.createElement("canvas");
+        c.width = Math.round(img.width * scale);
+        c.height = Math.round(img.height * scale);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        return await new Promise((res) => c.toBlob(res, "image/jpeg", 0.72));
+      } catch (e) {
+        return file;
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    async function openReceiptPreview(txId) {
+      try {
+        const db = await openCountDb();
+        const rec = await BentoCore.idb.get(db, "receipts", txId);
+        db.close();
+        if (!rec || !rec.blob) return notify("No se encontró la imagen del ticket.");
+        const img = document.getElementById("receiptPreviewImg");
+        const url = URL.createObjectURL(rec.blob);
+        img.src = url;
+        document.getElementById("downloadReceiptBtn").onclick = () => BentoCore.downloadBlob(rec.blob, `Ticket_${txId}.jpg`);
+        document.getElementById("receiptModal").classList.add("open");
+      } catch (e) {
+        notify("Error al abrir el ticket.");
+      }
+    }
+
+    document.getElementById("closeReceiptModal").onclick = () => {
+      document.getElementById("receiptModal").classList.remove("open");
+    };
+    document.getElementById("receiptModal").addEventListener("click", (e) => {
+      if (e.target.id === "receiptModal") document.getElementById("receiptModal").classList.remove("open");
+    });
+
     document.getElementById("btnSaveCap").onclick = () => {
       const val = parseFloat(capInput.value);
       if (!val || val <= 0) return notify("Escribe un tope mayor que 0 €.");
@@ -902,7 +1130,6 @@
       notify("Tope de gasto eliminado.");
     };
 
-    // Navegación pestañas
     document.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.onclick = () => {
         document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
@@ -911,12 +1138,19 @@
         document.getElementById(btn.dataset.tab).classList.add("active");
         if (btn.dataset.tab === "tab-stats") {
           requestAnimationFrame(() => renderStats());
+        } else if (btn.dataset.tab === "tab-habits") {
+          renderHabits();
         }
       };
     });
 
     window.addEventListener("resize", () => {
       if (document.getElementById("tab-stats").classList.contains("active")) renderStats();
+    });
+
+    BentoCore.onThemeChange(() => {
+      if (document.getElementById("tab-stats").classList.contains("active")) renderStats();
+      if (document.getElementById("tab-habits").classList.contains("active")) renderHabitsHeatmap();
     });
 
     function populateCategorySelects() {
@@ -952,179 +1186,16 @@
       currentType = "expense";
       document.getElementById("btnTypeExpense").className = "type-opt active-expense";
       document.getElementById("btnTypeIncome").className = "type-opt";
-      window.addEventListener("storage", (e) => {
-      if (e.key === "bentocount_tx_v1") {
-        transactions = JSON.parse(e.newValue || "[]");
-        renderAll();
-        notify("✓ Nuevo gasto recibido desde BentoNutri.");
-      }
-    });
-
-    // Escáner OCR de Tickets directo en BentoCount
-    document.getElementById("countTicketPhotoInput").onchange = async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const statusEl = document.getElementById("countOcrStatus");
-      statusEl.style.display = "block";
-
-      if (!window.Tesseract) {
-        statusEl.textContent = "⚠ Motor OCR no disponible sin conexión la primera vez.";
-        return;
-      }
-
-      statusEl.textContent = "Leyendo importe y comercio del ticket...";
-      try {
-        const res = await Tesseract.recognize(file, "spa");
-        const raw = res.data.text || "";
-        const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-
-        let detectedTotal = null;
-        let maxVal = 0;
-
-        lines.forEach((line) => {
-          const matches = [...line.matchAll(/(\d{1,4}[.,]\d{2})\s*€?/g)];
-          if (!matches.length) return;
-          const val = parseFloat(matches[matches.length - 1][1].replace(",", "."));
-          if (isNaN(val) || val <= 0 || val > 9999) return;
-
-          if (/total|importe|pagar|tarjeta|efectivo|visa|mastercard/i.test(line)) {
-            if (/total|pagar|tarjeta/i.test(line) || detectedTotal === null) {
-              detectedTotal = val;
-            }
-          }
-          if (val > maxVal) maxVal = val;
-        });
-
-        const finalAmount = detectedTotal !== null ? detectedTotal : maxVal;
-
-        // Intentar sacar nombre de comercio de las primeras líneas limpias
-        const merchantLine = lines.find(
-          (l) => l.length >= 3 && !/^\d/.test(l) && !/nif|cif|factura|ticket|fecha|hora|tel|iva|total/i.test(l)
-        );
-        const cleanMerchant = merchantLine ? merchantLine.replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ\s.-]/g, "").trim().slice(0, 32) : "";
-
-        // Cambiar automáticamente a Gasto
-        document.getElementById("btnTypeExpense").click();
-
-        if (finalAmount > 0) {
-          document.getElementById("txAmount").value = finalAmount.toFixed(2);
-        }
-        if (cleanMerchant) {
-          document.getElementById("txNote").value = `${cleanMerchant} #ticket`;
-          // Autoseleccionar categoría probable
-          const low = raw.toLowerCase();
-          if (/(gasolin|repsol|cepsa|bp|shell|combustible|parking|ota|peaje)/.test(low)) {
-            document.getElementById("txCategory").value = "transporte";
-          } else if (/(farmacia|parafarmacia|clinica|gimnasio)/.test(low)) {
-            document.getElementById("txCategory").value = "salud";
-          } else if (/(bar|restaurante|cafe|cafeteria|cerveza|menu|cine)/.test(low)) {
-            document.getElementById("txCategory").value = "ocio";
-          } else if (/(mercadona|eroski|lidl|aldi|carrefour|dia|alcampo|super)/.test(low)) {
-            document.getElementById("txCategory").value = "comida";
-          }
-        }
-
-        statusEl.textContent = finalAmount > 0
-          ? `✓ Ticket leído: ${finalAmount.toFixed(2)} €${cleanMerchant ? " (" + cleanMerchant + ")" : ""}. Revisa y pulsa Guardar.`
-          : "No se detectó un importe claro. Escríbelo manualmente.";
-      } catch (err) {
-        statusEl.textContent = "Error al leer la foto del ticket. Prueba con más luz.";
-      }
-      e.target.value = "";
-    };
-
-    populateCategorySelects();
+      populateCategorySelects();
     };
 
     document.getElementById("btnTypeIncome").onclick = () => {
       currentType = "income";
       document.getElementById("btnTypeIncome").className = "type-opt active-income";
       document.getElementById("btnTypeExpense").className = "type-opt";
-      window.addEventListener("storage", (e) => {
-      if (e.key === "bentocount_tx_v1") {
-        transactions = JSON.parse(e.newValue || "[]");
-        renderAll();
-        notify("✓ Nuevo gasto recibido desde BentoNutri.");
-      }
-    });
-
-    // Escáner OCR de Tickets directo en BentoCount
-    document.getElementById("countTicketPhotoInput").onchange = async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const statusEl = document.getElementById("countOcrStatus");
-      statusEl.style.display = "block";
-
-      if (!window.Tesseract) {
-        statusEl.textContent = "⚠ Motor OCR no disponible sin conexión la primera vez.";
-        return;
-      }
-
-      statusEl.textContent = "Leyendo importe y comercio del ticket...";
-      try {
-        const res = await Tesseract.recognize(file, "spa");
-        const raw = res.data.text || "";
-        const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-
-        let detectedTotal = null;
-        let maxVal = 0;
-
-        lines.forEach((line) => {
-          const matches = [...line.matchAll(/(\d{1,4}[.,]\d{2})\s*€?/g)];
-          if (!matches.length) return;
-          const val = parseFloat(matches[matches.length - 1][1].replace(",", "."));
-          if (isNaN(val) || val <= 0 || val > 9999) return;
-
-          if (/total|importe|pagar|tarjeta|efectivo|visa|mastercard/i.test(line)) {
-            if (/total|pagar|tarjeta/i.test(line) || detectedTotal === null) {
-              detectedTotal = val;
-            }
-          }
-          if (val > maxVal) maxVal = val;
-        });
-
-        const finalAmount = detectedTotal !== null ? detectedTotal : maxVal;
-
-        // Intentar sacar nombre de comercio de las primeras líneas limpias
-        const merchantLine = lines.find(
-          (l) => l.length >= 3 && !/^\d/.test(l) && !/nif|cif|factura|ticket|fecha|hora|tel|iva|total/i.test(l)
-        );
-        const cleanMerchant = merchantLine ? merchantLine.replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ\s.-]/g, "").trim().slice(0, 32) : "";
-
-        // Cambiar automáticamente a Gasto
-        document.getElementById("btnTypeExpense").click();
-
-        if (finalAmount > 0) {
-          document.getElementById("txAmount").value = finalAmount.toFixed(2);
-        }
-        if (cleanMerchant) {
-          document.getElementById("txNote").value = `${cleanMerchant} #ticket`;
-          // Autoseleccionar categoría probable
-          const low = raw.toLowerCase();
-          if (/(gasolin|repsol|cepsa|bp|shell|combustible|parking|ota|peaje)/.test(low)) {
-            document.getElementById("txCategory").value = "transporte";
-          } else if (/(farmacia|parafarmacia|clinica|gimnasio)/.test(low)) {
-            document.getElementById("txCategory").value = "salud";
-          } else if (/(bar|restaurante|cafe|cafeteria|cerveza|menu|cine)/.test(low)) {
-            document.getElementById("txCategory").value = "ocio";
-          } else if (/(mercadona|eroski|lidl|aldi|carrefour|dia|alcampo|super)/.test(low)) {
-            document.getElementById("txCategory").value = "comida";
-          }
-        }
-
-        statusEl.textContent = finalAmount > 0
-          ? `✓ Ticket leído: ${finalAmount.toFixed(2)} €${cleanMerchant ? " (" + cleanMerchant + ")" : ""}. Revisa y pulsa Guardar.`
-          : "No se detectó un importe claro. Escríbelo manualmente.";
-      } catch (err) {
-        statusEl.textContent = "Error al leer la foto del ticket. Prueba con más luz.";
-      }
-      e.target.value = "";
+      populateCategorySelects();
     };
 
-    populateCategorySelects();
-    };
-
-    // Chips de suma rápida (+2€, +5€, +10€...)
     document.querySelectorAll("[data-add-amt]").forEach((chip) => {
       chip.onclick = () => {
         const inp = document.getElementById("txAmount");
@@ -1133,16 +1204,16 @@
       };
     });
 
-    // Añadir movimiento + Avisos de Tope Global y Tope de Categoría
-    document.getElementById("btnAddTx").onclick = () => {
+    document.getElementById("btnAddTx").onclick = async () => {
       const amount = parseFloat(document.getElementById("txAmount").value);
       const catId = document.getElementById("txCategory").value;
       const note = document.getElementById("txNote").value.trim() || ALL_CAT_MAP[catId].label;
 
       if (!amount || amount <= 0) return notify("Introduce un importe mayor que 0.");
 
+      const newId = Date.now();
       transactions.unshift({
-        id: Date.now(),
+        id: newId,
         month: monthPicker.value,
         date: new Date().toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit" }),
         type: currentType,
@@ -1150,6 +1221,12 @@
         note,
         amount
       });
+
+      if (pendingReceiptBlob) {
+        await saveReceiptForTx(newId, pendingReceiptBlob);
+        pendingReceiptBlob = null;
+        document.getElementById("countOcrStatus").style.display = "none";
+      }
 
       saveData();
       document.getElementById("txAmount").value = "";
@@ -1234,7 +1311,7 @@
         msgEl.textContent = `Atención: Te quedan ${fmtEur(remaining)} (${fmtEur(remaining / remDays)}/día durante ${remDays} días).`;
       } else {
         msgEl.style.color = "var(--ok)";
-        msgEl.textContent = `Vas bien: Te quedan ${fmtEur(remaining)} de margen (${fmtEur(remaining / remDays)}/día durante ${remDays} días).`;
+        msgEl.textContent = `Vas bien: Te quedan ${fmtEur(remaining)} (${fmtEur(remaining / remDays)}/día durante ${remDays} días).`;
       }
     }
 
@@ -1265,7 +1342,7 @@
 
       const balEl = document.getElementById("kpiBalance");
       balEl.textContent = fmtEur(balance);
-      balEl.style.color = balance < 0 ? "#ff6b57" : "#ffffff";
+      balEl.style.color = balance < 0 ? "#ff6b57" : "var(--surface)";
 
       document.getElementById("kpiDaily").textContent =
         balance > 0 ? `Límite hoy: ${fmtEur(dailyLimit)}/día (${remDays}d)` : "Balance negativo";
@@ -1277,12 +1354,11 @@
 
       const topEntry = Object.entries(byCat).sort((a, b) => b[1] - a[1])[0];
       document.getElementById("kpiTopCat").textContent = topEntry
-        ? `Top: ${ALL_CAT_MAP[topEntry[0]]?.label || topEntry[0]}`
+        ? `Mayor: ${ALL_CAT_MAP[topEntry[0]]?.label || topEntry[0]}`
         : "Mayor gasto: —";
 
       renderCapMonitor(expense, remDays);
 
-      // Filtrado y búsqueda por texto / #etiquetas
       const searchAll = document.getElementById("searchAllMonths").checked;
       const query = document.getElementById("searchTxInput").value.trim().toLowerCase();
       const filterCat = document.getElementById("filterCat").value;
@@ -1314,6 +1390,7 @@
       } else {
         pool.forEach((t) => {
           const catObj = ALL_CAT_MAP[t.category] || { label: t.category };
+          const hasReceipt = receiptIdsSet.has(t.id);
           const div = document.createElement("div");
           div.className = `tx-item ${t.type}`;
           div.innerHTML = `
@@ -1322,15 +1399,27 @@
               <div class="tx-meta">${searchAll ? t.month + " · " : ""}${t.date} · ${catObj.label}</div>
             </div>
             <div class="row">
+              ${hasReceipt ? `<button type="button" class="btn btn-ok" data-rec-img="${t.id}" style="padding:4px 7px; font-size:0.6rem;">Ticket</button>` : ""}
               <span class="tx-amount ${t.type === "income" ? "val-ok" : "val-bad"}">
                 ${t.type === "income" ? "+" : "-"}${fmtEur(t.amount)}
               </span>
               <button type="button" class="btn" data-del="${t.id}" style="padding:4px 8px; font-size:0.6rem;">✕</button>
             </div>
           `;
-          div.querySelector("[data-del]").onclick = () => {
+          if (hasReceipt) {
+            div.querySelector("[data-rec-img]").onclick = () => openReceiptPreview(t.id);
+          }
+          div.querySelector("[data-del]").onclick = async () => {
             transactions = transactions.filter((item) => item.id !== t.id);
             saveData();
+            if (receiptIdsSet.has(t.id)) {
+              try {
+                const db = await openCountDb();
+                await BentoCore.idb.del(db, "receipts", t.id);
+                db.close();
+                receiptIdsSet.delete(t.id);
+              } catch (e) {}
+            }
             renderAll();
           };
           listEl.appendChild(div);
@@ -1344,7 +1433,7 @@
     }
 
     // =========================================================================
-    // 02 · RADIOGRAFÍA 50/30/20 + EVOLUCIÓN ANUAL + CATEGORÍAS
+    // 02 · RADIOGRAFÍA 50/30/20 + GRÁFICOS ADAPTADOS A TEMA CLARO/OSCURO
     // =========================================================================
     function renderStats() {
       const monthTxs = getMonthTransactions();
@@ -1407,12 +1496,24 @@
       drawTrendChart();
     }
 
+    function getThemeColors() {
+      const st = getComputedStyle(document.documentElement);
+      return {
+        ink: st.getPropertyValue("--ink").trim() || "#111111",
+        muted: st.getPropertyValue("--muted").trim() || "#565650",
+        track: st.getPropertyValue("--surface-2").trim() || "#eaeae4",
+        accent: st.getPropertyValue("--accent").trim() || "#d9461a",
+        ok: st.getPropertyValue("--ok").trim() || "#1b6b3a"
+      };
+    }
+
     function drawTrendChart() {
       const canvas = document.getElementById("trendChart");
       const rect = canvas.getBoundingClientRect();
       const dpr = window.devicePixelRatio || 1;
-      const cssW = rect.width || 740;
-      const cssH = 230;
+      const cssW = rect.width || 700;
+      const cssH = 220;
+      const col = getThemeColors();
 
       canvas.style.height = cssH + "px";
       canvas.width = Math.floor(cssW * dpr);
@@ -1438,25 +1539,23 @@
 
       const maxVal = Math.max(100, ...months.flatMap((m) => [m.inc, m.exp]));
       const chartTop = 26;
-      const chartBottom = cssH - 32;
+      const chartBottom = cssH - 30;
       const chartH = chartBottom - chartTop;
       const colW = (cssW - 24) / count;
       const barW = Math.min(22, Math.max(8, colW * 0.28));
 
-      // Leyenda superior
-      ctx.fillStyle = "#1b7a3d";
+      ctx.fillStyle = col.ok;
       ctx.fillRect(12, 8, 12, 10);
-      ctx.fillStyle = "#111111";
+      ctx.fillStyle = col.ink;
       ctx.font = "bold 11px monospace";
       ctx.fillText("INGRESOS", 28, 17);
 
-      ctx.fillStyle = "#d9381e";
+      ctx.fillStyle = col.accent;
       ctx.fillRect(105, 8, 12, 10);
-      ctx.fillStyle = "#111111";
+      ctx.fillStyle = col.ink;
       ctx.fillText("GASTOS", 121, 17);
 
-      // Línea base
-      ctx.strokeStyle = "#111111";
+      ctx.strokeStyle = col.ink;
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(10, chartBottom);
@@ -1468,16 +1567,16 @@
         const incH = (m.inc / maxVal) * chartH;
         const expH = (m.exp / maxVal) * chartH;
 
-        ctx.fillStyle = "#1b7a3d";
+        ctx.fillStyle = col.ok;
         ctx.fillRect(cx - barW - 2, chartBottom - incH, barW, incH);
 
-        ctx.fillStyle = "#d9381e";
+        ctx.fillStyle = col.accent;
         ctx.fillRect(cx + 2, chartBottom - expH, barW, expH);
 
-        ctx.fillStyle = m.key === monthPicker.value ? "#d9381e" : "#111111";
+        ctx.fillStyle = m.key === monthPicker.value ? col.accent : col.ink;
         ctx.font = m.key === monthPicker.value ? "bold 11px monospace" : "10px monospace";
         ctx.textAlign = "center";
-        ctx.fillText(m.label, cx, cssH - 12);
+        ctx.fillText(m.label, cx, cssH - 10);
       });
       ctx.textAlign = "left";
     }
@@ -1486,9 +1585,10 @@
       const canvas = document.getElementById("catChart");
       const rect = canvas.getBoundingClientRect();
       const dpr = window.devicePixelRatio || 1;
-      const cssW = rect.width || 740;
-      const rowH = 44;
-      const cssH = Math.max(200, entries.length ? entries.length * rowH + 24 : 130);
+      const cssW = rect.width || 700;
+      const rowH = 42;
+      const cssH = Math.max(180, entries.length ? entries.length * rowH + 22 : 120);
+      const col = getThemeColors();
 
       canvas.style.height = cssH + "px";
       canvas.width = Math.floor(cssW * dpr);
@@ -1499,42 +1599,42 @@
       ctx.clearRect(0, 0, cssW, cssH);
 
       if (!entries.length || totalExp <= 0) {
-        ctx.fillStyle = "#5e5e5a";
-        ctx.font = "14px monospace";
+        ctx.fillStyle = col.muted;
+        ctx.font = "13px monospace";
         ctx.fillText("Sin gastos registrados este mes", 16, 48);
         return;
       }
 
       const maxVal = entries[0][1];
       const isNarrow = cssW < 460;
-      const labelColW = isNarrow ? 135 : 210;
+      const labelColW = isNarrow ? 128 : 200;
       const rightPad = isNarrow ? 105 : 135;
-      const barAreaW = Math.max(60, cssW - labelColW - rightPad);
+      const barAreaW = Math.max(55, cssW - labelColW - rightPad);
 
       entries.forEach(([catId, val], idx) => {
-        const y = 14 + idx * rowH;
+        const y = 12 + idx * rowH;
         const label = ALL_CAT_MAP[catId]?.label || catId;
         const pct = Math.round((val / totalExp) * 100);
         const barW = Math.max(8, (val / maxVal) * barAreaW);
 
-        ctx.fillStyle = "#111111";
-        ctx.font = isNarrow ? "bold 11px monospace" : "bold 13px monospace";
-        ctx.fillText(label.slice(0, isNarrow ? 16 : 24), 4, y + 21);
-
-        ctx.fillStyle = "#e4e4de";
-        ctx.fillRect(labelColW, y + 4, barAreaW, 24);
-
-        ctx.fillStyle = idx === 0 ? "#d9381e" : "#111111";
-        ctx.fillRect(labelColW, y + 4, barW, 24);
-
-        ctx.fillStyle = "#111111";
+        ctx.fillStyle = col.ink;
         ctx.font = isNarrow ? "bold 11px monospace" : "bold 12px monospace";
-        ctx.fillText(`${fmtEur(val)} (${pct}%)`, labelColW + barAreaW + 10, y + 21);
+        ctx.fillText(label.slice(0, isNarrow ? 15 : 24), 4, y + 20);
+
+        ctx.fillStyle = col.track;
+        ctx.fillRect(labelColW, y + 4, barAreaW, 22);
+
+        ctx.fillStyle = idx === 0 ? col.accent : col.ink;
+        ctx.fillRect(labelColW, y + 4, barW, 22);
+
+        ctx.fillStyle = col.ink;
+        ctx.font = isNarrow ? "bold 11px monospace" : "bold 12px monospace";
+        ctx.fillText(`${fmtEur(val)} (${pct}%)`, labelColW + barAreaW + 8, y + 20);
       });
     }
 
     // =========================================================================
-    // 03 · HUCHAS DE AHORRO Y TOPES POR CATEGORÍA
+    // 03 · HUCHAS (CON ENTRADA INLINE EN LUGAR DE PROMPT)
     // =========================================================================
     document.getElementById("btnAddGoal").onclick = () => {
       const name = document.getElementById("goalName").value.trim();
@@ -1572,9 +1672,13 @@
             <div class="row">
               <button type="button" class="btn btn-ok" data-add="20" style="padding:4px 8px; font-size:0.62rem;">+20 €</button>
               <button type="button" class="btn btn-ok" data-add="50" style="padding:4px 8px; font-size:0.62rem;">+50 €</button>
-              <button type="button" class="btn" data-custom="1" style="padding:4px 8px; font-size:0.62rem;">Otro importe</button>
+              <button type="button" class="btn" data-toggle-custom="1" style="padding:4px 8px; font-size:0.62rem;">Otro importe</button>
               <button type="button" class="btn" data-del-g="1" style="padding:4px 8px; font-size:0.62rem;">✕</button>
             </div>
+          </div>
+          <div class="inline-custom-goal">
+            <input type="number" step="1" placeholder="Ej: 100 o -20" style="flex:1;" />
+            <button type="button" class="btn btn-accent" data-apply-custom="1" style="padding:5px 9px;">Aplicar</button>
           </div>
         `;
         div.querySelectorAll("[data-add]").forEach((b) => {
@@ -1585,8 +1689,14 @@
             notify(`+${b.dataset.add} € añadidos a ${g.name}`);
           };
         });
-        div.querySelector("[data-custom]").onclick = () => {
-          const val = parseFloat(prompt(`¿Cuánto quieres sumar (o restar con -) a "${g.name}"?`, "100"));
+        const customRow = div.querySelector(".inline-custom-goal");
+        const customInput = customRow.querySelector("input");
+        div.querySelector("[data-toggle-custom]").onclick = () => {
+          customRow.classList.toggle("open");
+          if (customRow.classList.contains("open")) customInput.focus();
+        };
+        div.querySelector("[data-apply-custom]").onclick = () => {
+          const val = parseFloat(customInput.value);
           if (!isNaN(val) && val !== 0) {
             g.saved = Math.max(0, g.saved + val);
             saveData();
@@ -1602,7 +1712,6 @@
       });
     }
 
-    // Topes por categoría
     document.getElementById("btnSaveCatLimit").onclick = () => {
       const catId = document.getElementById("catLimitSelect").value;
       const amt = parseFloat(document.getElementById("catLimitAmount").value);
@@ -1651,7 +1760,7 @@
     }
 
     // =========================================================================
-    // 04 · GASTOS FIJOS RECURRENTES Y EXPORTACIÓN CSV/JSON
+    // 04 · FIJOS Y EXPORTACIÓN CSV/JSON
     // =========================================================================
     document.getElementById("btnAddRec").onclick = () => {
       const type = document.getElementById("recType").value;
@@ -1719,31 +1828,32 @@
       notify(`Aplicados ${recurring.length} movimientos fijos a ${m}.`);
     };
 
-    document.getElementById("btnExportCsv").onclick = () => {
+    function buildMonthCsvBlob() {
       const rows = getMonthTransactions();
-      if (!rows.length) return notify("No hay datos en este mes para exportar.");
+      if (!rows.length) return null;
       const header = "Fecha;Tipo;Categoria;Concepto;Importe\n";
       const body = rows
         .map((r) => `${r.date};${r.type === "income" ? "Ingreso" : "Gasto"};${ALL_CAT_MAP[r.category]?.label || r.category};"${r.note.replace(/"/g, '""')}";${r.type === "income" ? r.amount : -r.amount}`)
         .join("\n");
-      const blob = new Blob(["\uFEFF" + header + body], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `BentoCount_${monthPicker.value}.csv`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      return new Blob(["\uFEFF" + header + body], { type: "text/csv;charset=utf-8;" });
+    }
+
+    document.getElementById("btnExportCsv").onclick = () => {
+      const blob = buildMonthCsvBlob();
+      if (!blob) return notify("No hay datos en este mes para exportar.");
+      BentoCore.downloadBlob(blob, `BentoCount_${monthPicker.value}.csv`);
+    };
+
+    document.getElementById("btnShareCsv").onclick = () => {
+      const blob = buildMonthCsvBlob();
+      if (!blob) return notify("No hay datos en este mes para compartir.");
+      BentoCore.shareFile(blob, `BentoCount_${monthPicker.value}.csv`, "Resumen mensual Bento Count");
     };
 
     document.getElementById("btnBackupJson").onclick = () => {
-      const payload = JSON.stringify({ transactions, recurring, spendingCap, savingsGoals, categoryLimits }, null, 2);
+      const payload = JSON.stringify({ transactions, recurring, spendingCap, savingsGoals, categoryLimits, habits, timerSessions }, null, 2);
       const blob = new Blob([payload], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `BentoCount_Backup_${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      BentoCore.downloadBlob(blob, `BentoCount_Backup_${new Date().toISOString().slice(0, 10)}.json`);
     };
 
     document.getElementById("importJsonFile").onchange = async (e) => {
@@ -1759,8 +1869,17 @@
         }
         if (Array.isArray(data.savingsGoals)) savingsGoals = data.savingsGoals;
         if (data.categoryLimits && typeof data.categoryLimits === "object") categoryLimits = data.categoryLimits;
+        if (Array.isArray(data.habits)) {
+          habits = data.habits;
+          BentoCore.storage.setJson("bentocount_habits_v1", habits);
+        }
+        if (Array.isArray(data.timerSessions)) {
+          timerSessions = data.timerSessions;
+          BentoCore.storage.setJson("bentocount_sessions_v1", timerSessions);
+        }
         saveData();
         renderAll();
+        renderHabits();
         notify("Copia de seguridad restaurada.");
       } catch (err) {
         notify("Archivo JSON no válido.");
@@ -1768,40 +1887,349 @@
       e.target.value = "";
     };
 
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, (m) => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[m]));
+    // =========================================================================
+    // 05 · HÁBITOS, MAPA DE CALOR Y TEMPORIZADOR DE INTERVALOS
+    // =========================================================================
+    function dateKey(offsetDays = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     }
 
-    // Soporte para pre-rellenar desde URL (?amount=24.50&note=Compra+Super&cat=comida)
-    function checkUrlPrefill() {
-      const params = new URLSearchParams(location.search);
-      const amt = parseFloat(params.get("amount"));
-      const note = params.get("note");
-      const cat = params.get("cat");
-      if (amt > 0) document.getElementById("txAmount").value = amt.toFixed(2);
-      if (note) document.getElementById("txNote").value = note;
-      if (cat && ALL_CAT_MAP[cat]) document.getElementById("txCategory").value = cat;
+    function saveHabits() {
+      BentoCore.storage.setJson("bentocount_habits_v1", habits);
     }
 
+    function calcStreaks(habit) {
+      const hist = habit.history || {};
+      let current = 0;
+      for (let i = 0; i < 365; i++) {
+        const key = dateKey(-i);
+        if ((hist[key] || 0) >= habit.target) current++;
+        else if (i === 0) continue; // hoy todavía en curso
+        else break;
+      }
+      let best = current;
+      let run = 0;
+      for (let i = 180; i >= 0; i--) {
+        const key = dateKey(-i);
+        if ((hist[key] || 0) >= habit.target) {
+          run++;
+          if (run > best) best = run;
+        } else {
+          run = 0;
+        }
+      }
+      return { current, best };
+    }
+
+    document.getElementById("btnAddHabit").onclick = () => {
+      const name = document.getElementById("habitNameInput").value.trim();
+      const target = Math.max(1, parseInt(document.getElementById("habitTargetInput").value, 10) || 1);
+      const step = Math.max(1, parseInt(document.getElementById("habitStepInput").value, 10) || 1);
+      if (!name) return notify("Escribe el nombre del hábito o contador.");
+      habits.unshift({
+        id: "HAB-" + Date.now(),
+        name,
+        target,
+        step,
+        history: {}
+      });
+      saveHabits();
+      document.getElementById("habitNameInput").value = "";
+      renderHabits();
+      notify(`Hábito "${name}" añadido.`);
+    };
+
+    function renderHabits() {
+      const list = document.getElementById("habitsList");
+      list.innerHTML = "";
+      const today = dateKey(0);
+
+      if (!habits.length) {
+        list.innerHTML = `<div class="desc-text">Aún no has creado ningún hábito o contador diario.</div>`;
+      } else {
+        habits.forEach((h) => {
+          const valToday = (h.history && h.history[today]) || 0;
+          const streaks = calcStreaks(h);
+          const pct = Math.min(100, Math.round((valToday / h.target) * 100));
+          const done = valToday >= h.target;
+
+          const div = document.createElement("div");
+          div.className = "goal-card";
+          div.innerHTML = `
+            <div class="rule-head">
+              <span>${escapeHtml(h.name)} ${done ? "✓" : ""}</span>
+              <span>Hoy: ${valToday} / ${h.target} · Racha: ${streaks.current}d (Máx ${streaks.best}d)</span>
+            </div>
+            <div class="bar-bg"><div class="bar-fill good" style="width:${pct}%"></div></div>
+            <div class="row" style="justify-content:space-between;">
+              <div class="row">
+                <button type="button" class="btn" data-dec="${h.id}" style="padding:4px 9px;">-${h.step}</button>
+                <button type="button" class="btn btn-ok" data-inc="${h.id}" style="padding:4px 9px;">+${h.step}</button>
+              </div>
+              <button type="button" class="btn" data-del="${h.id}" style="padding:4px 8px;">✕</button>
+            </div>
+          `;
+          div.querySelector("[data-dec]").onclick = () => {
+            if (!h.history) h.history = {};
+            h.history[today] = Math.max(0, (h.history[today] || 0) - h.step);
+            saveHabits();
+            renderHabits();
+          };
+          div.querySelector("[data-inc]").onclick = () => {
+            if (!h.history) h.history = {};
+            h.history[today] = (h.history[today] || 0) + h.step;
+            saveHabits();
+            renderHabits();
+          };
+          div.querySelector("[data-del]").onclick = () => {
+            habits = habits.filter((x) => x.id !== h.id);
+            saveHabits();
+            renderHabits();
+          };
+          list.appendChild(div);
+        });
+      }
+
+      renderHabitsHeatmap();
+    }
+
+    function renderHabitsHeatmap() {
+      const svg = document.getElementById("habitsHeatmapSvg");
+      const col = getThemeColors();
+      const weeks = 12;
+      const cell = 11;
+      const gap = 3;
+      const cells = [];
+
+      for (let w = weeks - 1; w >= 0; w--) {
+        for (let d = 0; d < 7; d++) {
+          const offset = -(w * 7 + (6 - d));
+          const key = dateKey(offset);
+          const completed = habits.filter((h) => ((h.history && h.history[key]) || 0) >= h.target).length;
+          const total = habits.length || 1;
+          const ratio = habits.length ? completed / total : 0;
+
+          let fill = col.track;
+          if (ratio > 0 && ratio < 0.5) fill = col.muted;
+          else if (ratio >= 0.5 && ratio < 1) fill = col.accent;
+          else if (ratio >= 1 && habits.length > 0) fill = col.ok;
+
+          const x = (weeks - 1 - w) * (cell + gap) + 4;
+          const y = d * (cell + gap) + 4;
+          cells.push(`<rect x="${x}" y="${y}" width="${cell}" height="${cell}" fill="${fill}" stroke="${col.ink}" stroke-width="0.6" data-date="${key}" data-done="${completed}" style="cursor:pointer;" />`);
+        }
+      }
+
+      svg.innerHTML = cells.join("");
+      svg.querySelectorAll("rect").forEach((rect) => {
+        rect.onclick = () => {
+          document.getElementById("heatmapDayStatus").textContent =
+            `${rect.getAttribute("data-date")}: ${rect.getAttribute("data-done")} hábito(s) cumplido(s)`;
+        };
+      });
+    }
+
+    document.getElementById("btnExportHabitsCsv").onclick = () => {
+      if (!habits.length) return notify("No hay hábitos que exportar.");
+      const rows = ["Habito;Meta;Fecha;Cantidad"];
+      habits.forEach((h) => {
+        Object.entries(h.history || {}).sort().forEach(([date, val]) => {
+          rows.push(`"${h.name.replace(/"/g, '""')}";${h.target};${date};${val}`);
+        });
+      });
+      const blob = new Blob(["\uFEFF" + rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+      BentoCore.downloadBlob(blob, `BentoCount_Habitos_${dateKey(0)}.csv`);
+    };
+
+    // Temporizador de Intervalos
+    let timerState = {
+      running: false,
+      phase: "work", // "work" | "rest"
+      round: 1,
+      remainingSec: 1500,
+      intervalId: null,
+      wakeLock: null
+    };
+
+    function playTimerTone(freq = 800, ms = 140) {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new Ctx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.frequency.value = freq;
+        gain.gain.value = 0.16;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        setTimeout(() => {
+          osc.stop();
+          ctx.close();
+        }, ms);
+      } catch (e) {}
+    }
+
+    function speakTimerCue(msg) {
+      if (!document.getElementById("timerVoiceToggle").checked) return;
+      if ("speechSynthesis" in window) {
+        try {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(msg);
+          u.lang = "es-ES";
+          window.speechSynthesis.speak(u);
+        } catch (e) {}
+      }
+    }
+
+    async function acquireTimerWakeLock() {
+      if ("wakeLock" in navigator) {
+        try {
+          timerState.wakeLock = await navigator.wakeLock.request("screen");
+        } catch (e) {}
+      }
+    }
+
+    function releaseTimerWakeLock() {
+      if (timerState.wakeLock) {
+        try { timerState.wakeLock.release(); } catch (e) {}
+        timerState.wakeLock = null;
+      }
+    }
+
+    function fmtClock(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function renderTimerUi() {
+      const totalRounds = Math.max(1, parseInt(document.getElementById("timerRounds").value, 10) || 4);
+      const phaseEl = document.getElementById("timerPhaseLabel");
+      phaseEl.textContent = !timerState.running && timerState.round === 1 && timerState.remainingSec === Number(document.getElementById("timerWorkSec").value)
+        ? "LISTO PARA EMPEZAR"
+        : timerState.phase === "work" ? "TRABAJO / FOCO" : "DESCANSO";
+      phaseEl.classList.toggle("rest", timerState.phase === "rest");
+      document.getElementById("timerClockDisplay").textContent = fmtClock(timerState.remainingSec);
+      document.getElementById("timerRoundInfo").textContent = `Ronda ${timerState.round} de ${totalRounds}`;
+      document.getElementById("btnTimerStart").disabled = timerState.running;
+      document.getElementById("btnTimerPause").disabled = !timerState.running;
+
+      const todayCount = timerSessions.filter((s) => s.date === dateKey(0)).length;
+      document.getElementById("timerSessionsSummary").textContent = `Sesiones completadas hoy: ${todayCount}`;
+    }
+
+    document.querySelectorAll("[data-timer-preset]").forEach((btn) => {
+      btn.onclick = () => {
+        const p = btn.dataset.timerPreset;
+        if (p === "pomodoro") {
+          document.getElementById("timerWorkSec").value = 1500;
+          document.getElementById("timerRestSec").value = 300;
+          document.getElementById("timerRounds").value = 4;
+        } else if (p === "tabata") {
+          document.getElementById("timerWorkSec").value = 20;
+          document.getElementById("timerRestSec").value = 10;
+          document.getElementById("timerRounds").value = 8;
+        } else if (p === "hiit") {
+          document.getElementById("timerWorkSec").value = 40;
+          document.getElementById("timerRestSec").value = 20;
+          document.getElementById("timerRounds").value = 10;
+        }
+        resetTimer();
+      };
+    });
+
+    function resetTimer() {
+      clearInterval(timerState.intervalId);
+      releaseTimerWakeLock();
+      timerState.running = false;
+      timerState.phase = "work";
+      timerState.round = 1;
+      timerState.remainingSec = Math.max(5, parseInt(document.getElementById("timerWorkSec").value, 10) || 1500);
+      renderTimerUi();
+    }
+
+    document.getElementById("btnTimerReset").onclick = resetTimer;
+
+    document.getElementById("btnTimerPause").onclick = () => {
+      clearInterval(timerState.intervalId);
+      timerState.running = false;
+      releaseTimerWakeLock();
+      renderTimerUi();
+    };
+
+    document.getElementById("btnTimerStart").onclick = () => {
+      if (timerState.running) return;
+      timerState.running = true;
+      acquireTimerWakeLock();
+      playTimerTone(880, 140);
+      speakTimerCue(timerState.phase === "work" ? "Comienza el intervalo de trabajo" : "Descanso");
+      renderTimerUi();
+
+      timerState.intervalId = setInterval(() => {
+        timerState.remainingSec--;
+        if (timerState.remainingSec <= 3 && timerState.remainingSec > 0) {
+          playTimerTone(660, 80);
+        }
+        if (timerState.remainingSec <= 0) {
+          const workSec = Math.max(5, parseInt(document.getElementById("timerWorkSec").value, 10) || 60);
+          const restSec = Math.max(0, parseInt(document.getElementById("timerRestSec").value, 10) || 0);
+          const totalRounds = Math.max(1, parseInt(document.getElementById("timerRounds").value, 10) || 4);
+
+          if (timerState.phase === "work" && restSec > 0) {
+            timerState.phase = "rest";
+            timerState.remainingSec = restSec;
+            playTimerTone(520, 240);
+            speakTimerCue("Tiempo de descanso");
+          } else {
+            if (timerState.round >= totalRounds) {
+              clearInterval(timerState.intervalId);
+              timerState.running = false;
+              releaseTimerWakeLock();
+              playTimerTone(1040, 350);
+              speakTimerCue("Sesión completada");
+              timerSessions.unshift({ id: Date.now(), date: dateKey(0), rounds: totalRounds });
+              BentoCore.storage.setJson("bentocount_sessions_v1", timerSessions);
+              timerState.phase = "work";
+              timerState.round = 1;
+              timerState.remainingSec = workSec;
+              notify("¡Sesión de intervalos completada!");
+              renderTimerUi();
+              return;
+            }
+            timerState.round++;
+            timerState.phase = "work";
+            timerState.remainingSec = workSec;
+            playTimerTone(880, 220);
+            speakTimerCue(`Ronda ${timerState.round}`);
+          }
+        }
+        renderTimerUi();
+      }, 1000);
+    };
+
+    // =========================================================================
+    // PUENTE DESDE NUTRI Y ESCÁNER OCR DE TICKETS (ÚNICO LISTENER GLOBAL)
+    // =========================================================================
     window.addEventListener("storage", (e) => {
       if (e.key === "bentocount_tx_v1") {
-        transactions = JSON.parse(e.newValue || "[]");
+        transactions = BentoCore.storage.getJson("bentocount_tx_v1", []);
         renderAll();
-        notify("✓ Nuevo gasto recibido desde BentoNutri.");
+        notify("✓ Nuevo gasto recibido desde Bento Nutri.");
       }
     });
 
-    // Escáner OCR de Tickets directo en BentoCount
     document.getElementById("countTicketPhotoInput").onchange = async (e) => {
       const file = e.target.files[0];
       if (!file) return;
       const statusEl = document.getElementById("countOcrStatus");
       statusEl.style.display = "block";
+      pendingReceiptBlob = await compressImageBlob(file);
 
       if (!window.Tesseract) {
-        statusEl.textContent = "⚠ Motor OCR no disponible sin conexión la primera vez.";
+        statusEl.textContent = "Foto guardada para adjuntar (OCR no cargado aún).";
+        e.target.value = "";
         return;
       }
 
@@ -1829,22 +2257,15 @@
         });
 
         const finalAmount = detectedTotal !== null ? detectedTotal : maxVal;
-
-        // Intentar sacar nombre de comercio de las primeras líneas limpias
         const merchantLine = lines.find(
           (l) => l.length >= 3 && !/^\d/.test(l) && !/nif|cif|factura|ticket|fecha|hora|tel|iva|total/i.test(l)
         );
         const cleanMerchant = merchantLine ? merchantLine.replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ\s.-]/g, "").trim().slice(0, 32) : "";
 
-        // Cambiar automáticamente a Gasto
         document.getElementById("btnTypeExpense").click();
-
-        if (finalAmount > 0) {
-          document.getElementById("txAmount").value = finalAmount.toFixed(2);
-        }
+        if (finalAmount > 0) document.getElementById("txAmount").value = finalAmount.toFixed(2);
         if (cleanMerchant) {
           document.getElementById("txNote").value = `${cleanMerchant} #ticket`;
-          // Autoseleccionar categoría probable
           const low = raw.toLowerCase();
           if (/(gasolin|repsol|cepsa|bp|shell|combustible|parking|ota|peaje)/.test(low)) {
             document.getElementById("txCategory").value = "transporte";
@@ -1858,18 +2279,41 @@
         }
 
         statusEl.textContent = finalAmount > 0
-          ? `✓ Ticket leído: ${finalAmount.toFixed(2)} €${cleanMerchant ? " (" + cleanMerchant + ")" : ""}. Revisa y pulsa Guardar.`
-          : "No se detectó un importe claro. Escríbelo manualmente.";
+          ? `✓ Ticket leído (${finalAmount.toFixed(2)} €) y foto lista para adjuntar. Pulsa Guardar.`
+          : "Foto adjuntada. Indica el importe manualmente y pulsa Guardar.";
       } catch (err) {
-        statusEl.textContent = "Error al leer la foto del ticket. Prueba con más luz.";
+        statusEl.textContent = "Foto adjuntada; introduce el importe manualmente.";
       }
       e.target.value = "";
     };
+
+    function escapeHtml(str) {
+      return BentoCore.escapeHtml(str);
+    }
+
+    function checkUrlPrefill() {
+      const params = new URLSearchParams(location.search);
+      const amt = parseFloat(params.get("amount"));
+      const note = params.get("note");
+      const cat = params.get("cat");
+      if (amt > 0) document.getElementById("txAmount").value = amt.toFixed(2);
+      if (note) document.getElementById("txNote").value = note;
+      if (cat && ALL_CAT_MAP[cat]) document.getElementById("txCategory").value = cat;
+    }
+
+    BentoCore.mountAppBar({
+      appId: "count",
+      appName: "Bento Count",
+      container: document.getElementById("countHeaderControls")
+    });
 
     populateCategorySelects();
     populateRecCategorySelect();
     checkUrlPrefill();
     renderAll();
+    renderHabits();
+    renderTimerUi();
+    loadReceiptIndex();
 
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
