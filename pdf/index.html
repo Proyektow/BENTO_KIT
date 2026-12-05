@@ -2,39 +2,33 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#f5f5f3" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
-  <title>BENTO PDF · Herramientas PDF Locales</title>
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>Bento PDF · Herramientas PDF Locales</title>
+
+  <link rel="stylesheet" href="../shared/bento-core.css" />
+  <script src="../shared/bento-core.js"></script>
 
   <script src="https://cdn.jsdelivr.net/npm/@cantoo/pdf-lib@2.5.0/dist/pdf-lib.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/docx-preview@0.3.3/dist/docx-preview.min.js"></script>
+  <script>window.docxPreview = window.docx;</script>
   <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
 
   <style>
-    :root {
-      --bg: #f5f5f3;
-      --surface: #ffffff;
-      --ink: #111111;
-      --muted: #5e5e5a;
-      --border: #dcdcd6;
-      --accent: #d9381e;
-      --accent-hover: #b82d16;
-      --ok: #1b7a3d;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      --sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Inter", Arial, sans-serif;
-    }
-
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
     body {
       font-family: var(--sans);
       background: var(--bg);
       color: var(--ink);
-      min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       justify-content: center;
       -webkit-font-smoothing: antialiased;
@@ -42,11 +36,11 @@
 
     .container {
       width: 100%;
-      max-width: 860px;
-      padding: 20px 14px 56px;
+      max-width: 900px;
+      padding: 16px 14px calc(52px + env(safe-area-inset-bottom));
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 14px;
     }
 
     header {
@@ -54,13 +48,13 @@
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 10px;
-      padding-bottom: 12px;
-      border-bottom: 2px solid var(--ink);
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--border-strong);
     }
 
     .brand h1 {
-      font-size: 1.2rem;
+      font-size: 1.15rem;
       font-weight: 800;
       letter-spacing: 0.06em;
       text-transform: uppercase;
@@ -70,21 +64,59 @@
 
     .brand p {
       font-family: var(--mono);
-      font-size: 0.65rem;
+      font-size: 0.64rem;
       color: var(--muted);
       text-transform: uppercase;
-      margin-top: 3px;
+      margin-top: 2px;
     }
 
-    .badge-local {
-      font-family: var(--mono);
-      font-size: 0.64rem;
-      font-weight: 700;
-      padding: 5px 9px;
-      border: 1px solid var(--ok);
-      color: var(--ok);
+    /* Buscador rápido de herramientas */
+    .quick-find-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .quick-results {
+      display: none;
+      flex-direction: column;
       background: var(--surface);
+      border: 1px solid var(--border-strong);
+      max-height: 240px;
+      overflow-y: auto;
+    }
+
+    .quick-results.open { display: flex; }
+
+    .quick-item {
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      padding: 9px 12px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      color: var(--ink);
+    }
+
+    .quick-item:last-child { border-bottom: none; }
+    .quick-item:hover { background: var(--ink); color: var(--surface); }
+
+    .quick-item-title {
+      font-weight: 800;
+      font-size: 0.78rem;
       text-transform: uppercase;
+    }
+
+    .quick-item-meta {
+      font-family: var(--mono);
+      font-size: 0.62rem;
+      color: var(--accent);
+      font-weight: 700;
     }
 
     .tabs {
@@ -95,11 +127,11 @@
 
     .tab-btn {
       background: var(--surface);
-      border: 1px solid var(--ink);
+      border: 1px solid var(--border-strong);
       color: var(--ink);
-      padding: 10px 8px;
+      padding: 9px 6px;
       font-family: var(--mono);
-      font-size: 0.68rem;
+      font-size: 0.65rem;
       font-weight: 700;
       text-transform: uppercase;
       cursor: pointer;
@@ -112,7 +144,7 @@
       border-bottom: 3px solid var(--accent);
     }
 
-    .panel { display: none; flex-direction: column; gap: 14px; }
+    .panel { display: none; flex-direction: column; gap: 12px; }
     .panel.active { display: flex; }
 
     .grid-2 {
@@ -123,32 +155,38 @@
 
     .card {
       background: var(--surface);
-      border: 1px solid var(--ink);
-      padding: 16px;
+      border: 1px solid var(--border-strong);
+      padding: 14px;
       display: flex;
       flex-direction: column;
-      gap: 11px;
+      gap: 10px;
+      transition: border-color 0.2s;
+    }
+
+    .card.flash-focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
     }
 
     .card.full { grid-column: 1 / -1; }
 
     .card-tag {
       font-family: var(--mono);
-      font-size: 0.64rem;
+      font-size: 0.62rem;
       font-weight: 800;
       color: var(--accent);
       text-transform: uppercase;
     }
 
     .card h2 {
-      font-size: 1rem;
+      font-size: 0.96rem;
       font-weight: 800;
       text-transform: uppercase;
     }
 
     .card p {
       font-family: var(--mono);
-      font-size: 0.68rem;
+      font-size: 0.67rem;
       color: var(--muted);
       line-height: 1.45;
     }
@@ -156,21 +194,23 @@
     .field-group {
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 4px;
+      min-width: 0;
     }
 
     label {
       font-family: var(--mono);
-      font-size: 0.64rem;
+      font-size: 0.62rem;
       font-weight: 700;
       text-transform: uppercase;
       color: var(--ink);
     }
 
-    input[type="text"], input[type="password"], input[type="number"], select {
+    input[type="text"], input[type="password"], input[type="number"], select, textarea {
       width: 100%;
+      min-width: 0;
       background: var(--bg);
-      border: 1px solid var(--ink);
+      border: 1px solid var(--border-strong);
       padding: 8px 10px;
       font-family: var(--mono);
       font-size: 0.74rem;
@@ -178,35 +218,37 @@
       outline: none;
     }
 
-    input:focus, select:focus {
+    input:focus, select:focus, textarea:focus {
       background: var(--surface);
       border-color: var(--accent);
     }
 
     input[type="file"] {
       font-family: var(--mono);
-      font-size: 0.68rem;
+      font-size: 0.66rem;
       background: var(--bg);
-      border: 1px dashed var(--ink);
+      border: 1px dashed var(--border-strong);
       padding: 8px;
       cursor: pointer;
       width: 100%;
+      color: var(--ink);
     }
 
     .btn {
       background: var(--surface);
-      border: 1px solid var(--ink);
+      border: 1px solid var(--border-strong);
       color: var(--ink);
-      padding: 9px 12px;
+      padding: 8px 11px;
+      min-height: 36px;
       font-family: var(--mono);
-      font-size: 0.68rem;
+      font-size: 0.66rem;
       font-weight: 700;
       text-transform: uppercase;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 5px;
     }
 
     .btn:hover:not(:disabled) { background: var(--ink); color: var(--surface); }
@@ -237,8 +279,42 @@
 
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
 
+    .merge-list, .recent-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .merge-item, .recent-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 7px 9px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-family: var(--mono);
+      font-size: 0.68rem;
+    }
+
+    .mini-btn {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      color: var(--ink);
+      padding: 4px 7px;
+      min-height: 28px;
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .mini-btn:hover { background: var(--ink); color: var(--surface); }
+
     .sig-box {
-      border: 1px solid var(--ink);
+      border: 1px solid var(--border-strong);
       background: #ffffff;
       position: relative;
       touch-action: none;
@@ -256,10 +332,10 @@
       flex-direction: column;
       align-items: center;
       gap: 8px;
-      border: 1px solid var(--ink);
-      background: #eaeae4;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
       padding: 10px;
-      max-height: 540px;
+      max-height: 54dvh;
       overflow: auto;
     }
 
@@ -271,11 +347,12 @@
       color: var(--ink);
       text-transform: uppercase;
       font-weight: 700;
+      text-align: center;
     }
 
     .preview-canvas {
       background: #ffffff;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
       cursor: crosshair;
       max-width: 100%;
       height: auto;
@@ -288,15 +365,17 @@
       gap: 6px;
       padding: 8px;
       background: var(--bg);
-      border: 1px solid var(--ink);
+      border: 1px solid var(--border-strong);
     }
 
     .tool-chip {
       background: var(--surface);
-      border: 1px solid var(--ink);
-      padding: 6px 10px;
+      border: 1px solid var(--border-strong);
+      color: var(--ink);
+      padding: 6px 9px;
+      min-height: 32px;
       font-family: var(--mono);
-      font-size: 0.66rem;
+      font-size: 0.64rem;
       font-weight: 700;
       text-transform: uppercase;
       cursor: pointer;
@@ -308,11 +387,22 @@
       border-bottom: 2px solid var(--accent);
     }
 
+    .inline-text-box {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      background: var(--bg);
+      border: 2px solid var(--accent);
+      padding: 10px;
+    }
+
+    .inline-text-box.active { display: flex; }
+
     .acroform-box {
       display: none;
       flex-direction: column;
       gap: 8px;
-      border: 1px solid var(--ink);
+      border: 1px solid var(--border-strong);
       background: var(--bg);
       padding: 10px;
     }
@@ -321,13 +411,13 @@
 
     .acroform-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
       gap: 8px;
     }
 
     .toast {
       position: fixed;
-      bottom: 16px;
+      bottom: calc(16px + env(safe-area-inset-bottom));
       left: 50%;
       transform: translateX(-50%);
       background: var(--ink);
@@ -335,8 +425,8 @@
       border-left: 4px solid var(--accent);
       padding: 10px 16px;
       font-family: var(--mono);
-      font-size: 0.72rem;
-      z-index: 50;
+      font-size: 0.7rem;
+      z-index: 260;
       display: none;
       max-width: 92vw;
     }
@@ -371,16 +461,24 @@
     <header>
       <div class="brand">
         <h1><span>BENTO</span> PDF</h1>
-        <p>Suite PDF completa · Procesamiento 100 % en tu navegador</p>
+        <p>Suite PDF completa · Procesamiento 100 % en local</p>
       </div>
-      <div class="badge-local">● Local / Sin nube</div>
     </header>
+
+    <!-- Buscador rápido de herramientas -->
+    <div class="quick-find-wrap">
+      <div class="bk-search-bar">
+        <input type="search" id="pdfToolSearch" placeholder="¿Qué quieres hacer? (unir, editar, firmar, word, comprimir, censurar...)" autocomplete="off" />
+        <span class="bk-badge ok" id="pdfOfflineBadge">Sin nube</span>
+      </div>
+      <div class="quick-results" id="pdfQuickResults"></div>
+    </div>
 
     <nav class="tabs">
       <button type="button" class="tab-btn active" data-tab="tab-estructura">01 · Estructura</button>
       <button type="button" class="tab-btn" data-tab="tab-office">02 · Word ↔ PDF</button>
       <button type="button" class="tab-btn" data-tab="tab-edicion">03 · Edición y Firma</button>
-      <button type="button" class="tab-btn" data-tab="tab-seguridad">04 · Seguridad / Comp.</button>
+      <button type="button" class="tab-btn" data-tab="tab-seguridad">04 · Seguridad y Cifrado</button>
     </nav>
 
     <!-- ===================================================================== -->
@@ -388,33 +486,50 @@
     <!-- ===================================================================== -->
     <section class="panel active" id="tab-estructura">
       <div class="grid-2">
-        <div class="card">
+        <div class="card" id="card-merge">
           <span class="card-tag">01.1 · Combinar</span>
           <h2>Unir varios PDF</h2>
-          <p>Selecciona dos o más archivos PDF para fusionarlos en uno solo manteniendo el orden de selección.</p>
+          <p>Añade archivos PDF y ordena la lista antes de fusionarlos en un único documento.</p>
           <div class="field-group">
-            <label>Archivos PDF (mínimo 2)</label>
+            <label>Añadir archivos PDF</label>
             <input type="file" id="mergeFiles" accept="application/pdf" multiple />
           </div>
-          <button type="button" class="btn btn-accent" id="btnMerge">Unir y Descargar PDF</button>
+          <div class="merge-list" id="mergeFileList"></div>
+          <div class="row">
+            <button type="button" class="btn btn-accent" id="btnMerge">Unir y Descargar</button>
+            <button type="button" class="btn btn-ok" id="btnMergeShare">Compartir</button>
+            <button type="button" class="btn" id="btnMergeClear">Vaciar lista</button>
+          </div>
         </div>
 
-        <div class="card">
-          <span class="card-tag">01.2 · Extraer / Borrar</span>
-          <h2>Extraer páginas</h2>
-          <p>Indica las páginas que quieres conservar (ej: <code>1,3,5-8</code>) para crear un nuevo PDF limpio.</p>
+        <div class="card" id="card-split">
+          <span class="card-tag">01.2 · Extraer o Borrar</span>
+          <h2>Dividir y Extraer páginas</h2>
+          <p>Indica las páginas (ej: <code>1,3,5-8</code>) para conservarlas o eliminarlas del PDF.</p>
           <div class="field-group">
             <label>Archivo PDF</label>
             <input type="file" id="splitFile" accept="application/pdf" />
           </div>
-          <div class="field-group">
-            <label>Páginas a extraer (ej. 1-3, 5)</label>
-            <input type="text" id="splitRange" placeholder="1-2, 4" />
+          <div class="row">
+            <div class="field-group" style="flex:1; min-width:120px;">
+              <label>Acción</label>
+              <select id="splitMode">
+                <option value="keep">Extraer indicadas</option>
+                <option value="remove">Eliminar indicadas</option>
+              </select>
+            </div>
+            <div class="field-group" style="flex:1; min-width:120px;">
+              <label>Páginas (ej. 1-3, 5)</label>
+              <input type="text" id="splitRange" placeholder="1-2, 4" />
+            </div>
           </div>
-          <button type="button" class="btn btn-accent" id="btnSplit">Extraer Páginas</button>
+          <div class="row">
+            <button type="button" class="btn btn-accent" id="btnSplit">Generar PDF</button>
+            <button type="button" class="btn btn-ok" id="btnSplitShare">Compartir</button>
+          </div>
         </div>
 
-        <div class="card">
+        <div class="card" id="card-rotate">
           <span class="card-tag">01.3 · Orientación</span>
           <h2>Rotar páginas PDF</h2>
           <p>Gira todas las páginas o un rango específico en sentido horario.</p>
@@ -436,26 +551,32 @@
               <input type="text" id="rotateRange" placeholder="Todas" />
             </div>
           </div>
-          <button type="button" class="btn btn-accent" id="btnRotate">Rotar y Guardar</button>
+          <div class="row">
+            <button type="button" class="btn btn-accent" id="btnRotate">Rotar y Guardar</button>
+            <button type="button" class="btn btn-ok" id="btnRotateShare">Compartir</button>
+          </div>
         </div>
 
-        <div class="card">
+        <div class="card" id="card-img2pdf">
           <span class="card-tag">01.4 · Imágenes → PDF</span>
-          <h2>JPG / PNG a PDF</h2>
-          <p>Convierte una o varias fotos en un documento PDF ajustado automáticamente a página.</p>
+          <h2>JPG / PNG / WebP a PDF</h2>
+          <p>Convierte fotos o capturas en un documento PDF ajustado automáticamente a cada imagen.</p>
           <div class="field-group">
             <label>Imágenes (JPG, PNG, WebP)</label>
             <input type="file" id="imgToPdfFiles" accept="image/*" multiple />
           </div>
-          <button type="button" class="btn btn-accent" id="btnImgToPdf">Crear PDF de Imágenes</button>
+          <div class="row">
+            <button type="button" class="btn btn-accent" id="btnImgToPdf">Crear PDF de Imágenes</button>
+            <button type="button" class="btn btn-ok" id="btnImgToPdfShare">Compartir</button>
+          </div>
         </div>
 
-        <div class="card full">
+        <div class="card full" id="card-pdf2img">
           <span class="card-tag">01.5 · PDF → Imágenes (.ZIP)</span>
           <h2>Exportar PDF a JPG / PNG en ZIP</h2>
-          <p>Convierte todas las páginas de un PDF en imágenes sueltas empaquetadas en un único archivo <code>.zip</code>.</p>
+          <p>Convierte todas las páginas de un PDF en imágenes sueltas empaquetadas en un archivo <code>.zip</code>.</p>
           <div class="row">
-            <div class="field-group" style="flex:2; min-width:190px;">
+            <div class="field-group" style="flex:2; min-width:170px;">
               <label>Archivo PDF</label>
               <input type="file" id="pdfToImgFile" accept="application/pdf" />
             </div>
@@ -477,10 +598,10 @@
     <!-- ===================================================================== -->
     <section class="panel" id="tab-office">
       <div class="grid-2">
-        <div class="card">
+        <div class="card" id="card-word2pdf">
           <span class="card-tag">02.1 · .DOCX → .PDF VECTORIAL</span>
           <h2>Word a PDF</h2>
-          <p>Maqueta tu <code>.docx</code> conservando tablas, márgenes, fuentes e imágenes y expórtalo como PDF vectorial nítido (elige <strong>Guardar como PDF</strong> en el diálogo).</p>
+          <p>Maqueta tu <code>.docx</code> conservando tablas, márgenes, fuentes e imágenes y expórtalo como PDF vectorial nítido (elige <strong>Guardar como PDF</strong> en el diálogo de impresión).</p>
           <div class="field-group">
             <label>Documento Word (.docx)</label>
             <input type="file" id="wordToPdfFile" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
@@ -495,7 +616,7 @@
           <button type="button" class="btn btn-accent" id="btnWordToPdf">Exportar Word a PDF</button>
         </div>
 
-        <div class="card">
+        <div class="card" id="card-pdf2word">
           <span class="card-tag">02.2 · .PDF → .DOCX ESTRUCTURADO</span>
           <h2>PDF a Word Editable</h2>
           <p>Analiza la jerarquía visual del PDF para reconstruir párrafos completos, títulos, negritas, cursivas y columnas en un archivo <code>.docx</code> limpio.</p>
@@ -510,7 +631,10 @@
               <option value="space">Texto continuo con espacio</option>
             </select>
           </div>
-          <button type="button" class="btn btn-accent" id="btnPdfToWord">Convertir PDF a Word</button>
+          <div class="row">
+            <button type="button" class="btn btn-accent" id="btnPdfToWord">Convertir PDF a Word</button>
+            <button type="button" class="btn btn-ok" id="btnPdfToWordShare">Compartir</button>
+          </div>
         </div>
       </div>
     </section>
@@ -520,23 +644,21 @@
     <!-- ===================================================================== -->
     <section class="panel" id="tab-edicion">
       <div class="grid-2">
-
-        <!-- 03.0 · NUEVO EDITOR VISUAL DE PDF (ESCRIBIR, RELLENAR, DIBUJAR Y ENVIAR) -->
-        <div class="card full">
+        <div class="card full" id="card-editor">
           <span class="card-tag">03.0 · Editor Interactivo Completo</span>
           <h2>Escribir, Rellenar y Editar PDF</h2>
-          <p>Abre cualquier PDF para escribir texto encima, rellenar campos, tapar errores en blanco, subrayar o hacer marcas con el dedo, y después descárgalo o envíalo directo por WhatsApp/Email.</p>
+          <p>Abre cualquier PDF para escribir texto encima, poner marcas ✓, rellenar formularios, tapar errores en blanco, subrayar o dibujar, y descárgalo o envíalo directo.</p>
 
           <div class="row">
-            <div class="field-group" style="flex:2; min-width:190px;">
+            <div class="field-group" style="flex:2; min-width:170px;">
               <label>Archivo PDF a editar</label>
               <input type="file" id="editPdfFile" accept="application/pdf" />
             </div>
-            <div class="field-group" style="width:95px;">
+            <div class="field-group" style="width:90px;">
               <label>Página</label>
               <input type="number" id="editPageNum" value="1" min="1" />
             </div>
-            <div class="field-group" style="width:95px;">
+            <div class="field-group" style="width:90px;">
               <label>Tamaño pt</label>
               <input type="number" id="editFontSize" value="14" min="8" max="48" />
             </div>
@@ -552,15 +674,25 @@
           </div>
 
           <div class="editor-toolbar">
-            <button type="button" class="tool-chip active" data-edit-tool="text">T · Escribir Texto</button>
-            <button type="button" class="tool-chip" data-edit-tool="draw">✎ · Dibujo / Check</button>
-            <button type="button" class="tool-chip" data-edit-tool="whiteout">▭ · Tapar (Blanco)</button>
+            <button type="button" class="tool-chip active" data-edit-tool="text">T · Texto</button>
+            <button type="button" class="tool-chip" data-edit-tool="check">✓ · Marca / Tic</button>
+            <button type="button" class="tool-chip" data-edit-tool="draw">✎ · Dibujo libre</button>
+            <button type="button" class="tool-chip" data-edit-tool="whiteout">▭ · Tapar blanco</button>
             <button type="button" class="tool-chip" data-edit-tool="highlight">▬ · Subrayar</button>
             <button type="button" class="tool-chip" id="btnEditUndo">↶ Deshacer</button>
             <button type="button" class="tool-chip" id="btnEditClearPage">✕ Limpiar pág.</button>
           </div>
 
-          <!-- Campos AcroForm nativos si el PDF los trae -->
+          <!-- Cuadro inline para escribir texto sin prompt() -->
+          <div class="inline-text-box" id="editorTextFloatBar">
+            <label for="editorInlineInput">Texto a insertar en el punto seleccionado:</label>
+            <textarea id="editorInlineInput" rows="2" placeholder="Escribe aquí (admite varias líneas)..."></textarea>
+            <div class="row">
+              <button type="button" class="btn btn-accent" id="btnConfirmInlineText">Colocar texto</button>
+              <button type="button" class="btn" id="btnCancelInlineText">Cancelar</button>
+            </div>
+          </div>
+
           <div class="acroform-box" id="acroformBox">
             <label>Campos rellenables detectados en este formulario PDF:</label>
             <div class="acroform-grid" id="acroformGrid"></div>
@@ -573,11 +705,11 @@
 
           <div class="row">
             <button type="button" class="btn btn-accent" id="btnEditDownload">Descargar PDF Editado</button>
-            <button type="button" class="btn btn-ok" id="btnEditShare">Enviar / Compartir PDF</button>
+            <button type="button" class="btn btn-ok" id="btnEditShare">Compartir PDF</button>
           </div>
         </div>
 
-        <div class="card">
+        <div class="card" id="card-num">
           <span class="card-tag">03.1 · Paginación</span>
           <h2>Numerar páginas</h2>
           <p>Inserta numeración automática limpia en el pie de todas las páginas del PDF.</p>
@@ -603,10 +735,13 @@
               </select>
             </div>
           </div>
-          <button type="button" class="btn btn-accent" id="btnNum">Añadir Números</button>
+          <div class="row">
+            <button type="button" class="btn btn-accent" id="btnNum">Añadir Números</button>
+            <button type="button" class="btn btn-ok" id="btnNumShare">Compartir</button>
+          </div>
         </div>
 
-        <div class="card">
+        <div class="card" id="card-wm">
           <span class="card-tag">03.2 · Protección Anti-Edición</span>
           <h2>Marca de agua permanente</h2>
           <p>Funde el texto en los píxeles del documento para que <strong>no se pueda seleccionar ni borrar en Word</strong> (ideal para DNI o contratos).</p>
@@ -635,44 +770,48 @@
               </select>
             </div>
           </div>
-          <button type="button" class="btn btn-accent" id="btnWm">Estampar y Aplanar PDF</button>
+          <div class="row">
+            <button type="button" class="btn btn-accent" id="btnWm">Estampar y Aplanar</button>
+            <button type="button" class="btn btn-ok" id="btnWmShare">Compartir</button>
+          </div>
         </div>
 
-        <div class="card full">
+        <div class="card full" id="card-crop">
           <span class="card-tag">03.3 · Encuadre</span>
-          <h2>Recortar márgenes (Crop)</h2>
+          <h2>Recortar márgenes</h2>
           <p>Recorta bordes blancos sobrantes de todas las páginas indicando los puntos a quitar por cada lado.</p>
           <div class="row">
-            <div class="field-group" style="flex:2; min-width:190px;">
+            <div class="field-group" style="flex:2; min-width:170px;">
               <label>Archivo PDF</label>
               <input type="file" id="cropFile" accept="application/pdf" />
             </div>
-            <div class="field-group" style="flex:1; min-width:120px;">
+            <div class="field-group" style="flex:1; min-width:110px;">
               <label>Arriba / Abajo (pt)</label>
               <input type="number" id="cropY" value="30" min="0" max="300" />
             </div>
-            <div class="field-group" style="flex:1; min-width:120px;">
+            <div class="field-group" style="flex:1; min-width:110px;">
               <label>Izq. / Der. (pt)</label>
               <input type="number" id="cropX" value="25" min="0" max="300" />
             </div>
             <button type="button" class="btn btn-accent" id="btnCrop">Recortar PDF</button>
+            <button type="button" class="btn btn-ok" id="btnCropShare">Compartir</button>
           </div>
         </div>
 
-        <div class="card full">
+        <div class="card full" id="card-sign">
           <span class="card-tag">03.4 · Rúbrica Táctil Visual</span>
           <h2>Firmar PDF (Posición exacta en vista previa)</h2>
-          <p>1) Sube tu PDF y dibuja tu firma. 2) Toca o arrastra sobre la vista previa para colocar la firma justo donde quieras.</p>
+          <p>1) Sube tu PDF y dibuja o carga tu firma guardada. 2) Toca o arrastra sobre la vista previa para situarla justo donde quieras.</p>
           <div class="row">
-            <div class="field-group" style="flex:2; min-width:180px;">
+            <div class="field-group" style="flex:2; min-width:170px;">
               <label>Archivo PDF</label>
               <input type="file" id="signFile" accept="application/pdf" />
             </div>
-            <div class="field-group" style="width:95px;">
-              <label>Ver página</label>
+            <div class="field-group" style="width:88px;">
+              <label>Ver pág.</label>
               <input type="number" id="signPageNum" value="1" min="1" />
             </div>
-            <div class="field-group" style="flex:1; min-width:130px;">
+            <div class="field-group" style="flex:1; min-width:120px;">
               <label>Tamaño firma</label>
               <select id="signScale">
                 <option value="105">Pequeña</option>
@@ -680,7 +819,7 @@
                 <option value="195">Grande</option>
               </select>
             </div>
-            <div class="field-group" style="flex:1; min-width:160px;">
+            <div class="field-group" style="flex:1; min-width:145px;">
               <label>Aplicar en</label>
               <select id="signPages">
                 <option value="selected">Solo página visible</option>
@@ -696,7 +835,9 @@
 
           <div class="row">
             <button type="button" class="btn" id="btnClearSig">Borrar firma</button>
-            <button type="button" class="btn btn-accent" id="btnSign">Estampar y Descargar PDF</button>
+            <button type="button" class="btn" id="btnSaveSigDb">Guardar firma para siempre</button>
+            <button type="button" class="btn btn-accent" id="btnSign">Estampar y Descargar</button>
+            <button type="button" class="btn btn-ok" id="btnSignShare">Compartir</button>
           </div>
 
           <div class="preview-stage" id="signPreviewStage">
@@ -712,10 +853,10 @@
     <!-- ===================================================================== -->
     <section class="panel" id="tab-seguridad">
       <div class="grid-2">
-        <div class="card">
+        <div class="card" id="card-compress">
           <span class="card-tag">04.1 · Optimización</span>
           <h2>Comprimir PDF</h2>
-          <p>Reduce el peso del archivo re-codificando páginas y eliminando metadatos ocultos para enviarlo por email o web.</p>
+          <p>Reduce el peso del archivo re-codificando páginas y conservando su tamaño original para enviarlo por correo o web.</p>
           <div class="field-group">
             <label>Archivo PDF pesado</label>
             <input type="file" id="compFile" accept="application/pdf" />
@@ -728,10 +869,13 @@
               <option value="0.88">Ligero (Alta nitidez · 88%)</option>
             </select>
           </div>
-          <button type="button" class="btn btn-accent" id="btnCompress">Comprimir y Descargar</button>
+          <div class="row">
+            <button type="button" class="btn btn-accent" id="btnCompress">Comprimir y Descargar</button>
+            <button type="button" class="btn btn-ok" id="btnCompressShare">Compartir</button>
+          </div>
         </div>
 
-        <div class="card">
+        <div class="card" id="card-protect">
           <span class="card-tag">04.2 · Cifrado</span>
           <h2>Proteger PDF con clave</h2>
           <p>Añade una contraseña obligatoria de apertura al documento PDF antes de compartirlo.</p>
@@ -743,42 +887,47 @@
             <label>Contraseña de apertura</label>
             <input type="password" id="protPass" placeholder="Escribe una clave segura..." />
           </div>
-          <button type="button" class="btn btn-accent" id="btnProtect">Cifrar y Descargar</button>
+          <div class="row">
+            <button type="button" class="btn btn-accent" id="btnProtect">Cifrar y Descargar</button>
+            <button type="button" class="btn btn-ok" id="btnProtectShare">Compartir</button>
+          </div>
         </div>
 
-        <div class="card full">
-          <span class="card-tag">04.3 · Desbloquear (Unlock PDF)</span>
+        <div class="card full" id="card-unlock">
+          <span class="card-tag">04.3 · Desbloquear PDF</span>
           <h2>Quitar contraseña a un PDF</h2>
           <p>Elimina la clave de un PDF protegido del que conoces la contraseña para abrirlo libremente sin volver a escribirla.</p>
           <div class="row">
-            <div class="field-group" style="flex:2; min-width:190px;">
+            <div class="field-group" style="flex:2; min-width:170px;">
               <label>Archivo PDF protegido</label>
               <input type="file" id="unlockFile" accept="application/pdf" />
             </div>
-            <div class="field-group" style="flex:1; min-width:160px;">
+            <div class="field-group" style="flex:1; min-width:140px;">
               <label>Contraseña actual</label>
               <input type="password" id="unlockPass" placeholder="Clave actual..." />
             </div>
             <button type="button" class="btn btn-accent" id="btnUnlock">Desbloquear PDF</button>
+            <button type="button" class="btn btn-ok" id="btnUnlockShare">Compartir</button>
           </div>
         </div>
 
-        <div class="card full">
-          <span class="card-tag">04.4 · Privacidad Visual Irreversible (Redactar)</span>
+        <div class="card full" id="card-redact">
+          <span class="card-tag">04.4 · Privacidad Visual Irreversible</span>
           <h2>Censurar zonas dibujando rectángulos</h2>
-          <p>Sube el PDF, elige la página y <strong>arrastra con el ratón o dedo</strong> sobre los datos sensibles (DNI, teléfono, IBAN). El documento se aplana para destruir el texto subyacente y que no se pueda recuperar en Word.</p>
+          <p>Sube el PDF, elige la página y <strong>arrastra con el dedo o ratón</strong> sobre los datos sensibles (DNI, teléfono, IBAN). El documento se aplana para destruir el texto subyacente.</p>
           <div class="row">
-            <div class="field-group" style="flex:2; min-width:190px;">
+            <div class="field-group" style="flex:2; min-width:170px;">
               <label>Archivo PDF</label>
               <input type="file" id="redactFile" accept="application/pdf" />
             </div>
-            <div class="field-group" style="width:95px;">
+            <div class="field-group" style="width:90px;">
               <label>Página</label>
               <input type="number" id="redactPageNum" value="1" min="1" />
             </div>
             <button type="button" class="btn" id="btnUndoRedact">Deshacer</button>
             <button type="button" class="btn" id="btnClearRedacts">Limpiar pág.</button>
             <button type="button" class="btn btn-accent" id="btnRedact">Descargar Censurado</button>
+            <button type="button" class="btn btn-ok" id="btnRedactShare">Compartir</button>
           </div>
 
           <div class="preview-stage" id="redactPreviewStage">
@@ -788,28 +937,66 @@
         </div>
       </div>
     </section>
+
+    <!-- Documentos recientes guardados en IndexedDB -->
+    <section class="card" id="recentDocsCard">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <div>
+          <span class="card-tag">Historial Local Persistente</span>
+          <h2>Últimos PDF generados en el dispositivo</h2>
+        </div>
+        <button type="button" class="mini-btn" id="btnClearRecentDocs">Limpiar historial</button>
+      </div>
+      <div class="recent-list" id="recentDocsList">
+        <p>Aún no has generado documentos en este dispositivo.</p>
+      </div>
+    </section>
   </div>
 
   <div class="toast" id="toast"></div>
   <div id="docxPrintContainer"></div>
 
   <script>
-    const { PDFDocument, rgb, degrees, StandardFonts } = PDFLib;
+    const DB_NAME = "BentoPdfDB_v1";
+    const PREFS_KEY = "bentopdf_prefs_v1";
+
+    const PDF_TOOLS_INDEX = [
+      { title: "Unir varios PDF", tab: "tab-estructura", card: "card-merge", kw: "combinar fusionar juntar varios pdf" },
+      { title: "Dividir y Extraer páginas", tab: "tab-estructura", card: "card-split", kw: "separar quitar eliminar extraer paginas" },
+      { title: "Rotar páginas PDF", tab: "tab-estructura", card: "card-rotate", kw: "girar orientacion vertical horizontal" },
+      { title: "Imágenes JPG / PNG / WebP a PDF", tab: "tab-estructura", card: "card-img2pdf", kw: "fotos convertir imagen a pdf" },
+      { title: "Exportar PDF a Imágenes (.ZIP)", tab: "tab-estructura", card: "card-pdf2img", kw: "zip jpg png paginas" },
+      { title: "Word (.docx) a PDF", tab: "tab-office", card: "card-word2pdf", kw: "word docx convertir pdf" },
+      { title: "PDF a Word Editable (.docx)", tab: "tab-office", card: "card-pdf2word", kw: "word editable docx texto" },
+      { title: "Editor Visual: Escribir, Rellenar, Tic, Tapar", tab: "tab-edicion", card: "card-editor", kw: "escribir texto formulario acroform subrayar dibujar" },
+      { title: "Numerar páginas", tab: "tab-edicion", card: "card-num", kw: "paginacion numero pie de pagina" },
+      { title: "Marca de agua permanente", tab: "tab-edicion", card: "card-wm", kw: "proteger dni anti-edicion texto diagonal" },
+      { title: "Recortar márgenes", tab: "tab-edicion", card: "card-crop", kw: "encuadre bordes recortar" },
+      { title: "Firmar PDF visualmente", tab: "tab-edicion", card: "card-sign", kw: "firma rubrica tactil arrastrar" },
+      { title: "Comprimir PDF", tab: "tab-seguridad", card: "card-compress", kw: "peso reducir tamaño optimizar" },
+      { title: "Proteger PDF con contraseña", tab: "tab-seguridad", card: "card-protect", kw: "cifrar clave seguridad" },
+      { title: "Quitar contraseña (Desbloquear)", tab: "tab-seguridad", card: "card-unlock", kw: "desbloquear clave quitar contraseña" },
+      { title: "Censurar zonas de forma irreversible", tab: "tab-seguridad", card: "card-redact", kw: "tapar negro privacidad dni iban" }
+    ];
+
+    let prefs = BentoCore.storage.getJson(PREFS_KEY, {
+      editColor: "#111111",
+      editFontSize: 14,
+      wmText: "SOLO PARA TRÁMITE · COPIA NO VÁLIDA"
+    });
+
+    function savePrefs() {
+      BentoCore.storage.setJson(PREFS_KEY, prefs);
+    }
+
+    function getPdfLib() {
+      return window.PDFLib || {};
+    }
 
     if (window.pdfjsLib) {
       pdfjsLib.GlobalWorkerOptions.workerSrc =
         "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
     }
-
-    document.querySelectorAll(".tab-btn").forEach((btn) => {
-      btn.onclick = () => {
-        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
-        btn.classList.add("active");
-        document.getElementById(btn.dataset.tab).classList.add("active");
-        if (btn.dataset.tab === "tab-edicion") setTimeout(resizeSigCanvas, 60);
-      };
-    });
 
     function notify(msg) {
       const t = document.getElementById("toast");
@@ -819,22 +1006,176 @@
       t._timer = setTimeout(() => t.classList.remove("show"), 3600);
     }
 
-    function downloadBytes(bytes, filename, mime = "application/pdf") {
-      const blob = new Blob([bytes], { type: mime });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    function openPdfDb() {
+      return BentoCore.idb.open(DB_NAME, 1, (db) => {
+        if (!db.objectStoreNames.contains("signatures")) db.createObjectStore("signatures", { keyPath: "id" });
+        if (!db.objectStoreNames.contains("recentDocs")) db.createObjectStore("recentDocs", { keyPath: "id" });
+        if (!db.objectStoreNames.contains("editorDrafts")) db.createObjectStore("editorDrafts", { keyPath: "id" });
+      });
     }
 
+    async function saveRecentDoc(bytes, filename, mime = "application/pdf") {
+      try {
+        const blob = new Blob([bytes], { type: mime });
+        const db = await openPdfDb();
+        await BentoCore.idb.put(db, "recentDocs", {
+          id: `doc-${Date.now()}`,
+          filename,
+          mime,
+          size: blob.size,
+          createdAt: Date.now(),
+          blob
+        });
+        const all = (await BentoCore.idb.getAll(db, "recentDocs")).sort((a, b) => b.createdAt - a.createdAt);
+        for (const extra of all.slice(8)) {
+          await BentoCore.idb.del(db, "recentDocs", extra.id);
+        }
+        db.close();
+        renderRecentDocs();
+      } catch (e) {}
+    }
+
+    async function renderRecentDocs() {
+      const listEl = document.getElementById("recentDocsList");
+      try {
+        const db = await openPdfDb();
+        const docs = (await BentoCore.idb.getAll(db, "recentDocs")).sort((a, b) => b.createdAt - a.createdAt);
+        db.close();
+        if (!docs.length) {
+          listEl.innerHTML = `<p>Aún no has generado documentos en este dispositivo.</p>`;
+          return;
+        }
+        listEl.innerHTML = "";
+        docs.forEach((doc) => {
+          const row = document.createElement("div");
+          row.className = "recent-item";
+          const dt = new Date(doc.createdAt).toLocaleString("es-ES", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+          row.innerHTML = `
+            <div>
+              <strong>${BentoCore.escapeHtml(doc.filename)}</strong>
+              <div style="color:var(--muted); font-size:0.62rem;">${dt} · ${BentoCore.formatBytes(doc.size)}</div>
+            </div>
+            <div class="row">
+              <button type="button" class="mini-btn" data-act="dl">Descargar</button>
+              <button type="button" class="mini-btn" data-act="share">Compartir</button>
+              <button type="button" class="mini-btn" data-act="del">✕</button>
+            </div>
+          `;
+          row.querySelector('[data-act="dl"]').onclick = () => BentoCore.downloadBlob(doc.blob, doc.filename);
+          row.querySelector('[data-act="share"]').onclick = () => BentoCore.shareFile(doc.blob, doc.filename, doc.filename, "Documento PDF generado con Bento PDF");
+          row.querySelector('[data-act="del"]').onclick = async () => {
+            const db2 = await openPdfDb();
+            await BentoCore.idb.del(db2, "recentDocs", doc.id);
+            db2.close();
+            renderRecentDocs();
+          };
+          listEl.appendChild(row);
+        });
+      } catch (e) {}
+    }
+
+    document.getElementById("btnClearRecentDocs").onclick = async () => {
+      try {
+        const db = await openPdfDb();
+        await BentoCore.idb.clear(db, "recentDocs");
+        db.close();
+        renderRecentDocs();
+        notify("Historial local vaciado.");
+      } catch (e) {}
+    };
+
+    async function outputPdfResult(bytes, filename, shouldShare = false, mime = "application/pdf") {
+      const blob = new Blob([bytes], { type: mime });
+      if (mime === "application/pdf") {
+        await saveRecentDoc(bytes, filename, mime);
+      }
+      if (shouldShare) {
+        await BentoCore.shareFile(blob, filename, filename, "Documento procesado con Bento PDF");
+      } else {
+        BentoCore.downloadBlob(blob, filename);
+      }
+    }
+
+    function activateTab(tabId) {
+      document.querySelectorAll(".tab-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.tab === tabId);
+      });
+      document.querySelectorAll(".panel").forEach((p) => {
+        p.classList.toggle("active", p.id === tabId);
+      });
+      if (tabId === "tab-edicion") setTimeout(resizeSigCanvas, 60);
+    }
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.onclick = () => activateTab(btn.dataset.tab);
+    });
+
+    // Buscador instantáneo de herramientas
+    const pdfToolSearch = document.getElementById("pdfToolSearch");
+    const pdfQuickResults = document.getElementById("pdfQuickResults");
+
+    function renderQuickSearch() {
+      const q = pdfToolSearch.value.trim().toLowerCase();
+      if (!q) {
+        pdfQuickResults.classList.remove("open");
+        pdfQuickResults.innerHTML = "";
+        return;
+      }
+      const hits = PDF_TOOLS_INDEX.filter(
+        (t) => t.title.toLowerCase().includes(q) || t.kw.includes(q)
+      );
+      pdfQuickResults.innerHTML = "";
+      if (!hits.length) {
+        pdfQuickResults.innerHTML = `<div class="quick-item"><span class="quick-item-title">Sin coincidencias</span></div>`;
+        pdfQuickResults.classList.add("open");
+        return;
+      }
+      hits.slice(0, 6).forEach((item) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "quick-item";
+        b.innerHTML = `<span class="quick-item-title">${BentoCore.escapeHtml(item.title)}</span><span class="quick-item-meta">IR →</span>`;
+        b.onclick = () => {
+          activateTab(item.tab);
+          pdfQuickResults.classList.remove("open");
+          pdfToolSearch.value = "";
+          const el = document.getElementById(item.card);
+          if (el) {
+            el.scrollIntoView({ behavior: "smooth", block: "center" });
+            el.classList.add("flash-focus");
+            setTimeout(() => el.classList.remove("flash-focus"), 1500);
+          }
+        };
+        pdfQuickResults.appendChild(b);
+      });
+      pdfQuickResults.classList.add("open");
+    }
+
+    pdfToolSearch.addEventListener("input", renderQuickSearch);
+    pdfToolSearch.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        pdfToolSearch.value = "";
+        renderQuickSearch();
+      } else if (e.key === "Enter") {
+        const first = pdfQuickResults.querySelector(".quick-item");
+        if (first) first.click();
+      }
+    });
+
     function hexToRgbNorm(hex) {
+      const { rgb } = getPdfLib();
       const clean = hex.replace("#", "");
       const r = parseInt(clean.substring(0, 2), 16) / 255;
       const g = parseInt(clean.substring(2, 4), 16) / 255;
       const b = parseInt(clean.substring(4, 6), 16) / 255;
       return rgb(r, g, b);
+    }
+
+    function sanitizeWinAnsi(str) {
+      return String(str || "")
+        .replace(/€/g, "EUR")
+        .replace(/[✓✔]/g, "OK")
+        .replace(/[^\x20-\x7E\xA0-\xFF]/g, " ");
     }
 
     function parsePageRange(str, total) {
@@ -858,63 +1199,174 @@
     // =========================================================================
     // 01 · ESTRUCTURA
     // =========================================================================
-    document.getElementById("btnMerge").onclick = async () => {
-      const files = document.getElementById("mergeFiles").files;
-      if (files.length < 2) return notify("Selecciona al menos 2 archivos PDF.");
-      notify("Uniendo documentos...");
-      const merged = await PDFDocument.create();
-      for (const f of files) {
-        const doc = await PDFDocument.load(await f.arrayBuffer());
-        const pages = await merged.copyPages(doc, doc.getPageIndices());
-        pages.forEach((p) => merged.addPage(p));
-      }
-      downloadBytes(await merged.save(), "BentoPDF_Unido.pdf");
-      notify("PDF unido descargado.");
+    let mergeQueueFiles = [];
+
+    function renderMergeList() {
+      const list = document.getElementById("mergeFileList");
+      list.innerHTML = "";
+      if (!mergeQueueFiles.length) return;
+      mergeQueueFiles.forEach((f, idx) => {
+        const div = document.createElement("div");
+        div.className = "merge-item";
+        div.innerHTML = `
+          <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:58%;">${idx + 1}. ${BentoCore.escapeHtml(f.name)}</span>
+          <div class="row">
+            <button type="button" class="mini-btn" data-up="${idx}">↑</button>
+            <button type="button" class="mini-btn" data-dn="${idx}">↓</button>
+            <button type="button" class="mini-btn" data-rm="${idx}">✕</button>
+          </div>
+        `;
+        div.querySelector("[data-up]").onclick = () => {
+          if (idx > 0) {
+            [mergeQueueFiles[idx - 1], mergeQueueFiles[idx]] = [mergeQueueFiles[idx], mergeQueueFiles[idx - 1]];
+            renderMergeList();
+          }
+        };
+        div.querySelector("[data-dn]").onclick = () => {
+          if (idx < mergeQueueFiles.length - 1) {
+            [mergeQueueFiles[idx + 1], mergeQueueFiles[idx]] = [mergeQueueFiles[idx], mergeQueueFiles[idx + 1]];
+            renderMergeList();
+          }
+        };
+        div.querySelector("[data-rm]").onclick = () => {
+          mergeQueueFiles.splice(idx, 1);
+          renderMergeList();
+        };
+        list.appendChild(div);
+      });
+    }
+
+    document.getElementById("mergeFiles").onchange = (e) => {
+      const files = Array.from(e.target.files || []);
+      mergeQueueFiles.push(...files);
+      e.target.value = "";
+      renderMergeList();
     };
 
-    document.getElementById("btnSplit").onclick = async () => {
+    document.getElementById("btnMergeClear").onclick = () => {
+      mergeQueueFiles = [];
+      renderMergeList();
+    };
+
+    async function runMerge(shouldShare) {
+      if (mergeQueueFiles.length < 2) return notify("Añade al menos 2 archivos PDF a la lista.");
+      const { PDFDocument } = getPdfLib();
+      notify("Uniendo documentos...");
+      try {
+        const merged = await PDFDocument.create();
+        for (const f of mergeQueueFiles) {
+          const doc = await PDFDocument.load(await f.arrayBuffer());
+          const pages = await merged.copyPages(doc, doc.getPageIndices());
+          pages.forEach((p) => merged.addPage(p));
+        }
+        await outputPdfResult(await merged.save(), "BentoPDF_Unido.pdf", shouldShare);
+        notify("PDF unido generado.");
+      } catch (err) {
+        notify("Error al unir PDFs (comprueba que no estén cifrados).");
+      }
+    }
+    document.getElementById("btnMerge").onclick = () => runMerge(false);
+    document.getElementById("btnMergeShare").onclick = () => runMerge(true);
+
+    async function runSplit(shouldShare) {
       const file = document.getElementById("splitFile").files[0];
       const range = document.getElementById("splitRange").value;
+      const mode = document.getElementById("splitMode").value;
       if (!file || !range.trim()) return notify("Selecciona un PDF e indica las páginas.");
-      const src = await PDFDocument.load(await file.arrayBuffer());
-      const indices = parsePageRange(range, src.getPageCount());
-      if (!indices.length) return notify("Rango de páginas no válido.");
-      const out = await PDFDocument.create();
-      const pages = await out.copyPages(src, indices);
-      pages.forEach((p) => out.addPage(p));
-      downloadBytes(await out.save(), "BentoPDF_Extraido.pdf");
-      notify(`Extraídas ${indices.length} páginas.`);
-    };
+      const { PDFDocument } = getPdfLib();
+      try {
+        const src = await PDFDocument.load(await file.arrayBuffer());
+        const total = src.getPageCount();
+        const selected = parsePageRange(range, total);
+        const indices = mode === "remove"
+          ? Array.from({ length: total }, (_, i) => i).filter((i) => !selected.includes(i))
+          : selected;
+        if (!indices.length) return notify("No quedan páginas tras aplicar ese rango.");
+        const out = await PDFDocument.create();
+        const pages = await out.copyPages(src, indices);
+        pages.forEach((p) => out.addPage(p));
+        await outputPdfResult(await out.save(), "BentoPDF_Extraido.pdf", shouldShare);
+        notify(`PDF generado con ${indices.length} página(s).`);
+      } catch (err) {
+        notify("Error al dividir el PDF.");
+      }
+    }
+    document.getElementById("btnSplit").onclick = () => runSplit(false);
+    document.getElementById("btnSplitShare").onclick = () => runSplit(true);
 
-    document.getElementById("btnRotate").onclick = async () => {
+    async function runRotate(shouldShare) {
       const file = document.getElementById("rotateFile").files[0];
       if (!file) return notify("Selecciona un PDF.");
-      const deg = Number(document.getElementById("rotateDeg").value);
-      const doc = await PDFDocument.load(await file.arrayBuffer());
-      const indices = parsePageRange(document.getElementById("rotateRange").value, doc.getPageCount());
-      indices.forEach((idx) => {
-        const p = doc.getPage(idx);
-        p.setRotation(degrees((p.getRotation().angle + deg) % 360));
-      });
-      downloadBytes(await doc.save(), "BentoPDF_Rotado.pdf");
-      notify("PDF rotado descargado.");
-    };
+      const { PDFDocument, degrees } = getPdfLib();
+      try {
+        const deg = Number(document.getElementById("rotateDeg").value);
+        const doc = await PDFDocument.load(await file.arrayBuffer());
+        const indices = parsePageRange(document.getElementById("rotateRange").value, doc.getPageCount());
+        indices.forEach((idx) => {
+          const p = doc.getPage(idx);
+          p.setRotation(degrees((p.getRotation().angle + deg) % 360));
+        });
+        await outputPdfResult(await doc.save(), "BentoPDF_Rotado.pdf", shouldShare);
+        notify("PDF rotado guardado.");
+      } catch (err) {
+        notify("No se pudo rotar el PDF.");
+      }
+    }
+    document.getElementById("btnRotate").onclick = () => runRotate(false);
+    document.getElementById("btnRotateShare").onclick = () => runRotate(true);
 
-    document.getElementById("btnImgToPdf").onclick = async () => {
+    async function imageFileToEmbeddable(file, doc) {
+      const bytes = await file.arrayBuffer();
+      const mime = (file.type || "").toLowerCase();
+      if (mime === "image/png" || /\.png$/i.test(file.name)) {
+        return await doc.embedPng(bytes);
+      }
+      if (mime === "image/jpeg" || mime === "image/jpg" || /\.jpe?g$/i.test(file.name)) {
+        return await doc.embedJpg(bytes);
+      }
+      // Conversión automática para WebP, GIF, BMP, etc.
+      const url = URL.createObjectURL(file);
+      try {
+        const img = await new Promise((resolve, reject) => {
+          const el = new Image();
+          el.onload = () => resolve(el);
+          el.onerror = () => reject(new Error("Imagen no compatible"));
+          el.src = url;
+        });
+        const c = document.createElement("canvas");
+        c.width = img.naturalWidth || img.width;
+        c.height = img.naturalHeight || img.height;
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(img, 0, 0);
+        const jpgBlob = await new Promise((res) => c.toBlob(res, "image/jpeg", 0.92));
+        return await doc.embedJpg(await jpgBlob.arrayBuffer());
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    async function runImgToPdf(shouldShare) {
       const files = document.getElementById("imgToPdfFiles").files;
       if (!files.length) return notify("Selecciona al menos una imagen.");
-      const doc = await PDFDocument.create();
-      for (const f of files) {
-        const bytes = await f.arrayBuffer();
-        const img = f.type.includes("png")
-          ? await doc.embedPng(bytes)
-          : await doc.embedJpg(bytes);
-        const page = doc.addPage([img.width, img.height]);
-        page.drawImage(img, { x: 0, y: 0, width: img.width, height: img.height });
+      const { PDFDocument } = getPdfLib();
+      notify("Convirtiendo imágenes a PDF...");
+      try {
+        const doc = await PDFDocument.create();
+        for (const f of files) {
+          const img = await imageFileToEmbeddable(f, doc);
+          const page = doc.addPage([img.width, img.height]);
+          page.drawImage(img, { x: 0, y: 0, width: img.width, height: img.height });
+        }
+        await outputPdfResult(await doc.save(), "BentoPDF_Imagenes.pdf", shouldShare);
+        notify("PDF generado desde imágenes.");
+      } catch (err) {
+        notify("Error al convertir una de las imágenes.");
       }
-      downloadBytes(await doc.save(), "BentoPDF_Imagenes.pdf");
-      notify("PDF generado desde imágenes.");
-    };
+    }
+    document.getElementById("btnImgToPdf").onclick = () => runImgToPdf(false);
+    document.getElementById("btnImgToPdfShare").onclick = () => runImgToPdf(true);
 
     document.getElementById("btnPdfToImg").onclick = async () => {
       const file = document.getElementById("pdfToImgFile").files[0];
@@ -941,7 +1393,7 @@
 
         const zipBlob = await zip.generateAsync({ type: "blob" });
         const outName = file.name.replace(/\.pdf$/i, "") + "_imagenes.zip";
-        downloadBytes(await zipBlob.arrayBuffer(), outName, "application/zip");
+        BentoCore.downloadBlob(zipBlob, outName);
         notify(`ZIP descargado con ${pdf.numPages} imágenes.`);
       } catch (err) {
         notify("Error al exportar imágenes del PDF.");
@@ -954,6 +1406,9 @@
     document.getElementById("btnWordToPdf").onclick = async () => {
       const file = document.getElementById("wordToPdfFile").files[0];
       if (!file) return notify("Selecciona un archivo .docx.");
+      if (!window.docxPreview || typeof window.docxPreview.renderAsync !== "function") {
+        return notify("El motor de Word requiere una primera carga con red.");
+      }
       notify("Maquetando documento Word...");
 
       try {
@@ -963,7 +1418,7 @@
 
         const fitMode = document.getElementById("wordPdfMode").value === "fit";
 
-        await docx.renderAsync(arrayBuffer, container, null, {
+        await window.docxPreview.renderAsync(arrayBuffer, container, null, {
           className: "docx",
           inWrapper: true,
           ignoreWidth: fitMode,
@@ -975,7 +1430,7 @@
         const originalTitle = document.title;
         document.title = file.name.replace(/\.docx$/i, "");
 
-        notify("Elige 'Guardar como PDF' en la ventana que se abre.");
+        notify("Elige 'Guardar como PDF' en la ventana de impresión.");
         setTimeout(() => {
           window.print();
           document.title = originalTitle;
@@ -985,7 +1440,7 @@
       }
     };
 
-    document.getElementById("btnPdfToWord").onclick = async () => {
+    async function runPdfToWord(shouldShare) {
       const file = document.getElementById("pdfToWordFile").files[0];
       if (!file) return notify("Selecciona un archivo PDF.");
       notify("Analizando estructura, títulos y estilos del PDF...");
@@ -1000,7 +1455,6 @@
           const page = await pdf.getPage(p);
           const content = await page.getTextContent();
           const items = content.items.filter((it) => it.str && it.str.trim().length > 0);
-
           if (!items.length) continue;
 
           const heights = items.map((it) => Math.round(Math.abs(it.transform[3]) || it.height || 11));
@@ -1133,28 +1587,48 @@
 
         const blob = await Packer.toBlob(doc);
         const outName = file.name.replace(/\.pdf$/i, "") + ".docx";
-        downloadBytes(
-          await blob.arrayBuffer(),
-          outName,
-          "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-        );
-        notify("Archivo Word (.docx) estructurado descargado.");
+        if (shouldShare) {
+          await BentoCore.shareFile(blob, outName, outName, "Documento Word generado con Bento PDF");
+        } else {
+          BentoCore.downloadBlob(blob, outName);
+        }
+        notify("Archivo Word (.docx) estructurado listo.");
       } catch (err) {
         notify("No se pudo extraer texto del PDF (puede ser un documento escaneado).");
       }
-    };
+    }
+    document.getElementById("btnPdfToWord").onclick = () => runPdfToWord(false);
+    document.getElementById("btnPdfToWordShare").onclick = () => runPdfToWord(true);
 
     // =========================================================================
-    // 03.0 · EDITOR VISUAL DE PDF (ESCRIBIR, RELLENAR, DIBUJAR, DESCARGAR Y ENVIAR)
+    // 03.0 · EDITOR VISUAL DE PDF (SIN PROMPT NATIVO + MARCAS ✓ + ACROFORM)
     // =========================================================================
-    let editTool = "text"; // "text" | "draw" | "whiteout" | "highlight"
+    let editTool = "text"; // "text" | "check" | "draw" | "whiteout" | "highlight"
     let editBaseImg = null;
-    let editOpsByPage = {}; // { [pageNum]: Array<{ type, ... }> }
+    let editOpsByPage = {};
     let currentEditPage = 1;
     let editDrawing = false;
     let editStart = null;
     let editCurrentStroke = null;
-    let editAcroValues = {};
+    let editAcroValues = {}; // { [name]: { type, value } }
+    let pendingTextPoint = null;
+
+    document.getElementById("editColor").value = prefs.editColor || "#111111";
+    document.getElementById("editFontSize").value = prefs.editFontSize || 14;
+    document.getElementById("wmText").value = prefs.wmText || "SOLO PARA TRÁMITE · COPIA NO VÁLIDA";
+
+    document.getElementById("editColor").onchange = (e) => {
+      prefs.editColor = e.target.value;
+      savePrefs();
+    };
+    document.getElementById("editFontSize").onchange = (e) => {
+      prefs.editFontSize = Number(e.target.value) || 14;
+      savePrefs();
+    };
+    document.getElementById("wmText").onchange = (e) => {
+      prefs.wmText = e.target.value;
+      savePrefs();
+    };
 
     document.querySelectorAll("[data-edit-tool]").forEach((btn) => {
       btn.onclick = () => {
@@ -1163,15 +1637,20 @@
         editTool = btn.dataset.editTool;
         const hints = {
           text: "Toca en cualquier punto de la página para escribir texto",
-          draw: "Arrastra con el dedo o ratón para dibujar o marcar casillas",
+          check: "Toca sobre una casilla para estampar una marca de verificación ✓",
+          draw: "Arrastra con el dedo o ratón para dibujar libremente",
           whiteout: "Arrastra para tapar con un bloque blanco antes de escribir",
           highlight: "Arrastra para subrayar en amarillo"
         };
         document.getElementById("editPreviewInfo").textContent = hints[editTool];
+        if (editTool !== "text") {
+          document.getElementById("editorTextFloatBar").classList.remove("active");
+        }
       };
     });
 
     async function inspectAcroFormFields(file) {
+      const { PDFDocument } = getPdfLib();
       const box = document.getElementById("acroformBox");
       const grid = document.getElementById("acroformGrid");
       grid.innerHTML = "";
@@ -1197,15 +1676,49 @@
             inp.type = "text";
             inp.value = f.getText() || "";
             inp.placeholder = `Rellenar ${name}...`;
-            editAcroValues[name] = inp.value;
-            inp.oninput = () => { editAcroValues[name] = inp.value; };
+            editAcroValues[name] = { type: "text", value: inp.value };
+            inp.oninput = () => { editAcroValues[name] = { type: "text", value: inp.value }; };
             wrap.appendChild(lbl);
             wrap.appendChild(inp);
             grid.appendChild(wrap);
+          } else if (typeof f.isChecked === "function") {
+            count++;
+            const wrap = document.createElement("label");
+            wrap.style.cssText = "display:flex; align-items:center; gap:8px; background:var(--surface); border:1px solid var(--border); padding:8px; cursor:pointer;";
+            const chk = document.createElement("input");
+            chk.type = "checkbox";
+            chk.checked = f.isChecked();
+            editAcroValues[name] = { type: "check", value: chk.checked };
+            chk.onchange = () => { editAcroValues[name] = { type: "check", value: chk.checked }; };
+            const sp = document.createElement("span");
+            sp.textContent = name;
+            wrap.appendChild(chk);
+            wrap.appendChild(sp);
+            grid.appendChild(wrap);
+          } else if (typeof f.getOptions === "function") {
+            count++;
+            const opts = f.getOptions() || [];
+            const wrap = document.createElement("div");
+            wrap.className = "field-group";
+            const lbl = document.createElement("label");
+            lbl.textContent = name;
+            const sel = document.createElement("select");
+            opts.forEach((o) => {
+              const opt = document.createElement("option");
+              opt.value = o;
+              opt.textContent = o;
+              sel.appendChild(opt);
+            });
+            const currentSel = typeof f.getSelected === "function" ? f.getSelected() : [];
+            if (currentSel && currentSel.length) sel.value = currentSel[0];
+            editAcroValues[name] = { type: "select", value: sel.value };
+            sel.onchange = () => { editAcroValues[name] = { type: "select", value: sel.value }; };
+            wrap.appendChild(lbl);
+            wrap.appendChild(sel);
+            grid.appendChild(wrap);
           }
         });
-        if (count > 0) box.classList.add("active");
-        else box.classList.remove("active");
+        box.classList.toggle("active", count > 0);
       } catch (e) {
         box.classList.remove("active");
       }
@@ -1257,6 +1770,21 @@
         } else if (op.type === "highlight") {
           ctx.fillStyle = "rgba(255, 230, 0, 0.38)";
           ctx.fillRect(op.x * c.width, op.y * c.height, op.w * c.width, op.h * c.height);
+        } else if (op.type === "check") {
+          const cx = op.x * c.width;
+          const cy = op.y * c.height;
+          const s = ((op.size || 14) / 595) * c.width;
+          ctx.save();
+          ctx.strokeStyle = op.color;
+          ctx.lineWidth = Math.max(2, s * 0.18);
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          ctx.beginPath();
+          ctx.moveTo(cx - s * 0.45, cy);
+          ctx.lineTo(cx - s * 0.12, cy + s * 0.38);
+          ctx.lineTo(cx + s * 0.52, cy - s * 0.4);
+          ctx.stroke();
+          ctx.restore();
         } else if (op.type === "draw" && op.points && op.points.length > 1) {
           ctx.save();
           ctx.strokeStyle = op.color;
@@ -1301,6 +1829,30 @@
       redrawEditPreview();
     };
 
+    document.getElementById("btnConfirmInlineText").onclick = () => {
+      const inp = document.getElementById("editorInlineInput");
+      const text = inp.value.trim();
+      if (!text || !pendingTextPoint) return;
+      if (!editOpsByPage[currentEditPage]) editOpsByPage[currentEditPage] = [];
+      editOpsByPage[currentEditPage].push({
+        type: "text",
+        x: pendingTextPoint.x,
+        y: pendingTextPoint.y,
+        text,
+        size: Number(document.getElementById("editFontSize").value) || 14,
+        color: document.getElementById("editColor").value
+      });
+      inp.value = "";
+      pendingTextPoint = null;
+      document.getElementById("editorTextFloatBar").classList.remove("active");
+      redrawEditPreview();
+    };
+
+    document.getElementById("btnCancelInlineText").onclick = () => {
+      pendingTextPoint = null;
+      document.getElementById("editorTextFloatBar").classList.remove("active");
+    };
+
     const editCanvas = document.getElementById("editPreviewCanvas");
 
     editCanvas.addEventListener("pointerdown", (e) => {
@@ -1311,17 +1863,17 @@
       const size = Number(document.getElementById("editFontSize").value) || 14;
 
       if (editTool === "text") {
-        const text = prompt("Escribe el texto a insertar en este punto:");
-        if (!text || !text.trim()) return;
+        pendingTextPoint = { x: nx, y: ny };
+        const box = document.getElementById("editorTextFloatBar");
+        box.classList.add("active");
+        const inp = document.getElementById("editorInlineInput");
+        inp.focus();
+        return;
+      }
+
+      if (editTool === "check") {
         if (!editOpsByPage[currentEditPage]) editOpsByPage[currentEditPage] = [];
-        editOpsByPage[currentEditPage].push({
-          type: "text",
-          x: nx,
-          y: ny,
-          text: text.trim(),
-          size,
-          color
-        });
+        editOpsByPage[currentEditPage].push({ type: "check", x: nx, y: ny, size, color });
         redrawEditPreview();
         return;
       }
@@ -1392,28 +1944,36 @@
         notify("Selecciona primero un archivo PDF para editar.");
         return null;
       }
-
+      const { PDFDocument, rgb, StandardFonts } = getPdfLib();
       const doc = await PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true });
       const font = await doc.embedFont(StandardFonts.Helvetica);
 
-      // 1. Aplicar valores de AcroForm si existen
       try {
         const form = doc.getForm();
-        Object.entries(editAcroValues).forEach(([fieldName, val]) => {
+        Object.entries(editAcroValues).forEach(([fieldName, entry]) => {
           try {
-            const tf = form.getTextField(fieldName);
-            if (tf) tf.setText(val);
+            if (entry.type === "text") {
+              const tf = form.getTextField(fieldName);
+              if (tf) tf.setText(entry.value);
+            } else if (entry.type === "check") {
+              const cb = form.getCheckBox(fieldName);
+              if (cb) {
+                if (entry.value) cb.check();
+                else cb.uncheck();
+              }
+            } else if (entry.type === "select") {
+              const dd = form.getDropdown(fieldName);
+              if (dd && entry.value) dd.select(entry.value);
+            }
           } catch (e) {}
         });
       } catch (e) {}
 
-      // 2. Aplicar anotaciones visuales por página
       const pages = doc.getPages();
       pages.forEach((page, idx) => {
         const pNum = idx + 1;
         const ops = editOpsByPage[pNum] || [];
         if (!ops.length) return;
-
         const { width, height } = page.getSize();
 
         ops.forEach((op) => {
@@ -1434,6 +1994,24 @@
               color: rgb(1, 0.9, 0),
               opacity: 0.38
             });
+          } else if (op.type === "check") {
+            const col = hexToRgbNorm(op.color);
+            const s = ((op.size || 14) / 595) * width;
+            const cx = op.x * width;
+            const cy = height - op.y * height;
+            const thick = Math.max(1.5, s * 0.16);
+            page.drawLine({
+              start: { x: cx - s * 0.45, y: cy },
+              end: { x: cx - s * 0.12, y: cy - s * 0.38 },
+              thickness: thick,
+              color: col
+            });
+            page.drawLine({
+              start: { x: cx - s * 0.12, y: cy - s * 0.38 },
+              end: { x: cx + s * 0.52, y: cy + s * 0.4 },
+              thickness: thick,
+              color: col
+            });
           } else if (op.type === "draw" && op.points && op.points.length > 1) {
             const strokeColor = hexToRgbNorm(op.color);
             for (let i = 1; i < op.points.length; i++) {
@@ -1449,7 +2027,7 @@
           } else if (op.type === "text") {
             const textColor = hexToRgbNorm(op.color);
             const scaledFontSize = (op.size / 595) * width;
-            const lines = op.text.split("\n");
+            const lines = sanitizeWinAnsi(op.text).split("\n");
             lines.forEach((ln, lineIdx) => {
               page.drawText(ln, {
                 x: op.x * width,
@@ -1471,73 +2049,72 @@
 
     document.getElementById("btnEditDownload").onclick = async () => {
       notify("Generando PDF editado...");
-      const res = await buildEditedPdfBytes();
-      if (!res) return;
-      downloadBytes(res.bytes, res.filename);
-      notify("PDF editado descargado.");
+      try {
+        const res = await buildEditedPdfBytes();
+        if (!res) return;
+        await outputPdfResult(res.bytes, res.filename, false);
+        notify("PDF editado descargado.");
+      } catch (err) {
+        notify("Error al generar el PDF editado.");
+      }
     };
 
     document.getElementById("btnEditShare").onclick = async () => {
       notify("Preparando archivo para enviar...");
-      const res = await buildEditedPdfBytes();
-      if (!res) return;
-
-      const pdfFile = new File([res.bytes], res.filename, { type: "application/pdf" });
-      if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
-        try {
-          await navigator.share({
-            title: res.filename,
-            text: "Documento editado con Bento PDF",
-            files: [pdfFile]
-          });
-          notify("Documento enviado.");
-          return;
-        } catch (e) {
-          if (e.name === "AbortError") return;
-        }
+      try {
+        const res = await buildEditedPdfBytes();
+        if (!res) return;
+        await outputPdfResult(res.bytes, res.filename, true);
+      } catch (err) {
+        notify("Error al preparar el PDF editado.");
       }
-
-      downloadBytes(res.bytes, res.filename);
-      notify("Tu navegador no soporta envío directo; PDF descargado para adjuntar.");
     };
 
     // =========================================================================
     // 03.1 · NUMERAR PÁGINAS
     // =========================================================================
-    document.getElementById("btnNum").onclick = async () => {
+    async function runNumbering(shouldShare) {
       const file = document.getElementById("numFile").files[0];
       if (!file) return notify("Selecciona un PDF.");
-      const doc = await PDFDocument.load(await file.arrayBuffer());
-      const font = await doc.embedFont(StandardFonts.HelveticaBold);
-      const fmt = document.getElementById("numFormat").value;
-      const pos = document.getElementById("numPos").value;
-      const pages = doc.getPages();
-      const total = pages.length;
+      const { PDFDocument, rgb, StandardFonts } = getPdfLib();
+      try {
+        const doc = await PDFDocument.load(await file.arrayBuffer());
+        const font = await doc.embedFont(StandardFonts.HelveticaBold);
+        const fmt = document.getElementById("numFormat").value;
+        const pos = document.getElementById("numPos").value;
+        const pages = doc.getPages();
+        const total = pages.length;
 
-      pages.forEach((page, i) => {
-        const { width } = page.getSize();
-        const label =
-          fmt === "simple" ? `${i + 1}` :
-          fmt === "total" ? `${i + 1} / ${total}` :
-          `Página ${i + 1} de ${total}`;
-        const textWidth = font.widthOfTextAtSize(label, 10);
-        const x =
-          pos === "left" ? 36 :
-          pos === "center" ? (width - textWidth) / 2 :
-          width - textWidth - 36;
-        page.drawText(label, { x, y: 22, size: 10, font, color: rgb(0.15, 0.15, 0.15) });
-      });
+        pages.forEach((page, i) => {
+          const { width } = page.getSize();
+          const label =
+            fmt === "simple" ? `${i + 1}` :
+            fmt === "total" ? `${i + 1} / ${total}` :
+            `Página ${i + 1} de ${total}`;
+          const textWidth = font.widthOfTextAtSize(label, 10);
+          const x =
+            pos === "left" ? 36 :
+            pos === "center" ? (width - textWidth) / 2 :
+            width - textWidth - 36;
+          page.drawText(label, { x, y: 22, size: 10, font, color: rgb(0.15, 0.15, 0.15) });
+        });
 
-      downloadBytes(await doc.save(), "BentoPDF_Numerado.pdf");
-      notify("Páginas numeradas.");
-    };
+        await outputPdfResult(await doc.save(), "BentoPDF_Numerado.pdf", shouldShare);
+        notify("Páginas numeradas.");
+      } catch (err) {
+        notify("No se pudo numerar el PDF.");
+      }
+    }
+    document.getElementById("btnNum").onclick = () => runNumbering(false);
+    document.getElementById("btnNumShare").onclick = () => runNumbering(true);
 
-    // 03.2 · MARCA DE AGUA APLANADA SOBRE PÍXELES (INSEPARABLE EN WORD)
-    document.getElementById("btnWm").onclick = async () => {
+    // 03.2 · MARCA DE AGUA APLANADA SOBRE PÍXELES
+    async function runWatermark(shouldShare) {
       const file = document.getElementById("wmFile").files[0];
       const text = document.getElementById("wmText").value.trim();
       if (!file || !text) return notify("Selecciona un PDF y escribe el texto de protección.");
 
+      const { PDFDocument } = getPdfLib();
       const opacity = Number(document.getElementById("wmOpacity").value);
       const style = document.getElementById("wmStyle").value;
       notify("Aplanando documento con marca de agua permanente...");
@@ -1597,32 +2174,42 @@
           });
         }
 
-        downloadBytes(await outDoc.save(), "BentoPDF_MarcaAgua_Protegido.pdf");
-        notify("PDF protegido y aplanado descargado (marca inseparable).");
+        await outputPdfResult(await outDoc.save(), "BentoPDF_MarcaAgua_Protegido.pdf", shouldShare);
+        notify("PDF protegido y aplanado (marca inseparable).");
       } catch (err) {
         notify("Error al aplicar la marca de agua permanente.");
       }
-    };
+    }
+    document.getElementById("btnWm").onclick = () => runWatermark(false);
+    document.getElementById("btnWmShare").onclick = () => runWatermark(true);
 
-    document.getElementById("btnCrop").onclick = async () => {
+    // 03.3 · RECORTAR MÁRGENES
+    async function runCrop(shouldShare) {
       const file = document.getElementById("cropFile").files[0];
       if (!file) return notify("Selecciona un PDF.");
-      const cx = Number(document.getElementById("cropX").value) || 0;
-      const cy = Number(document.getElementById("cropY").value) || 0;
-      const doc = await PDFDocument.load(await file.arrayBuffer());
+      const { PDFDocument } = getPdfLib();
+      try {
+        const cx = Number(document.getElementById("cropX").value) || 0;
+        const cy = Number(document.getElementById("cropY").value) || 0;
+        const doc = await PDFDocument.load(await file.arrayBuffer());
 
-      doc.getPages().forEach((page) => {
-        const { width, height } = page.getSize();
-        const newW = Math.max(100, width - cx * 2);
-        const newH = Math.max(100, height - cy * 2);
-        page.setCropBox(cx, cy, newW, newH);
-      });
+        doc.getPages().forEach((page) => {
+          const { width, height } = page.getSize();
+          const newW = Math.max(100, width - cx * 2);
+          const newH = Math.max(100, height - cy * 2);
+          page.setCropBox(cx, cy, newW, newH);
+        });
 
-      downloadBytes(await doc.save(), "BentoPDF_Recortado.pdf");
-      notify("Márgenes recortados.");
-    };
+        await outputPdfResult(await doc.save(), "BentoPDF_Recortado.pdf", shouldShare);
+        notify("Márgenes recortados.");
+      } catch (err) {
+        notify("Error al recortar los márgenes.");
+      }
+    }
+    document.getElementById("btnCrop").onclick = () => runCrop(false);
+    document.getElementById("btnCropShare").onclick = () => runCrop(true);
 
-    // Lienzo de firma táctil + Vista previa interactiva
+    // 03.4 · FIRMA TÁCTIL CON PERSISTENCIA EN INDEXEDDB
     const sigCanvas = document.getElementById("sigCanvas");
     const sigCtx = sigCanvas.getContext("2d");
     let sigDrawing = false;
@@ -1649,6 +2236,40 @@
     }
     window.addEventListener("resize", resizeSigCanvas);
     setTimeout(resizeSigCanvas, 120);
+
+    async function loadSavedSignature() {
+      try {
+        const db = await openPdfDb();
+        const rec = await BentoCore.idb.get(db, "signatures", "default");
+        db.close();
+        if (rec && rec.dataUrl) {
+          const img = new Image();
+          img.onload = () => {
+            resizeSigCanvas();
+            sigCtx.drawImage(img, 0, 0, sigCanvas.width, sigCanvas.height);
+            hasSig = true;
+            redrawSignPreview();
+          };
+          img.src = rec.dataUrl;
+        }
+      } catch (e) {}
+    }
+
+    document.getElementById("btnSaveSigDb").onclick = async () => {
+      if (!hasSig) return notify("Dibuja primero tu firma en el recuadro.");
+      try {
+        const db = await openPdfDb();
+        await BentoCore.idb.put(db, "signatures", {
+          id: "default",
+          dataUrl: sigCanvas.toDataURL("image/png"),
+          updatedAt: Date.now()
+        });
+        db.close();
+        notify("Firma guardada en tu dispositivo.");
+      } catch (e) {
+        notify("No se pudo guardar la firma.");
+      }
+    };
 
     sigCanvas.addEventListener("pointerdown", (e) => {
       sigDrawing = true;
@@ -1715,7 +2336,7 @@
         const x = signPosNorm.x * c.width - w / 2;
         const y = signPosNorm.y * c.height - h / 2;
         ctx.drawImage(sigCanvas, x, y, w, h);
-        ctx.strokeStyle = "#d9381e";
+        ctx.strokeStyle = "#d9461a";
         ctx.lineWidth = 1.5;
         ctx.setLineDash([5, 3]);
         ctx.strokeRect(x, y, w, h);
@@ -1739,73 +2360,89 @@
     signPrevCanvas.addEventListener("pointerdown", (e) => { draggingSig = true; updateSignPos(e); });
     signPrevCanvas.addEventListener("pointermove", (e) => { if (draggingSig) updateSignPos(e); });
 
-    document.getElementById("btnSign").onclick = async () => {
+    async function runSign(shouldShare) {
       const file = document.getElementById("signFile").files[0];
       if (!file || !hasSig) return notify("Selecciona un PDF y dibuja tu firma.");
-      const doc = await PDFDocument.load(await file.arrayBuffer());
-      const pngDataUrl = sigCanvas.toDataURL("image/png");
-      const sigImg = await doc.embedPng(pngDataUrl);
-      const mode = document.getElementById("signPages").value;
-      const scaleVal = Number(document.getElementById("signScale").value);
-      const pages = doc.getPages();
-      const selIdx = Math.min(pages.length - 1, Math.max(0, (Number(document.getElementById("signPageNum").value) || 1) - 1));
+      const { PDFDocument } = getPdfLib();
+      try {
+        const doc = await PDFDocument.load(await file.arrayBuffer());
+        const pngDataUrl = sigCanvas.toDataURL("image/png");
+        const sigImg = await doc.embedPng(pngDataUrl);
+        const mode = document.getElementById("signPages").value;
+        const scaleVal = Number(document.getElementById("signScale").value);
+        const pages = doc.getPages();
+        const selIdx = Math.min(pages.length - 1, Math.max(0, (Number(document.getElementById("signPageNum").value) || 1) - 1));
 
-      const targetPages =
-        mode === "all" ? pages :
-        mode === "last" ? [pages[pages.length - 1]] :
-        [pages[selIdx]];
+        const targetPages =
+          mode === "all" ? pages :
+          mode === "last" ? [pages[pages.length - 1]] :
+          [pages[selIdx]];
 
-      targetPages.forEach((page) => {
-        const { width, height } = page.getSize();
-        const w = (scaleVal / 600) * width;
-        const h = (sigCanvas.height / sigCanvas.width) * w;
-        const x = signPosNorm.x * width - w / 2;
-        const y = height - (signPosNorm.y * height) - h / 2;
-        page.drawImage(sigImg, { x, y, width: w, height: h });
-      });
+        targetPages.forEach((page) => {
+          const { width, height } = page.getSize();
+          const w = (scaleVal / 600) * width;
+          const h = (sigCanvas.height / sigCanvas.width) * w;
+          const x = signPosNorm.x * width - w / 2;
+          const y = height - (signPosNorm.y * height) - h / 2;
+          page.drawImage(sigImg, { x, y, width: w, height: h });
+        });
 
-      downloadBytes(await doc.save(), "BentoPDF_Firmado.pdf");
-      notify("PDF firmado descargado.");
-    };
+        await outputPdfResult(await doc.save(), "BentoPDF_Firmado.pdf", shouldShare);
+        notify("PDF firmado generado.");
+      } catch (err) {
+        notify("Error al estampar la firma.");
+      }
+    }
+    document.getElementById("btnSign").onclick = () => runSign(false);
+    document.getElementById("btnSignShare").onclick = () => runSign(true);
 
     // =========================================================================
     // 04 · SEGURIDAD (COMPRESIÓN, CIFRADO, DESBLOQUEO, CENSURA APLANADA)
     // =========================================================================
-    document.getElementById("btnCompress").onclick = async () => {
+    async function runCompress(shouldShare) {
       const file = document.getElementById("compFile").files[0];
       if (!file) return notify("Selecciona un PDF para comprimir.");
+      const { PDFDocument } = getPdfLib();
       const quality = Number(document.getElementById("compQuality").value);
       notify("Comprimiendo páginas en local...");
 
-      const srcPdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
-      const outDoc = await PDFDocument.create();
-      const canvas = document.createElement("canvas");
-      const ctx = canvas.getContext("2d");
+      try {
+        const srcPdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+        const outDoc = await PDFDocument.create();
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
 
-      for (let i = 1; i <= srcPdf.numPages; i++) {
-        const page = await srcPdf.getPage(i);
-        const viewport = page.getViewport({ scale: quality < 0.6 ? 1.15 : 1.45 });
-        canvas.width = viewport.width;
-        canvas.height = viewport.height;
-        await page.render({ canvasContext: ctx, viewport }).promise;
+        for (let i = 1; i <= srcPdf.numPages; i++) {
+          const page = await srcPdf.getPage(i);
+          const origVp = page.getViewport({ scale: 1.0 });
+          const viewport = page.getViewport({ scale: quality < 0.6 ? 1.15 : 1.45 });
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          await page.render({ canvasContext: ctx, viewport }).promise;
 
-        const jpgDataUrl = canvas.toDataURL("image/jpeg", quality);
-        const jpgImg = await outDoc.embedJpg(jpgDataUrl);
-        const newPage = outDoc.addPage([viewport.width, viewport.height]);
-        newPage.drawImage(jpgImg, { x: 0, y: 0, width: viewport.width, height: viewport.height });
+          const jpgDataUrl = canvas.toDataURL("image/jpeg", quality);
+          const jpgImg = await outDoc.embedJpg(jpgDataUrl);
+          const newPage = outDoc.addPage([origVp.width, origVp.height]);
+          newPage.drawImage(jpgImg, { x: 0, y: 0, width: origVp.width, height: origVp.height });
+        }
+
+        const saved = await outDoc.save();
+        const origKB = Math.round(file.size / 1024);
+        const newKB = Math.round(saved.byteLength / 1024);
+        await outputPdfResult(saved, "BentoPDF_Comprimido.pdf", shouldShare);
+        notify(`Comprimido: ${origKB} KB → ${newKB} KB`);
+      } catch (err) {
+        notify("Error al comprimir el PDF.");
       }
+    }
+    document.getElementById("btnCompress").onclick = () => runCompress(false);
+    document.getElementById("btnCompressShare").onclick = () => runCompress(true);
 
-      const saved = await outDoc.save();
-      const origKB = Math.round(file.size / 1024);
-      const newKB = Math.round(saved.byteLength / 1024);
-      downloadBytes(saved, "BentoPDF_Comprimido.pdf");
-      notify(`Comprimido: ${origKB} KB → ${newKB} KB`);
-    };
-
-    document.getElementById("btnProtect").onclick = async () => {
+    async function runProtect(shouldShare) {
       const file = document.getElementById("protFile").files[0];
       const pass = document.getElementById("protPass").value;
       if (!file || !pass) return notify("Selecciona un PDF y escribe una contraseña.");
+      const { PDFDocument } = getPdfLib();
       notify("Cifrando PDF con contraseña...");
       try {
         const srcDoc = await PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true });
@@ -1828,29 +2465,34 @@
         });
 
         const pdfBytes = await outDoc.save({ useObjectStreams: false });
-        downloadBytes(pdfBytes, "BentoPDF_Protegido.pdf");
-        notify("PDF cifrado con clave descargado.");
+        await outputPdfResult(pdfBytes, "BentoPDF_Protegido.pdf", shouldShare);
+        notify("PDF cifrado con clave listo.");
       } catch (err) {
         notify("Error al cifrar: " + (err.message || "formato no compatible"));
       }
-    };
+    }
+    document.getElementById("btnProtect").onclick = () => runProtect(false);
+    document.getElementById("btnProtectShare").onclick = () => runProtect(true);
 
-    document.getElementById("btnUnlock").onclick = async () => {
+    async function runUnlock(shouldShare) {
       const file = document.getElementById("unlockFile").files[0];
       const pass = document.getElementById("unlockPass").value;
       if (!file || !pass) return notify("Selecciona el PDF protegido y escribe su contraseña.");
+      const { PDFDocument } = getPdfLib();
       notify("Desbloqueando PDF...");
       try {
         const srcDoc = await PDFDocument.load(await file.arrayBuffer(), { password: pass });
         const cleanDoc = await PDFDocument.create();
         const pages = await cleanDoc.copyPages(srcDoc, srcDoc.getPageIndices());
         pages.forEach((p) => cleanDoc.addPage(p));
-        downloadBytes(await cleanDoc.save(), "BentoPDF_Desbloqueado.pdf");
+        await outputPdfResult(await cleanDoc.save(), "BentoPDF_Desbloqueado.pdf", shouldShare);
         notify("PDF desbloqueado sin contraseña.");
       } catch (err) {
         notify("Contraseña incorrecta o cifrado no soportado.");
       }
-    };
+    }
+    document.getElementById("btnUnlock").onclick = () => runUnlock(false);
+    document.getElementById("btnUnlockShare").onclick = () => runUnlock(true);
 
     let redactBaseImg = null;
     let redactBoxesByPage = {};
@@ -1896,7 +2538,7 @@
       const list = redactBoxesByPage[currentRedactPage] || [];
       list.forEach((b) => ctx.fillRect(b.x * c.width, b.y * c.height, b.w * c.width, b.h * c.height));
       if (tempBox) {
-        ctx.fillStyle = "rgba(217, 56, 30, 0.45)";
+        ctx.fillStyle = "rgba(217, 70, 26, 0.45)";
         ctx.fillRect(tempBox.x * c.width, tempBox.y * c.height, tempBox.w * c.width, tempBox.h * c.height);
       }
     }
@@ -1960,51 +2602,78 @@
       redrawRedactPreview();
     });
 
-    document.getElementById("btnRedact").onclick = async () => {
+    async function runRedact(shouldShare) {
       const file = document.getElementById("redactFile").files[0];
       const totalMarks = Object.values(redactBoxesByPage).reduce((acc, arr) => acc + arr.length, 0);
       if (!file || !totalMarks) return notify("Sube un PDF y dibuja al menos un bloque negro sobre la vista previa.");
 
+      const { PDFDocument } = getPdfLib();
       notify("Censurando y aplanando documento de forma irreversible...");
-      const srcPdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
-      const outDoc = await PDFDocument.create();
-      const canvas = document.createElement("canvas");
-      const ctx = canvas.getContext("2d");
+      try {
+        const srcPdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+        const outDoc = await PDFDocument.create();
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
 
-      for (let i = 1; i <= srcPdf.numPages; i++) {
-        const page = await srcPdf.getPage(i);
-        const origVp = page.getViewport({ scale: 1.0 });
-        const renderVp = page.getViewport({ scale: 2.0 });
-        canvas.width = renderVp.width;
-        canvas.height = renderVp.height;
+        for (let i = 1; i <= srcPdf.numPages; i++) {
+          const page = await srcPdf.getPage(i);
+          const origVp = page.getViewport({ scale: 1.0 });
+          const renderVp = page.getViewport({ scale: 2.0 });
+          canvas.width = renderVp.width;
+          canvas.height = renderVp.height;
 
-        await page.render({ canvasContext: ctx, viewport: renderVp }).promise;
+          await page.render({ canvasContext: ctx, viewport: renderVp }).promise;
 
-        const boxes = redactBoxesByPage[i] || [];
-        ctx.fillStyle = "#000000";
-        boxes.forEach((b) => {
-          ctx.fillRect(
-            b.x * canvas.width,
-            b.y * canvas.height,
-            b.w * canvas.width,
-            b.h * canvas.height
-          );
-        });
+          const boxes = redactBoxesByPage[i] || [];
+          ctx.fillStyle = "#000000";
+          boxes.forEach((b) => {
+            ctx.fillRect(
+              b.x * canvas.width,
+              b.y * canvas.height,
+              b.w * canvas.width,
+              b.h * canvas.height
+            );
+          });
 
-        const jpgDataUrl = canvas.toDataURL("image/jpeg", 0.92);
-        const jpgImg = await outDoc.embedJpg(jpgDataUrl);
-        const newPage = outDoc.addPage([origVp.width, origVp.height]);
-        newPage.drawImage(jpgImg, {
-          x: 0,
-          y: 0,
-          width: origVp.width,
-          height: origVp.height
-        });
+          const jpgDataUrl = canvas.toDataURL("image/jpeg", 0.92);
+          const jpgImg = await outDoc.embedJpg(jpgDataUrl);
+          const newPage = outDoc.addPage([origVp.width, origVp.height]);
+          newPage.drawImage(jpgImg, {
+            x: 0,
+            y: 0,
+            width: origVp.width,
+            height: origVp.height
+          });
+        }
+
+        await outputPdfResult(await outDoc.save(), "BentoPDF_Censurado.pdf", shouldShare);
+        notify(`PDF censurado e irrecuperable listo (${totalMarks} zona/s).`);
+      } catch (err) {
+        notify("Error al censurar el documento.");
       }
+    }
+    document.getElementById("btnRedact").onclick = () => runRedact(false);
+    document.getElementById("btnRedactShare").onclick = () => runRedact(true);
 
-      downloadBytes(await outDoc.save(), "BentoPDF_Censurado.pdf");
-      notify(`PDF censurado e irrecuperable descargado (${totalMarks} zona/s).`);
-    };
+    BentoCore.mountAppBar({
+      appId: "pdf",
+      appName: "Bento PDF",
+      onBack: () => {
+        if (pdfQuickResults.classList.contains("open")) {
+          pdfQuickResults.classList.remove("open");
+          return true;
+        }
+        const floatBar = document.getElementById("editorTextFloatBar");
+        if (floatBar.classList.contains("active")) {
+          floatBar.classList.remove("active");
+          return true;
+        }
+        return false;
+      }
+    });
+
+    loadSavedSignature();
+    renderRecentDocs();
 
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {

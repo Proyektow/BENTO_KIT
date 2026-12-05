@@ -2,37 +2,28 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#f5f5f3" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
-  <title>BentoNutri · Etiqueta, OCR, Carro, Tickets, Despensa y Listas</title>
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>Bento Nutri · Súper, Macros, Recetas y Despensa</title>
 
+  <link rel="stylesheet" href="../shared/bento-core.css" />
+  <script src="../shared/bento-core.js"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 
   <style>
-    :root {
-      --bg: #f5f5f3;
-      --surface: #ffffff;
-      --ink: #111111;
-      --muted: #5e5e5a;
-      --border: #dcdcd6;
-      --accent: #d9381e;
-      --accent-hover: #b82d16;
-      --warn: #d97706;
-      --ok: #1b7a3d;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      --sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Inter", Arial, sans-serif;
-    }
-
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
     body {
       font-family: var(--sans);
       background: var(--bg);
       color: var(--ink);
-      min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       justify-content: center;
       -webkit-font-smoothing: antialiased;
@@ -40,11 +31,11 @@
 
     .container {
       width: 100%;
-      max-width: 880px;
-      padding: 20px 14px 110px;
+      max-width: 900px;
+      padding: 16px 14px calc(105px + env(safe-area-inset-bottom));
       display: flex;
       flex-direction: column;
-      gap: 15px;
+      gap: 14px;
     }
 
     header {
@@ -52,13 +43,13 @@
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 10px;
-      padding-bottom: 12px;
-      border-bottom: 2px solid var(--ink);
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--border-strong);
     }
 
     .brand h1 {
-      font-size: 1.2rem;
+      font-size: 1.15rem;
       font-weight: 800;
       letter-spacing: 0.06em;
       text-transform: uppercase;
@@ -68,36 +59,26 @@
 
     .brand p {
       font-family: var(--mono);
-      font-size: 0.65rem;
+      font-size: 0.64rem;
       color: var(--muted);
       text-transform: uppercase;
-      margin-top: 3px;
-    }
-
-    .badge-net {
-      font-family: var(--mono);
-      font-size: 0.64rem;
-      font-weight: 700;
-      padding: 5px 9px;
-      border: 1px solid var(--warn);
-      color: var(--warn);
-      background: var(--surface);
-      text-transform: uppercase;
+      margin-top: 2px;
     }
 
     .tabs {
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(6, 1fr);
       gap: 6px;
     }
 
     .tab-btn {
       background: var(--surface);
-      border: 1px solid var(--ink);
+      border: 1px solid var(--border-strong);
       color: var(--ink);
-      padding: 10px 6px;
+      padding: 9px 5px;
+      min-height: 36px;
       font-family: var(--mono);
-      font-size: 0.63rem;
+      font-size: 0.6rem;
       font-weight: 700;
       text-transform: uppercase;
       cursor: pointer;
@@ -109,21 +90,21 @@
       border-bottom: 3px solid var(--accent);
     }
 
-    .panel { display: none; flex-direction: column; gap: 14px; }
+    .panel { display: none; flex-direction: column; gap: 13px; }
     .panel.active { display: flex; }
 
     .card {
       background: var(--surface);
-      border: 1px solid var(--ink);
-      padding: 16px;
+      border: 1px solid var(--border-strong);
+      padding: 14px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 11px;
     }
 
     .section-tag {
       font-family: var(--mono);
-      font-size: 0.65rem;
+      font-size: 0.64rem;
       font-weight: 800;
       color: var(--accent);
       text-transform: uppercase;
@@ -131,43 +112,45 @@
 
     .desc-text {
       font-family: var(--mono);
-      font-size: 0.68rem;
+      font-size: 0.67rem;
       color: var(--muted);
       line-height: 1.45;
     }
 
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
-    .input, select {
+    .input, select, input[type="date"], input[type="number"], input[type="text"] {
       width: 100%;
+      min-width: 0;
       background: var(--bg);
-      border: 1px solid var(--ink);
-      padding: 9px 10px;
+      border: 1px solid var(--border-strong);
+      padding: 8px 10px;
       font-family: var(--mono);
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       color: var(--ink);
       outline: none;
     }
 
-    .input:focus, select:focus {
+    .input:focus, select:focus, input:focus {
       background: var(--surface);
       border-color: var(--accent);
     }
 
     .btn {
       background: var(--surface);
-      border: 1px solid var(--ink);
+      border: 1px solid var(--border-strong);
       color: var(--ink);
-      padding: 9px 12px;
+      padding: 8px 11px;
+      min-height: 34px;
       font-family: var(--mono);
-      font-size: 0.66rem;
+      font-size: 0.65rem;
       font-weight: 700;
       text-transform: uppercase;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 5px;
     }
 
     .btn:hover:not(:disabled) { background: var(--ink); color: var(--surface); }
@@ -195,7 +178,6 @@
       color: #ffffff;
     }
 
-    /* Visor de cámara */
     .scanner-box {
       display: none;
       flex-direction: column;
@@ -203,7 +185,7 @@
       gap: 10px;
       background: #111111;
       padding: 12px;
-      border: 1px solid var(--ink);
+      border: 1px solid var(--border-strong);
     }
 
     .scanner-box.active { display: flex; }
@@ -221,29 +203,27 @@
       max-width: 420px;
     }
 
-    /* Alertas personales prioritarias */
     .personal-alert-box {
       display: none;
       background: var(--accent);
       color: #ffffff;
-      padding: 12px 14px;
-      border: 2px solid var(--ink);
+      padding: 11px 13px;
+      border: 2px solid var(--border-strong);
       font-family: var(--mono);
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       font-weight: 800;
       line-height: 1.45;
     }
 
     .personal-alert-box.show { display: block; }
 
-    /* Caja de Precio Unitario (€/kg o €/L) e Inflación Personal */
     .price-unit-box {
       background: var(--bg);
-      border: 1px solid var(--ink);
-      padding: 12px;
+      border: 1px solid var(--border-strong);
+      padding: 11px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 9px;
     }
 
     .price-grid {
@@ -255,7 +235,7 @@
 
     .unit-highlight {
       background: var(--surface);
-      border: 1px solid var(--ink);
+      border: 1px solid var(--border-strong);
       padding: 8px 10px;
       font-family: var(--mono);
       display: flex;
@@ -267,46 +247,45 @@
 
     .inflation-badge {
       font-family: var(--mono);
-      font-size: 0.68rem;
+      font-size: 0.67rem;
       font-weight: 700;
       padding: 6px 9px;
       border-left: 4px solid var(--ok);
-      background: #eaf7ee;
+      background: var(--ok-soft);
       color: var(--ok);
     }
 
     .inflation-badge.up {
       border-left-color: var(--accent);
-      background: #fdecea;
+      background: var(--danger-soft);
       color: var(--accent);
     }
 
     .inflation-badge.same {
       border-left-color: var(--muted);
-      background: var(--surface);
+      background: var(--surface-2);
       color: var(--muted);
     }
 
-    /* Cabecera producto */
     .product-header {
       display: flex;
-      gap: 14px;
+      gap: 12px;
       align-items: center;
       flex-wrap: wrap;
     }
 
     .product-img {
-      width: 88px;
-      height: 88px;
+      width: 84px;
+      height: 84px;
       object-fit: contain;
-      border: 1px solid var(--ink);
+      border: 1px solid var(--border-strong);
       background: #ffffff;
       padding: 4px;
     }
 
     .verdict-banner {
-      padding: 12px 14px;
-      border: 2px solid var(--ink);
+      padding: 11px 13px;
+      border: 2px solid var(--border-strong);
       font-family: var(--mono);
       display: flex;
       justify-content: space-between;
@@ -315,31 +294,31 @@
       gap: 8px;
     }
 
-    .verdict-good { background: #eaf7ee; border-color: var(--ok); color: var(--ok); }
-    .verdict-mid { background: #fef6e7; border-color: var(--warn); color: #9a5304; }
-    .verdict-bad { background: #fdecea; border-color: var(--accent); color: var(--accent); }
+    .verdict-good { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+    .verdict-mid { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); }
+    .verdict-bad { background: var(--danger-soft); border-color: var(--accent); color: var(--accent); }
 
     .badges-row {
       display: flex;
-      gap: 8px;
+      gap: 7px;
       flex-wrap: wrap;
     }
 
     .score-pill {
       font-family: var(--mono);
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       font-weight: 800;
-      padding: 5px 10px;
-      border: 1px solid var(--ink);
+      padding: 4px 9px;
+      border: 1px solid var(--border-strong);
       background: var(--bg);
+      color: var(--ink);
       text-transform: uppercase;
     }
 
-    /* Tabla Nutricional Oficial tipo Envase */
     .label-box {
-      border: 2px solid var(--ink);
-      background: #ffffff;
-      padding: 12px;
+      border: 2px solid var(--border-strong);
+      background: var(--surface);
+      padding: 11px;
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -351,12 +330,12 @@
       align-items: center;
       flex-wrap: wrap;
       gap: 8px;
-      border-bottom: 3px solid var(--ink);
+      border-bottom: 3px solid var(--border-strong);
       padding-bottom: 6px;
     }
 
     .label-title {
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       font-weight: 900;
       text-transform: uppercase;
       letter-spacing: 0.03em;
@@ -367,7 +346,7 @@
       align-items: center;
       gap: 6px;
       font-family: var(--mono);
-      font-size: 0.66rem;
+      font-size: 0.65rem;
       font-weight: 700;
     }
 
@@ -375,14 +354,14 @@
       width: 100%;
       border-collapse: collapse;
       font-family: var(--mono);
-      font-size: 0.74rem;
+      font-size: 0.72rem;
     }
 
     .nutri-table th {
       text-align: right;
       padding: 6px 8px;
-      border-bottom: 2px solid var(--ink);
-      font-size: 0.66rem;
+      border-bottom: 2px solid var(--border-strong);
+      font-size: 0.64rem;
       text-transform: uppercase;
       color: var(--muted);
     }
@@ -390,7 +369,7 @@
     .nutri-table th:first-child { text-align: left; }
 
     .nutri-table td {
-      padding: 7px 8px;
+      padding: 6px 8px;
       border-bottom: 1px solid var(--border);
       text-align: right;
       font-weight: 700;
@@ -402,13 +381,13 @@
     }
 
     .nutri-table tr.sub-row td:first-child {
-      padding-left: 22px;
+      padding-left: 20px;
       font-weight: 400;
       color: var(--muted);
     }
 
     .nutri-table tr.major-row td {
-      border-bottom: 2px solid var(--ink);
+      border-bottom: 2px solid var(--border-strong);
       font-weight: 800;
     }
 
@@ -420,7 +399,7 @@
 
     .alert-tag {
       font-family: var(--mono);
-      font-size: 0.7rem;
+      font-size: 0.69rem;
       padding: 7px 10px;
       border-left: 4px solid var(--accent);
       background: var(--bg);
@@ -430,20 +409,19 @@
     .alert-tag.ok { border-left-color: var(--ok); }
     .alert-tag.warn { border-left-color: var(--warn); }
 
-    /* Aditivos explicados */
     .additives-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
       gap: 6px;
     }
 
     .add-chip {
       background: var(--bg);
       border: 1px solid var(--border);
-      border-left: 4px solid var(--ink);
+      border-left: 4px solid var(--border-strong);
       padding: 7px 9px;
       font-family: var(--mono);
-      font-size: 0.66rem;
+      font-size: 0.65rem;
       line-height: 1.35;
     }
 
@@ -462,14 +440,13 @@
     }
 
     .hl-crit {
-      background: #fdecea;
+      background: var(--danger-soft);
       color: var(--accent);
       font-weight: 800;
       padding: 1px 4px;
       border-bottom: 1px solid var(--accent);
     }
 
-    /* Alternativas, Listas y Pasillos */
     .alt-list {
       display: flex;
       flex-direction: column;
@@ -477,7 +454,7 @@
     }
 
     .aisle-group {
-      border: 1px solid var(--ink);
+      border: 1px solid var(--border-strong);
       background: var(--bg);
       padding: 10px;
       display: flex;
@@ -487,7 +464,7 @@
 
     .aisle-header {
       font-family: var(--mono);
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       font-weight: 800;
       text-transform: uppercase;
       color: var(--ink);
@@ -499,9 +476,9 @@
 
     .alt-item {
       background: var(--surface);
-      border: 1px solid var(--ink);
+      border: 1px solid var(--border-strong);
       border-left: 4px solid var(--ok);
-      padding: 10px 12px;
+      padding: 9px 11px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -517,14 +494,14 @@
       align-items: center;
       gap: 10px;
       flex: 1;
-      min-width: 200px;
+      min-width: 180px;
     }
 
     .alt-thumb {
-      width: 50px;
-      height: 50px;
+      width: 48px;
+      height: 48px;
       object-fit: contain;
-      background: #fff;
+      background: #ffffff;
       border: 1px solid var(--border);
     }
 
@@ -532,9 +509,9 @@
       display: none;
       flex-direction: column;
       gap: 10px;
-      border: 2px solid var(--ink);
+      border: 2px solid var(--border-strong);
       background: var(--bg);
-      padding: 12px;
+      padding: 11px;
       margin-top: 4px;
     }
 
@@ -543,20 +520,18 @@
     .cmp-win { color: var(--ok); font-weight: 800; }
     .cmp-lose { color: var(--accent); }
 
-    /* Despensa y caducidades */
     .expiry-pill {
       font-family: var(--mono);
-      font-size: 0.62rem;
+      font-size: 0.6rem;
       font-weight: 800;
       padding: 3px 7px;
-      border: 1px solid var(--ink);
+      border: 1px solid var(--border-strong);
       text-transform: uppercase;
     }
-    .expiry-ok { background: #eaf7ee; color: var(--ok); border-color: var(--ok); }
-    .expiry-soon { background: #fef6e7; color: #9a5304; border-color: var(--warn); }
-    .expiry-expired { background: #fdecea; color: var(--accent); border-color: var(--accent); }
+    .expiry-ok { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+    .expiry-soon { background: var(--warn-soft); color: var(--warn); border-color: var(--warn); }
+    .expiry-expired { background: var(--danger-soft); color: var(--accent); border-color: var(--accent); }
 
-    /* Perfil dietético checkboxes */
     .pref-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -568,10 +543,10 @@
       align-items: center;
       gap: 9px;
       background: var(--bg);
-      border: 1px solid var(--ink);
-      padding: 10px 12px;
+      border: 1px solid var(--border-strong);
+      padding: 9px 11px;
       font-family: var(--mono);
-      font-size: 0.7rem;
+      font-size: 0.69rem;
       font-weight: 700;
       cursor: pointer;
       user-select: none;
@@ -583,7 +558,54 @@
       accent-color: var(--accent);
     }
 
-    /* Barra Flotante de Carro en Vivo */
+    /* Diario nutricional, Macros, Agua y Peso */
+    .macro-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .macro-box {
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .macro-head {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 0.66rem;
+      font-weight: 800;
+    }
+
+    .macro-bar {
+      width: 100%;
+      height: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      overflow: hidden;
+    }
+
+    .macro-fill {
+      height: 100%;
+      background: var(--ok);
+      transition: width 0.2s;
+    }
+
+    .macro-fill.over { background: var(--accent); }
+    .macro-fill.water { background: #1d6fa5; }
+
+    .chart-svg-box {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      padding: 10px;
+    }
+
     .live-cart-bar {
       position: fixed;
       bottom: 0;
@@ -592,7 +614,7 @@
       background: var(--ink);
       color: var(--surface);
       border-top: 3px solid var(--ok);
-      padding: 10px 14px;
+      padding: 9px 14px calc(9px + env(safe-area-inset-bottom));
       z-index: 45;
       display: flex;
       justify-content: center;
@@ -601,31 +623,32 @@
     .live-cart-bar.warn-limit {
       border-top-color: var(--warn);
       background: #2b1d07;
+      color: #ffffff;
     }
 
     .live-cart-bar.over-limit {
       border-top-color: var(--accent);
       background: #330b05;
+      color: #ffffff;
     }
 
     .live-cart-inner {
       width: 100%;
-      max-width: 880px;
+      max-width: 900px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
       flex-wrap: wrap;
       font-family: var(--mono);
-      font-size: 0.72rem;
+      font-size: 0.7rem;
     }
 
-    /* Modal Carro en Vivo */
     .modal-overlay {
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(17, 17, 17, 0.78);
+      background: rgba(11, 14, 12, 0.78);
       z-index: 60;
       padding: 14px;
       align-items: center;
@@ -636,12 +659,13 @@
 
     .modal-box {
       background: var(--bg);
-      border: 2px solid var(--ink);
+      color: var(--ink);
+      border: 2px solid var(--border-strong);
       width: 100%;
       max-width: 580px;
-      max-height: 88vh;
+      max-height: 88dvh;
       overflow-y: auto;
-      padding: 18px;
+      padding: 16px;
       display: flex;
       flex-direction: column;
       gap: 12px;
@@ -649,7 +673,7 @@
 
     .toast {
       position: fixed;
-      bottom: 66px;
+      bottom: calc(68px + env(safe-area-inset-bottom));
       left: 50%;
       transform: translateX(-50%);
       background: var(--ink);
@@ -657,17 +681,19 @@
       border-left: 4px solid var(--accent);
       padding: 10px 16px;
       font-family: var(--mono);
-      font-size: 0.72rem;
-      z-index: 70;
+      font-size: 0.7rem;
+      z-index: 260;
       display: none;
+      max-width: 92vw;
     }
 
     .toast.show { display: block; }
 
     @media (max-width: 640px) {
-      .tabs { grid-template-columns: repeat(2, 1fr); }
+      .tabs { grid-template-columns: repeat(3, 1fr); }
       .pref-grid { grid-template-columns: 1fr; }
       .price-grid { grid-template-columns: 1fr; }
+      .macro-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -676,17 +702,17 @@
     <header>
       <div class="brand">
         <h1><span>BENTO</span> NUTRI</h1>
-        <p>Escáner · Precio/Kg · Carro · Tickets · Despensa · Listas</p>
+        <p>Escáner · Macros · Recetas · Peso · Carro · Despensa</p>
       </div>
-      <div class="badge-net">● Cámara + API + OCR + Carro</div>
     </header>
 
     <nav class="tabs">
-      <button type="button" class="tab-btn active" data-tab="tab-scan">01 · Escáner / Buscar</button>
-      <button type="button" class="tab-btn" data-tab="tab-ocr">02 · OCR Etiqueta / Ticket</button>
-      <button type="button" class="tab-btn" data-tab="tab-lists">03 · Listas / Súper</button>
-      <button type="button" class="tab-btn" data-tab="tab-pantry">04 · Mi Despensa</button>
-      <button type="button" class="tab-btn" data-tab="tab-prefs">05 · Perfil Alertas</button>
+      <button type="button" class="tab-btn active" data-tab="tab-scan">01 · Escáner</button>
+      <button type="button" class="tab-btn" data-tab="tab-ocr">02 · Etiqueta / Ticket</button>
+      <button type="button" class="tab-btn" data-tab="tab-lists">03 · Listas Súper</button>
+      <button type="button" class="tab-btn" data-tab="tab-pantry">04 · Despensa</button>
+      <button type="button" class="tab-btn" data-tab="tab-prefs">05 · Alertas</button>
+      <button type="button" class="tab-btn" data-tab="tab-diary">06 · Diario / Salud</button>
     </nav>
 
     <!-- ===================================================================== -->
@@ -721,13 +747,11 @@
           <button type="button" class="btn" id="btnStopScan">Cerrar cámara</button>
         </div>
 
-        <!-- Buscar por código de barras -->
         <div class="row">
           <input type="text" id="barcodeInput" class="input" style="flex:1; min-width:160px;" inputmode="numeric" placeholder="Código de barras (EAN-13)..." />
-          <button type="button" class="btn" id="btnLookupCode">Leer EAN</button>
+          <button type="button" class="btn" id="btnLookupCode">Leer código</button>
         </div>
 
-        <!-- Buscar por texto / nombre del producto -->
         <div class="row">
           <input type="text" id="searchQueryInput" class="input" style="flex:1; min-width:160px;" placeholder="Buscar por nombre (ej: yogur griego, galletas avena)..." />
           <button type="button" class="btn btn-accent" id="btnSearchText">Buscar Producto</button>
@@ -736,20 +760,18 @@
         <div class="alt-list" id="searchResultsList" style="display:none;"></div>
       </div>
 
-      <!-- TARJETA DE RESULTADO -->
       <div class="card" id="resultCard" style="display:none;">
-        <!-- Aviso rojo prioritario si choca con Perfil de Alertas -->
         <div class="personal-alert-box" id="personalAlertBox"></div>
 
         <div class="verdict-banner" id="verdictBanner">
-          <strong id="verdictTitle" style="font-size:0.95rem; text-transform:uppercase;">ANALIZANDO...</strong>
-          <span id="verdictSubtitle" style="font-size:0.72rem;"></span>
+          <strong id="verdictTitle" style="font-size:0.92rem; text-transform:uppercase;">ANALIZANDO...</strong>
+          <span id="verdictSubtitle" style="font-size:0.7rem;"></span>
         </div>
 
         <div class="product-header">
           <img id="prodImg" class="product-img" src="" alt="Producto" style="display:none;" />
-          <div style="flex:1; min-width:200px;">
-            <div style="font-size:1.05rem; font-weight:800;" id="prodName">—</div>
+          <div style="flex:1; min-width:190px;">
+            <div style="font-size:1.02rem; font-weight:800;" id="prodName">—</div>
             <div class="desc-text" id="prodBrand">—</div>
             <div class="badges-row" style="margin-top:8px;">
               <span class="score-pill" id="badgeNutriscore">Nutri-Score: ?</span>
@@ -758,13 +780,13 @@
             </div>
             <div class="row" style="margin-top:10px;">
               <button type="button" class="btn btn-accent" id="btnAddToCart" style="padding:6px 10px; font-size:0.62rem;">+ Meter al Carro</button>
+              <button type="button" class="btn btn-ok" id="btnAddToDiary" style="padding:6px 10px; font-size:0.62rem;">+ Diario Hoy</button>
               <button type="button" class="btn btn-ok" id="btnSaveApproved" style="padding:6px 10px; font-size:0.62rem;">+ Lista Compra</button>
               <button type="button" class="btn" id="btnSaveBlacklisted" style="padding:6px 10px; font-size:0.62rem;">✕ Lista Negra</button>
             </div>
           </div>
         </div>
 
-        <!-- CALCULADORA DE PRECIO POR KILO / LITRO E INFLACIÓN PERSONAL -->
         <div class="price-unit-box">
           <span class="section-tag">Precio Real (€/kg o €/L) e Histórico de Precios</span>
           <div class="price-grid">
@@ -788,13 +810,12 @@
             </div>
           </div>
           <div class="unit-highlight">
-            <span style="font-size:0.74rem;">Coste real: <strong id="unitPriceResult" style="font-size:0.9rem; color:var(--accent);">—</strong></span>
+            <span style="font-size:0.74rem;">Coste real: <strong id="unitPriceResult" style="font-size:0.88rem; color:var(--accent);">—</strong></span>
             <button type="button" class="btn btn-ok" id="btnRecordPrice" style="padding:5px 10px; font-size:0.62rem;">Guardar Precio en Histórico</button>
           </div>
           <div id="inflationBadgeBox" style="display:none;"></div>
         </div>
 
-        <!-- TABLA NUTRICIONAL OFICIAL COMPLETA TIPO ENVASE -->
         <div class="label-box">
           <div class="label-top">
             <span class="label-title">Información Nutricional</span>
@@ -828,7 +849,6 @@
         <div class="ingredients-box" id="ingredientsText">Sin lista de ingredientes declarada.</div>
       </div>
 
-      <!-- OPCIONES PARECIDAS Y COMPARADOR -->
       <div class="card" id="alternativesCard" style="display:none;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <span class="section-tag" id="altTitle">Opciones parecidas en tu supermercado</span>
@@ -840,7 +860,6 @@
         <p class="desc-text" id="altSubtitle">Buscando productos similares...</p>
         <div class="alt-list" id="altList"></div>
 
-        <!-- Tabla comparativa cara a cara -->
         <div class="compare-box" id="compareBox">
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <span class="section-tag">Comparativa Nutricional y Precio/Kg</span>
@@ -855,11 +874,10 @@
     <!-- 02 · ESCÁNER OCR DE ETIQUETA Y TICKET DE COMPRA                       -->
     <!-- ===================================================================== -->
     <section class="panel" id="tab-ocr">
-      <!-- Bloque A: OCR de Ingredientes -->
       <div class="card">
         <span class="section-tag">Lector OCR de Ingredientes (Para productos sin código)</span>
         <p class="desc-text">
-          Haz una foto nítida a la lista de ingredientes del envase o pega el texto. BentoNutri detectará azúcares ocultos, aceites refinados, aditivos críticos y alertas de tu perfil.
+          Haz una foto nítida a la lista de ingredientes del envase o pega el texto. Bento Nutri detectará azúcares ocultos, aceites refinados, aditivos críticos y alertas de tu perfil.
         </p>
 
         <div class="row">
@@ -886,11 +904,10 @@
         </div>
       </div>
 
-      <!-- Bloque B: Escáner OCR de Ticket de Compra -->
       <div class="card">
         <span class="section-tag">Escáner OCR de Ticket de Supermercado</span>
         <p class="desc-text">
-          Fotografía el ticket al salir de caja. Extrae artículos y precios para guardar el histórico y pasar los productos a tu Despensa o al resumen de compra.
+          Fotografía el ticket al salir de caja. Extrae artículos y precios para guardar el histórico y pasar los productos a tu Despensa o a Bento Count.
         </p>
 
         <div class="row">
@@ -910,7 +927,7 @@
           <div class="unit-highlight">
             <span>Total detectado en ticket: <strong id="ticketTotalAmount" style="font-size:0.95rem; color:var(--accent);">0.00 €</strong></span>
             <div class="row">
-              <button type="button" class="btn btn-accent" id="btnTicketToCount" style="padding:5px 9px; font-size:0.62rem;">Registrar en Count</button>
+              <button type="button" class="btn btn-accent" id="btnTicketToCount" style="padding:5px 9px; font-size:0.62rem;">Enviar a Bento Count</button>
               <button type="button" class="btn btn-ok" id="btnTicketToPantry" style="padding:5px 9px; font-size:0.62rem;">+ Todo a Despensa</button>
               <button type="button" class="btn" id="btnCopyTicketSummary" style="padding:5px 9px; font-size:0.62rem;">Copiar Resumen</button>
             </div>
@@ -929,11 +946,11 @@
           <span class="section-tag">✓ Lista de la Compra Inteligente (Por Pasillos)</span>
           <div class="row">
             <button type="button" class="btn btn-accent" id="btnCalcBestSuper" style="padding:5px 9px; font-size:0.62rem;">¿Dónde sale más barata?</button>
+            <button type="button" class="btn" id="btnShareShoppingList" style="padding:5px 9px; font-size:0.62rem;">Compartir Lista</button>
           </div>
         </div>
         <p class="desc-text">Organizada automáticamente por secciones del súper y con tu mejor precio registrado.</p>
 
-        <!-- Añadir ítem manual rápido a la lista -->
         <div class="row">
           <input type="text" id="manualListItemInput" class="input" style="flex:2; min-width:150px;" placeholder="Añadir producto rápido (ej: Pechuga pollo, Tomates)..." />
           <select id="manualListAisleSelect" style="flex:1; min-width:130px;">
@@ -959,7 +976,7 @@
 
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <span class="section-tag">Historial reciente (Caché Offline y Precios)</span>
+          <span class="section-tag">Historial reciente (Caché sin conexión y Precios)</span>
           <button type="button" class="btn" id="btnClearHistory" style="padding:5px 9px; font-size:0.62rem;">Limpiar historial</button>
         </div>
         <div class="alt-list" id="historyList"></div>
@@ -999,12 +1016,22 @@
       <div class="card">
         <span class="section-tag">Reglas Personales e Intolerancias</span>
         <p class="desc-text">
-          Activa tus filtros. Si un producto escaneado o leído por OCR contiene alguno de estos elementos, saltará una alerta roja prioritaria arriba del todo.
+          Activa tus filtros o elige un preajuste rápido. Si un producto escaneado o leído por OCR contiene alguno de estos elementos, saltará una alerta roja prioritaria.
         </p>
 
+        <div class="row">
+          <span class="desc-text">Preajustes rápidos:</span>
+          <button type="button" class="bk-chip" data-preset="noEgg">Sin Huevo</button>
+          <button type="button" class="bk-chip" data-preset="noGluten">Sin Gluten</button>
+          <button type="button" class="bk-chip" data-preset="vegan">Vegano</button>
+          <button type="button" class="bk-chip" data-preset="highProtein">Alta Proteína</button>
+        </div>
+
         <div class="pref-grid">
+          <label class="pref-item"><input type="checkbox" id="prefNoEgg" /> Sin Huevo (Alergia / Dieta)</label>
           <label class="pref-item"><input type="checkbox" id="prefNoGluten" /> Sin Gluten (Celíacos)</label>
           <label class="pref-item"><input type="checkbox" id="prefNoLactose" /> Sin Lactosa / Lácteos</label>
+          <label class="pref-item"><input type="checkbox" id="prefNoNuts" /> Sin Frutos Secos</label>
           <label class="pref-item"><input type="checkbox" id="prefVegan" /> 100 % Vegano</label>
           <label class="pref-item"><input type="checkbox" id="prefNoPalm" /> Sin Aceite de Palma</label>
           <label class="pref-item"><input type="checkbox" id="prefLowSugar" /> Alerta Azúcar &gt; 5 g/100g</label>
@@ -1019,6 +1046,157 @@
         </div>
 
         <button type="button" class="btn btn-accent" id="btnSavePrefs">Guardar Perfil de Alertas</button>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 06 · DIARIO NUTRICIONAL, AGUA, RECETAS Y PROGRESO CORPORAL            -->
+    <!-- ===================================================================== -->
+    <section class="panel" id="tab-diary">
+      <!-- Diario de Calorías, Macros y Agua -->
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <span class="section-tag">Diario de Calorías, Macros y Agua (100 % Local)</span>
+          <div class="row">
+            <button type="button" class="btn" id="btnDiaryPrevDay">◀</button>
+            <input type="date" id="diaryDateInput" style="width:auto;" />
+            <button type="button" class="btn" id="btnDiaryNextDay">▶</button>
+            <button type="button" class="btn" id="btnDiaryToday">Hoy</button>
+          </div>
+        </div>
+
+        <div class="macro-grid">
+          <div class="macro-box">
+            <div class="macro-head"><span>Calorías</span><span id="lblKcal">0 / 2200 kcal</span></div>
+            <div class="macro-bar"><div class="macro-fill" id="barKcal"></div></div>
+          </div>
+          <div class="macro-box">
+            <div class="macro-head"><span>Proteínas</span><span id="lblProt">0 / 120 g</span></div>
+            <div class="macro-bar"><div class="macro-fill" id="barProt"></div></div>
+          </div>
+          <div class="macro-box">
+            <div class="macro-head"><span>Hidratos</span><span id="lblCarb">0 / 240 g</span></div>
+            <div class="macro-bar"><div class="macro-fill" id="barCarb"></div></div>
+          </div>
+          <div class="macro-box">
+            <div class="macro-head"><span>Grasas</span><span id="lblFat">0 / 70 g</span></div>
+            <div class="macro-bar"><div class="macro-fill" id="barFat"></div></div>
+          </div>
+        </div>
+
+        <!-- Agua -->
+        <div class="macro-box">
+          <div class="macro-head">
+            <span>Hidratación diaria (Agua)</span>
+            <span id="lblWater">0 / 2250 ml</span>
+          </div>
+          <div class="macro-bar"><div class="macro-fill water" id="barWater"></div></div>
+          <div class="row" style="margin-top:4px;">
+            <button type="button" class="btn btn-ok" data-water="250">+250 ml (Vaso)</button>
+            <button type="button" class="btn btn-ok" data-water="500">+500 ml (Botella)</button>
+            <button type="button" class="btn" data-water="-250">-250 ml</button>
+          </div>
+        </div>
+
+        <!-- Catálogo local rápido + Entrada manual -->
+        <div class="row">
+          <select id="localFoodCatalog" style="flex:2; min-width:170px;">
+            <option value="">— Añadir alimento base sin conexión —</option>
+          </select>
+          <input type="number" id="catalogGramsInput" value="100" min="5" max="2000" style="width:90px;" placeholder="g" />
+          <button type="button" class="btn btn-accent" id="btnAddCatalogFood">+ Añadir</button>
+        </div>
+
+        <div class="row">
+          <input type="text" id="manFoodName" class="input" style="flex:2; min-width:140px;" placeholder="Comida manual (ej: Lentejas)" />
+          <input type="number" id="manFoodKcal" class="input" style="width:82px;" placeholder="kcal" />
+          <input type="number" id="manFoodProt" class="input" style="width:74px;" placeholder="P (g)" />
+          <input type="number" id="manFoodCarb" class="input" style="width:74px;" placeholder="C (g)" />
+          <input type="number" id="manFoodFat" class="input" style="width:74px;" placeholder="G (g)" />
+          <button type="button" class="btn btn-ok" id="btnAddManualFood">Registrar</button>
+        </div>
+
+        <details style="font-family:var(--mono); font-size:0.68rem;">
+          <summary style="cursor:pointer; font-weight:700; padding:4px 0;">Ajustar objetivos diarios (kcal / macros / agua)</summary>
+          <div class="row" style="margin-top:8px;">
+            <div style="flex:1; min-width:90px;"><label>Kcal</label><input type="number" id="goalKcal" /></div>
+            <div style="flex:1; min-width:80px;"><label>Prot (g)</label><input type="number" id="goalProt" /></div>
+            <div style="flex:1; min-width:80px;"><label>Hidr (g)</label><input type="number" id="goalCarb" /></div>
+            <div style="flex:1; min-width:80px;"><label>Gras (g)</label><input type="number" id="goalFat" /></div>
+            <div style="flex:1; min-width:90px;"><label>Agua (ml)</label><input type="number" id="goalWater" /></div>
+            <button type="button" class="btn btn-accent" id="btnSaveNutriGoals" style="align-self:flex-end;">Guardar</button>
+          </div>
+        </details>
+
+        <div class="alt-list" id="diaryEntriesList"></div>
+      </div>
+
+      <!-- Creador de Comidas y Recetas Propias -->
+      <div class="card">
+        <span class="section-tag">Creador de Comidas y Recetas Propias</span>
+        <p class="desc-text">Crea recetas combinando ingredientes (incluye filtros sin huevo/sin gluten) para registrar raciones en 1 toque.</p>
+
+        <div class="row">
+          <input type="text" id="recName" class="input" style="flex:2; min-width:160px;" placeholder="Nombre de la receta (ej: Tortilla sin huevo de garbanzo)" />
+          <input type="number" id="recServings" value="2" min="1" max="30" style="width:90px;" title="Raciones" />
+          <select id="recTag" style="flex:1; min-width:130px;">
+            <option value="Sin huevo">Sin huevo</option>
+            <option value="Sin gluten">Sin gluten</option>
+            <option value="Vegana">Vegana</option>
+            <option value="Alta proteína">Alta proteína</option>
+            <option value="General">General</option>
+          </select>
+        </div>
+
+        <div class="row">
+          <input type="text" id="recIngName" class="input" style="flex:2; min-width:130px;" placeholder="Ingrediente (ej: Harina garbanzo)" />
+          <input type="number" id="recIngGrams" class="input" style="width:76px;" placeholder="g" />
+          <input type="number" id="recIngKcal" class="input" style="width:82px;" placeholder="kcal/100" />
+          <input type="number" id="recIngP" class="input" style="width:72px;" placeholder="P/100" />
+          <input type="number" id="recIngC" class="input" style="width:72px;" placeholder="C/100" />
+          <input type="number" id="recIngF" class="input" style="width:72px;" placeholder="G/100" />
+          <button type="button" class="btn" id="btnAddRecIng">+ Ingr.</button>
+        </div>
+
+        <div class="alt-list" id="recDraftList"></div>
+        <div class="row">
+          <button type="button" class="btn btn-accent" id="btnSaveRecipe">Guardar Receta</button>
+        </div>
+
+        <div class="alt-list" id="recipesList"></div>
+      </div>
+
+      <!-- Evolución de Peso y Medidas Corporales -->
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <span class="section-tag">Peso y Medidas Corporales</span>
+          <select id="bodyChartMetric" style="width:auto; padding:5px 8px; font-size:0.64rem;">
+            <option value="weight">Gráfica: Peso (kg)</option>
+            <option value="waist">Gráfica: Cintura (cm)</option>
+          </select>
+        </div>
+
+        <div class="row">
+          <input type="date" id="bodyDate" style="flex:1; min-width:130px;" />
+          <input type="number" id="bodyWeight" step="0.1" min="20" max="300" style="width:92px;" placeholder="Peso kg" />
+          <input type="number" id="bodyWaist" step="0.5" min="30" max="200" style="width:92px;" placeholder="Cintura" />
+          <input type="number" id="bodyChest" step="0.5" min="30" max="200" style="width:92px;" placeholder="Pecho" />
+          <input type="number" id="bodyHip" step="0.5" min="30" max="200" style="width:92px;" placeholder="Cadera" />
+          <button type="button" class="btn btn-accent" id="btnAddBodyLog">Guardar</button>
+        </div>
+
+        <div class="chart-svg-box">
+          <svg id="bodySvgChart" width="100%" height="130" viewBox="0 0 420 130" preserveAspectRatio="none"></svg>
+          <div class="desc-text" id="bodyDeltaSummary" style="margin-top:6px;">Registra al menos 2 mediciones para ver tu tendencia.</div>
+        </div>
+
+        <div class="alt-list" id="bodyLogsList"></div>
+
+        <div class="row">
+          <button type="button" class="btn btn-accent" id="btnExportDiaryCsv">Exportar Diario CSV</button>
+          <button type="button" class="btn" id="btnExportBodyCsv">Exportar Medidas CSV</button>
+          <button type="button" class="btn btn-ok" id="btnExportNutriJson">Respaldo JSON</button>
+        </div>
       </div>
     </section>
   </div>
@@ -1057,7 +1235,7 @@
       <div class="unit-highlight">
         <span>Total actual: <strong id="modalCartTotal" style="font-size:0.95rem;">0.00 €</strong></span>
         <div class="row">
-          <button type="button" class="btn btn-accent" id="btnSendCartToCount" style="padding:6px 10px; font-size:0.62rem;">Registrar en Count</button>
+          <button type="button" class="btn btn-accent" id="btnSendCartToCount" style="padding:6px 10px; font-size:0.62rem;">Enviar a Bento Count</button>
           <button type="button" class="btn btn-ok" id="btnMoveCartToPantry" style="padding:6px 10px; font-size:0.62rem;">Finalizar → Despensa</button>
           <button type="button" class="btn" id="btnClearCart" style="padding:6px 10px; font-size:0.62rem;">Vaciar</button>
         </div>
@@ -1068,7 +1246,6 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    // Diccionario local ligero de aditivos E-XXX habituales en España
     const ADDITIVES_DB = {
       "E100": { name: "Curcumina (colorante natural)", risk: "ok" },
       "E102": { name: "Tartrazina (colorante azoico)", risk: "bad" },
@@ -1130,7 +1307,8 @@
       "E955": { name: "Sucralosa (edulcorante)", risk: "warn" },
       "E960": { name: "Glucósidos de esteviol (Stevia)", risk: "ok" },
       "E965": { name: "Maltitol (polialcohol)", risk: "warn" },
-      "E968": { name: "Eritritol", risk: "ok" }
+      "E968": { name: "Eritritol", risk: "ok" },
+      "E1105": { name: "Lisozima (derivado de huevo)", risk: "bad" }
     };
 
     const CRITICAL_KEYWORDS = [
@@ -1139,14 +1317,49 @@
       "nitrito", "aspartamo", "acesulfamo", "maltodextrina", "dextrosa"
     ];
 
-    let scanHistory = JSON.parse(localStorage.getItem("bentonutri_history_v2") || "[]");
-    let approvedItems = JSON.parse(localStorage.getItem("bentonutri_approved_v1") || "[]");
-    let blacklistedItems = JSON.parse(localStorage.getItem("bentonutri_blacklist_v1") || "[]");
-    let userPrefs = JSON.parse(localStorage.getItem("bentonutri_prefs_v1") || "{}");
-    let priceHistory = JSON.parse(localStorage.getItem("bentonutri_prices_v1") || "{}");
-    let liveCart = JSON.parse(localStorage.getItem("bentonutri_cart_v1") || "[]");
-    let cartBudgetLimit = parseFloat(localStorage.getItem("bentonutri_cart_limit_v1") || "0");
-    let pantryItems = JSON.parse(localStorage.getItem("bentonutri_pantry_v1") || "[]");
+    const LOCAL_FOOD_CATALOG = [
+      { name: "Pechuga de pollo (cruda)", kcal: 110, p: 23, c: 0, f: 1.5 },
+      { name: "Salmón fresco", kcal: 208, p: 20, c: 0, f: 13 },
+      { name: "Atún al natural", kcal: 105, p: 24, c: 0, f: 0.8 },
+      { name: "Tofu firme (sin huevo)", kcal: 125, p: 13, c: 2, f: 7 },
+      { name: "Garbanzos cocidos (sin huevo)", kcal: 138, p: 8.5, c: 22, f: 2.2 },
+      { name: "Lentejas cocidas (sin huevo)", kcal: 116, p: 9, c: 20, f: 0.4 },
+      { name: "Harina de garbanzo", kcal: 387, p: 22, c: 58, f: 6.7 },
+      { name: "Yogur natural / griego ligero", kcal: 62, p: 5.5, c: 4.5, f: 2.2 },
+      { name: "Yogur de soja natural (sin huevo)", kcal: 48, p: 4.2, c: 2.1, f: 2.3 },
+      { name: "Queso fresco batido 0%", kcal: 46, p: 8, c: 3.5, f: 0.1 },
+      { name: "Leche semidesnatada", kcal: 47, p: 3.2, c: 4.8, f: 1.6 },
+      { name: "Bebida de avena sin azúcar", kcal: 42, p: 0.8, c: 7.2, f: 1.1 },
+      { name: "Copos de avena", kcal: 372, p: 13.5, c: 59, f: 7 },
+      { name: "Arroz blanco / basmati (crudo)", kcal: 354, p: 7, c: 78, f: 0.8 },
+      { name: "Pasta integral (cruda)", kcal: 348, p: 13, c: 67, f: 2.5 },
+      { name: "Pan integral 100%", kcal: 245, p: 9, c: 44, f: 2.5 },
+      { name: "Patata cocida", kcal: 77, p: 2, c: 17, f: 0.1 },
+      { name: "Brócoli / Verdura verde", kcal: 34, p: 2.8, c: 6.6, f: 0.4 },
+      { name: "Tomate natural", kcal: 18, p: 0.9, c: 3.9, f: 0.2 },
+      { name: "Plátano", kcal: 89, p: 1.1, c: 23, f: 0.3 },
+      { name: "Manzana", kcal: 52, p: 0.3, c: 14, f: 0.2 },
+      { name: "Aguacate", kcal: 160, p: 2, c: 8.5, f: 15 },
+      { name: "Almendras naturales", kcal: 579, p: 21, c: 22, f: 50 },
+      { name: "Aceite de oliva virgen extra", kcal: 884, p: 0, c: 0, f: 100 }
+    ];
+
+    let scanHistory = BentoCore.storage.getJson("bentonutri_history_v2", []);
+    let approvedItems = BentoCore.storage.getJson("bentonutri_approved_v1", []);
+    let blacklistedItems = BentoCore.storage.getJson("bentonutri_blacklist_v1", []);
+    let userPrefs = BentoCore.storage.getJson("bentonutri_prefs_v1", {});
+    let priceHistory = BentoCore.storage.getJson("bentonutri_prices_v1", {});
+    let liveCart = BentoCore.storage.getJson("bentonutri_cart_v1", []);
+    let cartBudgetLimit = parseFloat(BentoCore.storage.getRaw("bentonutri_cart_limit_v1", "0")) || 0;
+    let pantryItems = BentoCore.storage.getJson("bentonutri_pantry_v1", []);
+
+    let nutriDiary = BentoCore.storage.getJson("bentonutri_diary_v1", {});
+    let nutriGoals = BentoCore.storage.getJson("bentonutri_goals_v1", {
+      kcal: 2200, protein: 120, carbs: 240, fat: 70, waterMl: 2250
+    });
+    let recipes = BentoCore.storage.getJson("bentonutri_recipes_v1", []);
+    let bodyLogs = BentoCore.storage.getJson("bentonutri_body_v1", []);
+    let recDraftIngredients = [];
 
     let currentProduct = null;
     let nativeStream = null;
@@ -1154,9 +1367,9 @@
     let html5Scanner = null;
 
     const superSelect = document.getElementById("supermarketSelect");
-    superSelect.value = localStorage.getItem("bentonutri_super") || "";
+    superSelect.value = BentoCore.storage.getRaw("bentonutri_super", "") || "";
     superSelect.onchange = () => {
-      localStorage.setItem("bentonutri_super", superSelect.value);
+      BentoCore.storage.setRaw("bentonutri_super", superSelect.value);
       if (currentProduct) {
         renderInflationInfo(currentProduct.code);
         if (navigator.onLine && currentProduct.categoriesTags.length) {
@@ -1165,13 +1378,24 @@
       }
     };
 
+    function notify(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove("show"), 3400);
+    }
+
+    function escapeHtml(str) {
+      return BentoCore.escapeHtml(str);
+    }
+
     // =========================================================================
-    // UTILIDADES DE PESO, PRECIO UNITARIO (€/KG O €/L) E INFLACIÓN PERSONAL
+    // PESO, PRECIO UNITARIO E INFLACIÓN
     // =========================================================================
     function parseQuantityInfo(qtyStr) {
       if (!qtyStr) return { amount: 500, unit: "g" };
       const clean = String(qtyStr).toLowerCase().replace(",", ".");
-      // Detectar multipacks ej. "6 x 125 g" o "4x100g"
       const multi = clean.match(/(\d+)\s*[x*]\s*(\d+(?:\.\d+)?)\s*(kg|g|gr|ml|cl|l)\b/);
       if (multi) {
         const count = parseFloat(multi[1]);
@@ -1238,7 +1462,7 @@
         date: today
       });
       priceHistory[currentProduct.code] = priceHistory[currentProduct.code].slice(0, 20);
-      localStorage.setItem("bentonutri_prices_v1", JSON.stringify(priceHistory));
+      BentoCore.storage.setJson("bentonutri_prices_v1", priceHistory);
 
       renderInflationInfo(currentProduct.code);
       notify(`Precio (${price.toFixed(2)} €) guardado en tu histórico.`);
@@ -1264,7 +1488,7 @@
 
       if (diff > 0.009) {
         box.className = "inflation-badge up";
-        box.textContent = `Subió +${diff.toFixed(2)} € respecto a tu compra anterior (${prev.price.toFixed(2)} € en ${prev.storeLabel}, ${prev.date}). Mejor precio histórico: ${best.price.toFixed(2)} € (${best.storeLabel}).`;
+        box.textContent = `Subió +${diff.toFixed(2)} € respecto a tu compra anterior (${prev.price.toFixed(2)} € en ${prev.storeLabel}, ${prev.date}). Mejor histórico: ${best.price.toFixed(2)} € (${best.storeLabel}).`;
       } else if (diff < -0.009) {
         box.className = "inflation-badge";
         box.textContent = `Bajó ${Math.abs(diff).toFixed(2)} € respecto a tu última compra (${prev.price.toFixed(2)} €). ¡Buen precio!`;
@@ -1275,10 +1499,10 @@
     }
 
     // =========================================================================
-    // CARRO EN VIVO Y ALERTA DE TOPE
+    // CARRO EN VIVO Y PUENTE CON BENTO COUNT
     // =========================================================================
     function saveAndRenderCart() {
-      localStorage.setItem("bentonutri_cart_v1", JSON.stringify(liveCart));
+      BentoCore.storage.setJson("bentonutri_cart_v1", liveCart);
       const total = liveCart.reduce((acc, item) => acc + item.price * item.qty, 0);
       const count = liveCart.reduce((acc, item) => acc + item.qty, 0);
 
@@ -1364,7 +1588,7 @@
         });
       }
       saveAndRenderCart();
-      notify(finalPrice > 0 ? `Añadido al carro (${finalPrice.toFixed(2)} €).` : "Añadido al carro (puedes poner su precio arriba).");
+      notify(finalPrice > 0 ? `Añadido al carro (${finalPrice.toFixed(2)} €).` : "Añadido al carro (puedes indicar su precio arriba).");
     };
 
     document.getElementById("btnOpenCartModal").onclick = () => {
@@ -1373,9 +1597,13 @@
       document.getElementById("cartModal").classList.add("open");
     };
     document.getElementById("btnCloseCartModal").onclick = () => document.getElementById("cartModal").classList.remove("open");
+    document.getElementById("cartModal").addEventListener("click", (e) => {
+      if (e.target.id === "cartModal") document.getElementById("cartModal").classList.remove("open");
+    });
+
     document.getElementById("btnSaveCartBudget").onclick = () => {
       cartBudgetLimit = Math.max(0, parseFloat(document.getElementById("cartBudgetInput").value) || 0);
-      localStorage.setItem("bentonutri_cart_limit_v1", String(cartBudgetLimit));
+      BentoCore.storage.setRaw("bentonutri_cart_limit_v1", String(cartBudgetLimit));
       saveAndRenderCart();
       notify("Tope de compra actualizado.");
     };
@@ -1383,15 +1611,16 @@
       liveCart = [];
       saveAndRenderCart();
     };
+
     function registerExpenseInBentoCount(amount, concept) {
       if (!amount || amount <= 0) {
-        notify("El importe debe ser mayor que 0 € para registrarlo en BentoCount.");
+        notify("El importe debe ser mayor que 0 € para registrarlo en Bento Count.");
         return;
       }
       const now = new Date();
       const monthStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
       const dateStr = now.toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit" });
-      const countTxs = JSON.parse(localStorage.getItem("bentocount_tx_v1") || "[]");
+      const countTxs = BentoCore.storage.getJson("bentocount_tx_v1", []);
 
       countTxs.unshift({
         id: Date.now(),
@@ -1403,20 +1632,20 @@
         amount: Number(amount.toFixed(2))
       });
 
-      localStorage.setItem("bentocount_tx_v1", JSON.stringify(countTxs));
-      localStorage.setItem("bentokit_last_bridge_event", JSON.stringify({
+      BentoCore.storage.setJson("bentocount_tx_v1", countTxs);
+      BentoCore.storage.setJson("bentokit_last_bridge_event", {
         from: "nutri",
         to: "count",
         amount: Number(amount.toFixed(2)),
         note: concept,
         ts: Date.now()
-      }));
-      notify(`✓ Gasto de ${amount.toFixed(2)} € guardado en BentoCount (#supermercado).`);
+      });
+      notify(`Gasto de ${amount.toFixed(2)} € guardado en Bento Count (#supermercado).`);
     }
 
     document.getElementById("btnSendCartToCount").onclick = () => {
       const total = liveCart.reduce((acc, item) => acc + item.price * item.qty, 0);
-      if (total <= 0) return notify("El carro está vacío o no tiene precios puestos.");
+      if (total <= 0) return notify("El carro está vacío o no tiene precios.");
       const storeLabel = superSelect.value ? superSelect.options[superSelect.selectedIndex].text : "Súper";
       const concept = `Compra ${storeLabel} (${liveCart.length} prod.) #supermercado`;
       registerExpenseInBentoCount(total, concept);
@@ -1433,33 +1662,94 @@
     saveAndRenderCart();
 
     // =========================================================================
-    // PERFIL DE ALERTAS
+    // PERFIL DE ALERTAS (CON SIN HUEVO Y PREAJUSTES)
     // =========================================================================
+    function syncPresetChipsUI() {
+      const map = {
+        noEgg: "prefNoEgg",
+        noGluten: "prefNoGluten",
+        vegan: "prefVegan",
+        highProtein: "prefHighProtein"
+      };
+      document.querySelectorAll("[data-preset]").forEach((btn) => {
+        const chk = document.getElementById(map[btn.dataset.preset]);
+        btn.classList.toggle("active", Boolean(chk && chk.checked));
+      });
+    }
+
     function loadPrefsUI() {
+      document.getElementById("prefNoEgg").checked = !!userPrefs.noEgg;
       document.getElementById("prefNoGluten").checked = !!userPrefs.noGluten;
       document.getElementById("prefNoLactose").checked = !!userPrefs.noLactose;
+      document.getElementById("prefNoNuts").checked = !!userPrefs.noNuts;
       document.getElementById("prefVegan").checked = !!userPrefs.vegan;
       document.getElementById("prefNoPalm").checked = !!userPrefs.noPalm;
       document.getElementById("prefLowSugar").checked = !!userPrefs.lowSugar;
       document.getElementById("prefHighProtein").checked = !!userPrefs.highProtein;
       document.getElementById("prefCustomWords").value = userPrefs.customWords || "";
+      syncPresetChipsUI();
     }
     loadPrefsUI();
 
-    document.getElementById("btnSavePrefs").onclick = () => {
+    function savePrefsFromUI() {
       userPrefs = {
+        noEgg: document.getElementById("prefNoEgg").checked,
         noGluten: document.getElementById("prefNoGluten").checked,
         noLactose: document.getElementById("prefNoLactose").checked,
+        noNuts: document.getElementById("prefNoNuts").checked,
         vegan: document.getElementById("prefVegan").checked,
         noPalm: document.getElementById("prefNoPalm").checked,
         lowSugar: document.getElementById("prefLowSugar").checked,
         highProtein: document.getElementById("prefHighProtein").checked,
         customWords: document.getElementById("prefCustomWords").value.trim()
       };
-      localStorage.setItem("bentonutri_prefs_v1", JSON.stringify(userPrefs));
-      notify("Perfil de alertas guardado.");
+      BentoCore.storage.setJson("bentonutri_prefs_v1", userPrefs);
+      syncPresetChipsUI();
       if (currentProduct) renderProduct(currentProduct, false);
+    }
+
+    document.querySelectorAll(".pref-item input[type='checkbox']").forEach((chk) => {
+      chk.addEventListener("change", savePrefsFromUI);
+    });
+    document.getElementById("prefCustomWords").addEventListener("input", savePrefsFromUI);
+
+    document.getElementById("btnSavePrefs").onclick = () => {
+      savePrefsFromUI();
+      notify("Perfil de alertas guardado.");
     };
+
+    document.querySelectorAll("[data-preset]").forEach((btn) => {
+      btn.onclick = () => {
+        const k = btn.dataset.preset;
+        const map = {
+          noEgg: "prefNoEgg",
+          noGluten: "prefNoGluten",
+          vegan: "prefVegan",
+          highProtein: "prefHighProtein"
+        };
+        const chk = document.getElementById(map[k]);
+        if (chk) {
+          chk.checked = !chk.checked;
+          savePrefsFromUI();
+          notify(`Filtro "${btn.textContent}" ${chk.checked ? "activado" : "desactivado"}.`);
+        }
+      };
+    });
+
+    // =========================================================================
+    // PESTAÑAS
+    // =========================================================================
+    function openNutriTab(tabId) {
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tabId));
+      document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === tabId));
+      if (tabId === "tab-lists") renderAllLists();
+      if (tabId === "tab-pantry") renderPantryList();
+      if (tabId === "tab-diary") renderDiaryAll();
+    }
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.onclick = () => openNutriTab(btn.dataset.tab);
+    });
 
     document.getElementById("altFilterMode").onchange = () => {
       if (currentProduct && navigator.onLine && currentProduct.categoriesTags.length) {
@@ -1470,26 +1760,6 @@
     document.getElementById("portionGramsInput").oninput = () => {
       if (currentProduct) renderNutriTable(currentProduct);
     };
-
-    function notify(msg) {
-      const t = document.getElementById("toast");
-      t.textContent = msg;
-      t.classList.add("show");
-      clearTimeout(t._timer);
-      t._timer = setTimeout(() => t.classList.remove("show"), 3400);
-    }
-
-    // Pestañas
-    document.querySelectorAll(".tab-btn").forEach((btn) => {
-      btn.onclick = () => {
-        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
-        btn.classList.add("active");
-        document.getElementById(btn.dataset.tab).classList.add("active");
-        if (btn.dataset.tab === "tab-lists") renderAllLists();
-        if (btn.dataset.tab === "tab-pantry") renderPantryList();
-      };
-    });
 
     // =========================================================================
     // 01 · ESCÁNER + BUSCADOR POR TEXTO
@@ -1525,9 +1795,7 @@
             () => {}
           );
           return;
-        } catch (err) {
-          console.warn("Html5Qrcode fallback:", err);
-        }
+        } catch (err) {}
       }
 
       if ("BarcodeDetector" in window) {
@@ -1563,24 +1831,18 @@
           return;
         } catch (err) {
           stopScanner();
-          notify("Permiso de cámara denegado o cámara ocupada por otra app.");
+          notify("Permiso de cámara denegado o cámara ocupada.");
           return;
         }
       }
 
       stopScanner();
-      notify("No se pudo iniciar la cámara. Revisa los permisos del sitio.");
+      notify("No se pudo iniciar la cámara.");
     };
 
     function stopScanner() {
-      if (nativeAnimId) {
-        cancelAnimationFrame(nativeAnimId);
-        nativeAnimId = null;
-      }
-      if (nativeStream) {
-        nativeStream.getTracks().forEach((t) => t.stop());
-        nativeStream = null;
-      }
+      if (nativeAnimId) { cancelAnimationFrame(nativeAnimId); nativeAnimId = null; }
+      if (nativeStream) { nativeStream.getTracks().forEach((t) => t.stop()); nativeStream = null; }
       const video = document.getElementById("nativeVideo");
       if (video) video.srcObject = null;
       if (html5Scanner) {
@@ -1702,7 +1964,7 @@
             renderProduct(cached, true);
             return;
           }
-          notify("Producto no encontrado. Prueba el escáner OCR en la pestaña 02.");
+          notify("Producto no encontrado. Prueba el lector OCR en la pestaña 02.");
           return;
         }
 
@@ -1738,7 +2000,7 @@
         productObj.aisle = detectAisle(productObj);
 
         scanHistory = [productObj, ...scanHistory.filter((item) => item.code !== cleanCode)].slice(0, 60);
-        localStorage.setItem("bentonutri_history_v2", JSON.stringify(scanHistory));
+        BentoCore.storage.setJson("bentonutri_history_v2", scanHistory);
 
         renderProduct(productObj, false);
       } catch (err) {
@@ -1755,11 +2017,17 @@
       if (blacklistedItems.some((b) => b.code === prod.code)) {
         hits.push("ESTE PRODUCTO ESTÁ EN TU LISTA NEGRA DE DESCARTADOS");
       }
+      if (userPrefs.noEgg && /(huevo|huevos|ovoalbúmina|ovoalbumina|clara de huevo|yema|lisozima|e1105|mayonesa|\begg\b)/.test(textAll)) {
+        hits.push("CONTIENE HUEVO O DERIVADOS DEL HUEVO");
+      }
       if (userPrefs.noGluten && /(gluten|trigo|cebada|centeno|avena|espelta)/.test(textAll)) {
         hits.push("CONTIENE GLUTEN O CEREALES CON GLUTEN");
       }
       if (userPrefs.noLactose && /(leche|lactosa|suero lácteo|nata|mantequilla|queso|caseína)/.test(textAll)) {
         hits.push("CONTIENE LÁCTEOS O LACTOSA");
+      }
+      if (userPrefs.noNuts && /(almendra|avellana|nuez|nueces|pistacho|anacardo|cacahuete|frutos de cáscara|frutos secos)/.test(textAll)) {
+        hits.push("CONTIENE FRUTOS SECOS O TRAZAS");
       }
       if (userPrefs.vegan && (analysis.includes("non-vegan") || /(leche|huevo|miel|carne|pollo|pescado|atún|gelatina|mantequilla)/.test(textAll))) {
         hits.push("NO APTO PARA DIETA VEGANA");
@@ -1917,7 +2185,6 @@
       document.getElementById("compareBox").classList.remove("active");
       document.getElementById("portionGramsInput").value = prod.servingGrams || 100;
 
-      // Rellenar peso/unidad y último precio conocido
       const qInfo = parseQuantityInfo(prod.quantity);
       document.getElementById("prodNetWeightInput").value = qInfo.amount;
       document.getElementById("prodNetUnitSelect").value = qInfo.unit;
@@ -1940,7 +2207,7 @@
       banner.className = `verdict-banner verdict-${evalRes.level}`;
       document.getElementById("verdictTitle").textContent = evalRes.title;
       document.getElementById("verdictSubtitle").textContent =
-        `Puntuación Bento: ${evalRes.score}/100` + (fromOfflineCache ? " · (Caché offline)" : "");
+        `Puntuación Bento: ${evalRes.score}/100` + (fromOfflineCache ? " · (Caché sin conexión)" : "");
 
       const imgEl = document.getElementById("prodImg");
       if (prod.image) {
@@ -1976,26 +2243,41 @@
       }
     }
 
+    document.getElementById("btnAddToDiary").onclick = () => {
+      if (!currentProduct) return;
+      const grams = Math.max(1, parseFloat(document.getElementById("portionGramsInput").value) || 100);
+      const factor = grams / 100;
+      const n = currentProduct.nutriments || {};
+      addDiaryItem({
+        name: `${currentProduct.name} (${grams}g)`,
+        grams,
+        kcal: Math.round((n.kcal || 0) * factor),
+        protein: Number(((n.proteins || 0) * factor).toFixed(1)),
+        carbs: Number(((n.carbs || 0) * factor).toFixed(1)),
+        fat: Number(((n.fat || 0) * factor).toFixed(1))
+      });
+      notify(`Añadido "${currentProduct.name}" al diario de hoy.`);
+    };
+
     document.getElementById("btnSaveApproved").onclick = () => {
       if (!currentProduct) return;
       blacklistedItems = blacklistedItems.filter((x) => x.code !== currentProduct.code);
       approvedItems = [currentProduct, ...approvedItems.filter((x) => x.code !== currentProduct.code)];
-      localStorage.setItem("bentonutri_approved_v1", JSON.stringify(approvedItems));
-      localStorage.setItem("bentonutri_blacklist_v1", JSON.stringify(blacklistedItems));
-      notify("Guardado en Lista de la Compra (organizado por pasillo).");
+      BentoCore.storage.setJson("bentonutri_approved_v1", approvedItems);
+      BentoCore.storage.setJson("bentonutri_blacklist_v1", blacklistedItems);
+      notify("Guardado en Lista de la Compra (por pasillo).");
     };
 
     document.getElementById("btnSaveBlacklisted").onclick = () => {
       if (!currentProduct) return;
       approvedItems = approvedItems.filter((x) => x.code !== currentProduct.code);
       blacklistedItems = [currentProduct, ...blacklistedItems.filter((x) => x.code !== currentProduct.code)];
-      localStorage.setItem("bentonutri_approved_v1", JSON.stringify(approvedItems));
-      localStorage.setItem("bentonutri_blacklist_v1", JSON.stringify(blacklistedItems));
+      BentoCore.storage.setJson("bentonutri_approved_v1", approvedItems);
+      BentoCore.storage.setJson("bentonutri_blacklist_v1", blacklistedItems);
       notify("Añadido a Lista Negra de descartados.");
       renderProduct(currentProduct, false);
     };
 
-    // Buscador de opciones parecidas + comparador
     async function findSimilarProducts(prod) {
       const altCard = document.getElementById("alternativesCard");
       const altList = document.getElementById("altList");
@@ -2023,7 +2305,7 @@
         const products = (data.products || []).filter((item) => item.code !== prod.code);
 
         if (!products.length) {
-          altSub.textContent = "No hay suficientes resultados con este filtro. Cambia a 'Todas las opciones parecidas' o 'Todos los supermercados'.";
+          altSub.textContent = "No hay suficientes resultados con este filtro. Prueba 'Todas las opciones parecidas'.";
           return;
         }
 
@@ -2180,7 +2462,6 @@
       document.getElementById("ocrHighlightedText").innerHTML = highlightCriticalWords(rawText);
     }
 
-    // OCR Ticket de supermercado
     let lastParsedTicketItems = [];
     document.getElementById("ticketImageInput").onchange = async (e) => {
       const file = e.target.files[0];
@@ -2208,7 +2489,7 @@
       parseTicketLines(raw);
     };
 
-   function parseTicketLines(raw) {
+    function parseTicketLines(raw) {
       const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
       const parsed = [];
       let detectedTotal = null;
@@ -2235,20 +2516,16 @@
 
       const listEl = document.getElementById("ticketItemsList");
       listEl.innerHTML = parsed.length
-        ? parsed
-            .map(
-              (item, i) => `
-              <div class="alt-item">
-                <div class="alt-left">
-                  <div>
-                    <div style="font-weight:800; font-size:0.8rem;">${escapeHtml(item.name)}</div>
-                    <div class="desc-text">${item.price.toFixed(2)} €</div>
-                  </div>
+        ? parsed.map((item, i) => `
+            <div class="alt-item">
+              <div class="alt-left">
+                <div>
+                  <div style="font-weight:800; font-size:0.8rem;">${escapeHtml(item.name)}</div>
+                  <div class="desc-text">${item.price.toFixed(2)} €</div>
                 </div>
-                <button type="button" class="btn" data-t2p="${i}" style="padding:5px 8px; font-size:0.6rem;">+ Despensa</button>
-              </div>`
-            )
-            .join("")
+              </div>
+              <button type="button" class="btn" data-t2p="${i}" style="padding:5px 8px; font-size:0.6rem;">+ Despensa</button>
+            </div>`).join("")
         : `<div class="desc-text">No se detectaron líneas con formato "Producto   0,00". Puedes editarlas arriba.</div>`;
 
       listEl.querySelectorAll("[data-t2p]").forEach((btn) => {
@@ -2274,19 +2551,14 @@
       notify(`${lastParsedTicketItems.length} artículos añadidos a Mi Despensa.`);
     };
 
-    document.getElementById("btnCopyTicketSummary").onclick = async () => {
+    document.getElementById("btnCopyTicketSummary").onclick = () => {
       const total = document.getElementById("ticketTotalAmount").textContent;
       const text = `Ticket Supermercado (${new Date().toLocaleDateString("es-ES")}): ${total} (${lastParsedTicketItems.length} artículos)`;
-      try {
-        await navigator.clipboard.writeText(text);
-        notify("Resumen copiado al portapapeles.");
-      } catch (e) {
-        notify(text);
-      }
+      BentoCore.copyText(text, "Resumen copiado al portapapeles.");
     };
 
     // =========================================================================
-    // 03 · LISTAS INTELIGENTES POR PASILLOS Y REPARTO DE SUPERMERCADO
+    // 03 · LISTAS INTELIGENTES POR PASILLOS
     // =========================================================================
     document.getElementById("btnAddManualListItem").onclick = () => {
       const name = document.getElementById("manualListItemInput").value.trim();
@@ -2300,10 +2572,16 @@
         nutriscore: "?",
         nutriments: {}
       });
-      localStorage.setItem("bentonutri_approved_v1", JSON.stringify(approvedItems));
+      BentoCore.storage.setJson("bentonutri_approved_v1", approvedItems);
       document.getElementById("manualListItemInput").value = "";
       renderAllLists();
       notify(`Añadido a pasillo "${aisle}".`);
+    };
+
+    document.getElementById("btnShareShoppingList").onclick = () => {
+      if (!approvedItems.length) return notify("La lista de la compra está vacía.");
+      const lines = approvedItems.map((i) => `- [${i.aisle || "General"}] ${i.name}`);
+      BentoCore.shareText("Lista de la compra · Bento Nutri", lines.join("\n"));
     };
 
     document.getElementById("btnCalcBestSuper").onclick = () => {
@@ -2325,14 +2603,14 @@
       const entries = Object.entries(totalsByStore);
       if (!entries.length) {
         box.className = "inflation-badge same";
-        box.textContent = "Aún no tienes precios guardados para los productos de esta lista. Escanea y guarda precios para comparar supermercados.";
+        box.textContent = "Aún no tienes precios guardados para los productos de esta lista.";
         return;
       }
 
       entries.sort((a, b) => a[1].sum - b[1].sum);
       const summary = entries.map(([st, d]) => `${st}: ${d.sum.toFixed(2)} € (${d.count} prod.)`).join(" · ");
       box.className = "inflation-badge";
-      box.textContent = `Comparativa con precios guardados (${matchedCount} productos con precio): ${summary}`;
+      box.textContent = `Comparativa (${matchedCount} productos con precio): ${summary}`;
     };
 
     function renderApprovedByAisles() {
@@ -2378,13 +2656,13 @@
           div.querySelector("[data-bought]").onclick = () => {
             addPantryEntry(item.name, 7);
             approvedItems = approvedItems.filter((x) => x.code !== item.code);
-            localStorage.setItem("bentonutri_approved_v1", JSON.stringify(approvedItems));
+            BentoCore.storage.setJson("bentonutri_approved_v1", approvedItems);
             renderAllLists();
             notify(`"${item.name}" movido a Mi Despensa.`);
           };
           div.querySelector("[data-rm]").onclick = () => {
             approvedItems = approvedItems.filter((x) => x.code !== item.code);
-            localStorage.setItem("bentonutri_approved_v1", JSON.stringify(approvedItems));
+            BentoCore.storage.setJson("bentonutri_approved_v1", approvedItems);
             renderAllLists();
           };
           groupBox.appendChild(div);
@@ -2421,14 +2699,14 @@
           </div>
         `;
         div.querySelector("[data-open]").onclick = () => {
-          document.querySelector('[data-tab="tab-scan"]').click();
+          openNutriTab("tab-scan");
           renderProduct(item, true);
         };
         const rmBtn = div.querySelector("[data-rm]");
         if (rmBtn) {
           rmBtn.onclick = () => {
             blacklistedItems = blacklistedItems.filter((x) => x.code !== item.code);
-            localStorage.setItem("bentonutri_blacklist_v1", JSON.stringify(blacklistedItems));
+            BentoCore.storage.setJson("bentonutri_blacklist_v1", blacklistedItems);
             renderAllLists();
           };
         }
@@ -2444,7 +2722,7 @@
 
     document.getElementById("btnClearHistory").onclick = () => {
       scanHistory = [];
-      localStorage.removeItem("bentonutri_history_v2");
+      BentoCore.storage.remove("bentonutri_history_v2");
       renderAllLists();
     };
 
@@ -2458,7 +2736,7 @@
         name,
         expiresAt
       });
-      localStorage.setItem("bentonutri_pantry_v1", JSON.stringify(pantryItems));
+      BentoCore.storage.setJson("bentonutri_pantry_v1", pantryItems);
     }
 
     document.getElementById("btnAddPantryManual").onclick = () => {
@@ -2475,7 +2753,7 @@
       const container = document.getElementById("pantryList");
       container.innerHTML = "";
       if (!pantryItems.length) {
-        container.innerHTML = `<div class="desc-text">Tu despensa está vacía. Añade productos manualmente o finaliza una compra desde el Carro.</div>`;
+        container.innerHTML = `<div class="desc-text">Tu despensa está vacía.</div>`;
         return;
       }
 
@@ -2503,7 +2781,7 @@
           </div>
           <div class="row">
             <span class="expiry-pill ${badgeCls}">${badgeTxt}</span>
-            <button type="button" class="btn" data-relist="1" style="padding:5px 8px; font-size:0.6rem;">+ Reponer en Lista</button>
+            <button type="button" class="btn" data-relist="1" style="padding:5px 8px; font-size:0.6rem;">+ Reponer</button>
             <button type="button" class="btn" data-consume="1" style="padding:5px 8px; font-size:0.6rem;">Consumido ✕</button>
           </div>
         `;
@@ -2516,23 +2794,469 @@
             nutriscore: "?",
             nutriments: {}
           });
-          localStorage.setItem("bentonutri_approved_v1", JSON.stringify(approvedItems));
+          BentoCore.storage.setJson("bentonutri_approved_v1", approvedItems);
           notify(`"${item.name}" añadido a tu Lista de la Compra.`);
         };
         div.querySelector("[data-consume]").onclick = () => {
           pantryItems = pantryItems.filter((x) => x.id !== item.id);
-          localStorage.setItem("bentonutri_pantry_v1", JSON.stringify(pantryItems));
+          BentoCore.storage.setJson("bentonutri_pantry_v1", pantryItems);
           renderPantryList();
         };
         container.appendChild(div);
       });
     }
 
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, (m) => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[m]));
+    // =========================================================================
+    // 06 · DIARIO NUTRICIONAL, AGUA, RECETAS Y MEDIDAS CORPORALES
+    // =========================================================================
+    function todayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     }
+
+    const diaryDateInput = document.getElementById("diaryDateInput");
+    const bodyDateInput = document.getElementById("bodyDate");
+    diaryDateInput.value = todayKey();
+    bodyDateInput.value = todayKey();
+
+    function populateLocalFoodCatalog() {
+      const sel = document.getElementById("localFoodCatalog");
+      LOCAL_FOOD_CATALOG.forEach((f, idx) => {
+        const opt = document.createElement("option");
+        opt.value = String(idx);
+        opt.textContent = `${f.name} (${f.kcal} kcal · ${f.p}g P / 100g)`;
+        sel.appendChild(opt);
+      });
+    }
+    populateLocalFoodCatalog();
+
+    function getDayLog(dateStr) {
+      if (!nutriDiary[dateStr]) nutriDiary[dateStr] = { waterMl: 0, items: [] };
+      return nutriDiary[dateStr];
+    }
+
+    function saveDiary() {
+      BentoCore.storage.setJson("bentonutri_diary_v1", nutriDiary);
+    }
+
+    function addDiaryItem(entry, dateStr = diaryDateInput.value || todayKey()) {
+      const day = getDayLog(dateStr);
+      day.items.unshift({
+        id: "DIARY-" + Date.now() + Math.random().toString(36).slice(2, 6),
+        name: entry.name,
+        grams: Number(entry.grams) || 100,
+        kcal: Number(entry.kcal) || 0,
+        protein: Number(entry.protein) || 0,
+        carbs: Number(entry.carbs) || 0,
+        fat: Number(entry.fat) || 0
+      });
+      saveDiary();
+      renderDiary();
+    }
+
+    function shiftDiaryDate(deltaDays) {
+      const base = new Date((diaryDateInput.value || todayKey()) + "T12:00:00");
+      base.setDate(base.getDate() + deltaDays);
+      diaryDateInput.value = `${base.getFullYear()}-${String(base.getMonth() + 1).padStart(2, "0")}-${String(base.getDate()).padStart(2, "0")}`;
+      renderDiary();
+    }
+
+    document.getElementById("btnDiaryPrevDay").onclick = () => shiftDiaryDate(-1);
+    document.getElementById("btnDiaryNextDay").onclick = () => shiftDiaryDate(1);
+    document.getElementById("btnDiaryToday").onclick = () => {
+      diaryDateInput.value = todayKey();
+      renderDiary();
+    };
+    diaryDateInput.onchange = renderDiary;
+
+    document.querySelectorAll("[data-water]").forEach((btn) => {
+      btn.onclick = () => {
+        const dKey = diaryDateInput.value || todayKey();
+        const day = getDayLog(dKey);
+        day.waterMl = Math.max(0, (day.waterMl || 0) + Number(btn.dataset.water));
+        saveDiary();
+        renderDiary();
+      };
+    });
+
+    document.getElementById("btnAddCatalogFood").onclick = () => {
+      const idx = document.getElementById("localFoodCatalog").value;
+      if (idx === "") return notify("Elige un alimento del catálogo.");
+      const f = LOCAL_FOOD_CATALOG[Number(idx)];
+      const grams = Math.max(1, parseFloat(document.getElementById("catalogGramsInput").value) || 100);
+      const factor = grams / 100;
+      addDiaryItem({
+        name: `${f.name} (${grams}g)`,
+        grams,
+        kcal: Math.round(f.kcal * factor),
+        protein: Number((f.p * factor).toFixed(1)),
+        carbs: Number((f.c * factor).toFixed(1)),
+        fat: Number((f.f * factor).toFixed(1))
+      });
+      notify(`Añadido: ${f.name}`);
+    };
+
+    document.getElementById("btnAddManualFood").onclick = () => {
+      const name = document.getElementById("manFoodName").value.trim();
+      const kcal = parseFloat(document.getElementById("manFoodKcal").value) || 0;
+      const protein = parseFloat(document.getElementById("manFoodProt").value) || 0;
+      const carbs = parseFloat(document.getElementById("manFoodCarb").value) || 0;
+      const fat = parseFloat(document.getElementById("manFoodFat").value) || 0;
+      if (!name || kcal <= 0) return notify("Escribe al menos nombre y calorías.");
+      addDiaryItem({ name, grams: 100, kcal: Math.round(kcal), protein, carbs, fat });
+      ["manFoodName", "manFoodKcal", "manFoodProt", "manFoodCarb", "manFoodFat"].forEach((id) => {
+        document.getElementById(id).value = "";
+      });
+      notify("Comida registrada en el diario.");
+    };
+
+    function loadNutriGoalsUI() {
+      document.getElementById("goalKcal").value = nutriGoals.kcal;
+      document.getElementById("goalProt").value = nutriGoals.protein;
+      document.getElementById("goalCarb").value = nutriGoals.carbs;
+      document.getElementById("goalFat").value = nutriGoals.fat;
+      document.getElementById("goalWater").value = nutriGoals.waterMl;
+    }
+    loadNutriGoalsUI();
+
+    document.getElementById("btnSaveNutriGoals").onclick = () => {
+      nutriGoals = {
+        kcal: Math.max(500, Number(document.getElementById("goalKcal").value) || 2200),
+        protein: Math.max(10, Number(document.getElementById("goalProt").value) || 120),
+        carbs: Math.max(10, Number(document.getElementById("goalCarb").value) || 240),
+        fat: Math.max(10, Number(document.getElementById("goalFat").value) || 70),
+        waterMl: Math.max(500, Number(document.getElementById("goalWater").value) || 2250)
+      };
+      BentoCore.storage.setJson("bentonutri_goals_v1", nutriGoals);
+      renderDiary();
+      notify("Objetivos diarios actualizados.");
+    };
+
+    function renderDiary() {
+      const dKey = diaryDateInput.value || todayKey();
+      const day = getDayLog(dKey);
+      const totals = day.items.reduce(
+        (acc, it) => {
+          acc.kcal += it.kcal || 0;
+          acc.protein += it.protein || 0;
+          acc.carbs += it.carbs || 0;
+          acc.fat += it.fat || 0;
+          return acc;
+        },
+        { kcal: 0, protein: 0, carbs: 0, fat: 0 }
+      );
+
+      function setBar(lblId, barId, val, goal, unit, dec = 0) {
+        document.getElementById(lblId).textContent = `${val.toFixed(dec)} / ${goal} ${unit}`;
+        const pct = goal > 0 ? Math.min(100, Math.round((val / goal) * 100)) : 0;
+        const bar = document.getElementById(barId);
+        bar.style.width = pct + "%";
+        if (barId !== "barWater") {
+          bar.classList.toggle("over", val > goal);
+        }
+      }
+
+      setBar("lblKcal", "barKcal", totals.kcal, nutriGoals.kcal, "kcal", 0);
+      setBar("lblProt", "barProt", totals.protein, nutriGoals.protein, "g", 1);
+      setBar("lblCarb", "barCarb", totals.carbs, nutriGoals.carbs, "g", 1);
+      setBar("lblFat", "barFat", totals.fat, nutriGoals.fat, "g", 1);
+      setBar("lblWater", "barWater", day.waterMl || 0, nutriGoals.waterMl, "ml", 0);
+
+      const listEl = document.getElementById("diaryEntriesList");
+      listEl.innerHTML = "";
+      if (!day.items.length) {
+        listEl.innerHTML = `<div class="desc-text">Sin comidas registradas en ${dKey}.</div>`;
+        return;
+      }
+
+      day.items.forEach((it) => {
+        const div = document.createElement("div");
+        div.className = "alt-item";
+        div.innerHTML = `
+          <div class="alt-left">
+            <div>
+              <div style="font-weight:800; font-size:0.82rem;">${escapeHtml(it.name)}</div>
+              <div class="desc-text">${Math.round(it.kcal)} kcal · P ${it.protein}g · C ${it.carbs}g · G ${it.fat}g</div>
+            </div>
+          </div>
+          <button type="button" class="btn" data-del="${it.id}" style="padding:5px 8px; font-size:0.6rem;">✕</button>
+        `;
+        div.querySelector("[data-del]").onclick = () => {
+          day.items = day.items.filter((x) => x.id !== it.id);
+          saveDiary();
+          renderDiary();
+        };
+        listEl.appendChild(div);
+      });
+    }
+
+    // Recetas propias
+    document.getElementById("btnAddRecIng").onclick = () => {
+      const name = document.getElementById("recIngName").value.trim();
+      const grams = parseFloat(document.getElementById("recIngGrams").value) || 0;
+      const kcal100 = parseFloat(document.getElementById("recIngKcal").value) || 0;
+      const p100 = parseFloat(document.getElementById("recIngP").value) || 0;
+      const c100 = parseFloat(document.getElementById("recIngC").value) || 0;
+      const f100 = parseFloat(document.getElementById("recIngF").value) || 0;
+      if (!name || grams <= 0) return notify("Indica nombre y gramos del ingrediente.");
+      recDraftIngredients.push({ name, grams, kcal100, p100, c100, f100 });
+      ["recIngName", "recIngGrams", "recIngKcal", "recIngP", "recIngC", "recIngF"].forEach((id) => {
+        document.getElementById(id).value = "";
+      });
+      renderRecDraft();
+    };
+
+    function renderRecDraft() {
+      const el = document.getElementById("recDraftList");
+      el.innerHTML = "";
+      recDraftIngredients.forEach((ing, idx) => {
+        const row = document.createElement("div");
+        row.className = "alt-item";
+        row.innerHTML = `
+          <span>${escapeHtml(ing.name)} · ${ing.grams} g (${Math.round((ing.kcal100 * ing.grams) / 100)} kcal)</span>
+          <button type="button" class="btn" data-rm="${idx}" style="padding:3px 7px;">✕</button>
+        `;
+        row.querySelector("[data-rm]").onclick = () => {
+          recDraftIngredients.splice(idx, 1);
+          renderRecDraft();
+        };
+        el.appendChild(row);
+      });
+    }
+
+    document.getElementById("btnSaveRecipe").onclick = () => {
+      const name = document.getElementById("recName").value.trim();
+      const servings = Math.max(1, parseInt(document.getElementById("recServings").value, 10) || 1);
+      const tag = document.getElementById("recTag").value;
+      if (!name || !recDraftIngredients.length) return notify("Escribe el nombre y añade al menos un ingrediente.");
+
+      recipes.unshift({
+        id: "REC-" + Date.now(),
+        name,
+        servings,
+        tag,
+        ingredients: [...recDraftIngredients]
+      });
+      BentoCore.storage.setJson("bentonutri_recipes_v1", recipes);
+      recDraftIngredients = [];
+      document.getElementById("recName").value = "";
+      renderRecDraft();
+      renderRecipes();
+      notify("Receta guardada en local.");
+    };
+
+    function calcRecipePerServing(rec) {
+      const tot = rec.ingredients.reduce(
+        (acc, i) => {
+          const factor = i.grams / 100;
+          acc.grams += i.grams;
+          acc.kcal += i.kcal100 * factor;
+          acc.p += i.p100 * factor;
+          acc.c += i.c100 * factor;
+          acc.f += i.f100 * factor;
+          return acc;
+        },
+        { grams: 0, kcal: 0, p: 0, c: 0, f: 0 }
+      );
+      const s = Math.max(1, rec.servings || 1);
+      return {
+        grams: Math.round(tot.grams / s),
+        kcal: Math.round(tot.kcal / s),
+        protein: Number((tot.p / s).toFixed(1)),
+        carbs: Number((tot.c / s).toFixed(1)),
+        fat: Number((tot.f / s).toFixed(1))
+      };
+    }
+
+    function renderRecipes() {
+      const el = document.getElementById("recipesList");
+      el.innerHTML = "";
+      if (!recipes.length) {
+        el.innerHTML = `<div class="desc-text">Aún no has guardado recetas propias.</div>`;
+        return;
+      }
+      recipes.forEach((rec) => {
+        const per = calcRecipePerServing(rec);
+        const div = document.createElement("div");
+        div.className = "alt-item";
+        div.innerHTML = `
+          <div class="alt-left">
+            <div>
+              <div style="font-weight:800; font-size:0.84rem;">${escapeHtml(rec.name)} <span class="bk-badge ok">${escapeHtml(rec.tag)}</span></div>
+              <div class="desc-text">1 ración (de ${rec.servings}): ${per.kcal} kcal · P ${per.protein}g · C ${per.carbs}g · G ${per.fat}g</div>
+            </div>
+          </div>
+          <div class="row">
+            <button type="button" class="btn btn-ok" data-eat="1" style="padding:5px 9px; font-size:0.6rem;">+ Diario (1 ración)</button>
+            <button type="button" class="btn" data-del="1" style="padding:5px 8px; font-size:0.6rem;">✕</button>
+          </div>
+        `;
+        div.querySelector("[data-eat]").onclick = () => {
+          addDiaryItem({
+            name: `${rec.name} (1 rac.)`,
+            grams: per.grams,
+            kcal: per.kcal,
+            protein: per.protein,
+            carbs: per.carbs,
+            fat: per.fat
+          });
+          notify(`Ración de "${rec.name}" añadida al diario.`);
+        };
+        div.querySelector("[data-del]").onclick = () => {
+          recipes = recipes.filter((r) => r.id !== rec.id);
+          BentoCore.storage.setJson("bentonutri_recipes_v1", recipes);
+          renderRecipes();
+        };
+        el.appendChild(div);
+      });
+    }
+
+    // Peso y Medidas Corporales + Gráfica SVG nativa
+    document.getElementById("btnAddBodyLog").onclick = () => {
+      const date = bodyDateInput.value || todayKey();
+      const weight = parseFloat(document.getElementById("bodyWeight").value) || null;
+      const waist = parseFloat(document.getElementById("bodyWaist").value) || null;
+      const chest = parseFloat(document.getElementById("bodyChest").value) || null;
+      const hip = parseFloat(document.getElementById("bodyHip").value) || null;
+      if (!weight && !waist && !chest && !hip) return notify("Introduce al menos el peso o una medida.");
+
+      bodyLogs = bodyLogs.filter((b) => b.date !== date);
+      bodyLogs.push({ id: "BODY-" + Date.now(), date, weight, waist, chest, hip });
+      bodyLogs.sort((a, b) => a.date.localeCompare(b.date));
+      BentoCore.storage.setJson("bentonutri_body_v1", bodyLogs);
+      ["bodyWeight", "bodyWaist", "bodyChest", "bodyHip"].forEach((id) => {
+        document.getElementById(id).value = "";
+      });
+      renderBodyLogs();
+      notify("Medición corporal guardada.");
+    };
+
+    document.getElementById("bodyChartMetric").onchange = renderBodyLogs;
+    BentoCore.onThemeChange(renderBodyLogs);
+
+    function renderBodyLogs() {
+      const metric = document.getElementById("bodyChartMetric").value;
+      const unit = metric === "weight" ? "kg" : "cm";
+      const svg = document.getElementById("bodySvgChart");
+      const summary = document.getElementById("bodyDeltaSummary");
+      const list = document.getElementById("bodyLogsList");
+
+      const valid = bodyLogs.filter((b) => typeof b[metric] === "number" && b[metric] > 0);
+      const styles = getComputedStyle(document.documentElement);
+      const strokeCol = styles.getPropertyValue("--accent").trim() || "#d9461a";
+      const inkCol = styles.getPropertyValue("--ink").trim() || "#111111";
+      const mutedCol = styles.getPropertyValue("--muted").trim() || "#565650";
+
+      if (valid.length < 2) {
+        svg.innerHTML = `<text x="16" y="70" fill="${mutedCol}" font-family="monospace" font-size="12">Registra al menos 2 fechas para ver la evolución.</text>`;
+        summary.textContent = valid.length === 1 ? `Último dato: ${valid[0][metric]} ${unit} (${valid[0].date})` : "Sin registros todavía.";
+      } else {
+        const vals = valid.map((v) => v[metric]);
+        const minV = Math.min(...vals);
+        const maxV = Math.max(...vals);
+        const span = Math.max(0.5, maxV - minV);
+        const padX = 24;
+        const padY = 20;
+        const w = 420 - padX * 2;
+        const h = 130 - padY * 2;
+
+        const pts = valid.map((item, idx) => {
+          const x = padX + (idx / (valid.length - 1)) * w;
+          const y = padY + h - ((item[metric] - minV) / span) * h;
+          return { x, y, val: item[metric], date: item.date };
+        });
+
+        const poly = pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+        const circles = pts
+          .map((p) => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="${inkCol}" stroke="${strokeCol}" stroke-width="2" />`)
+          .join("");
+        const labels = `
+          <text x="6" y="14" fill="${mutedCol}" font-family="monospace" font-size="10">Máx ${maxV.toFixed(1)} ${unit}</text>
+          <text x="6" y="124" fill="${mutedCol}" font-family="monospace" font-size="10">Mín ${minV.toFixed(1)} ${unit}</text>
+          <text x="330" y="14" fill="${inkCol}" font-family="monospace" font-weight="bold" font-size="11">${pts[pts.length - 1].val.toFixed(1)} ${unit}</text>
+        `;
+        svg.innerHTML = `<polyline fill="none" stroke="${strokeCol}" stroke-width="2.5" points="${poly}" />${circles}${labels}`;
+
+        const diff = pts[pts.length - 1].val - pts[0].val;
+        const sign = diff > 0 ? "+" : "";
+        summary.textContent = `Evolución (${valid[0].date} → ${valid[valid.length - 1].date}): ${sign}${diff.toFixed(1)} ${unit}`;
+      }
+
+      list.innerHTML = "";
+      [...bodyLogs].reverse().forEach((b) => {
+        const parts = [
+          b.weight ? `Peso: ${b.weight} kg` : "",
+          b.waist ? `Cintura: ${b.waist} cm` : "",
+          b.chest ? `Pecho: ${b.chest} cm` : "",
+          b.hip ? `Cadera: ${b.hip} cm` : ""
+        ].filter(Boolean).join(" · ");
+        const div = document.createElement("div");
+        div.className = "alt-item";
+        div.innerHTML = `
+          <div class="alt-left">
+            <div>
+              <div style="font-weight:800; font-size:0.8rem;">${b.date}</div>
+              <div class="desc-text">${escapeHtml(parts)}</div>
+            </div>
+          </div>
+          <button type="button" class="btn" data-del="${b.id}" style="padding:5px 8px; font-size:0.6rem;">✕</button>
+        `;
+        div.querySelector("[data-del]").onclick = () => {
+          bodyLogs = bodyLogs.filter((x) => x.id !== b.id);
+          BentoCore.storage.setJson("bentonutri_body_v1", bodyLogs);
+          renderBodyLogs();
+        };
+        list.appendChild(div);
+      });
+    }
+
+    document.getElementById("btnExportDiaryCsv").onclick = () => {
+      const rows = ["Fecha;Alimento;Gramos;Kcal;Proteinas;Hidratos;Grasas;Agua_ml"];
+      Object.entries(nutriDiary).sort().forEach(([date, d]) => {
+        if (!d.items.length && d.waterMl) {
+          rows.push(`${date};Solo agua;0;0;0;0;0;${d.waterMl}`);
+        } else {
+          d.items.forEach((it) => {
+            rows.push(`${date};"${it.name.replace(/"/g, '""')}";${it.grams};${it.kcal};${it.protein};${it.carbs};${it.fat};${d.waterMl || 0}`);
+          });
+        }
+      });
+      const blob = new Blob(["\uFEFF" + rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+      BentoCore.downloadBlob(blob, `BentoNutri_Diario_${todayKey()}.csv`);
+    };
+
+    document.getElementById("btnExportBodyCsv").onclick = () => {
+      const rows = ["Fecha;Peso_kg;Cintura_cm;Pecho_cm;Cadera_cm"];
+      bodyLogs.forEach((b) => {
+        rows.push(`${b.date};${b.weight || ""};${b.waist || ""};${b.chest || ""};${b.hip || ""}`);
+      });
+      const blob = new Blob(["\uFEFF" + rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+      BentoCore.downloadBlob(blob, `BentoNutri_Medidas_${todayKey()}.csv`);
+    };
+
+    document.getElementById("btnExportNutriJson").onclick = () => {
+      BentoCore.exportBackup({ scope: "nutri", format: "json" });
+    };
+
+    function renderDiaryAll() {
+      renderDiary();
+      renderRecipes();
+      renderBodyLogs();
+    }
+
+    BentoCore.mountAppBar({
+      appId: "nutri",
+      appName: "Bento Nutri",
+      onBack: () => {
+        if (document.getElementById("scannerBox").classList.contains("active")) {
+          stopScanner();
+          return true;
+        }
+        return false;
+      }
+    });
+
+    renderDiaryAll();
 
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {

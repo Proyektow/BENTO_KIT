@@ -2,179 +2,250 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#f5f5f3" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#111111" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Bento Voz" />
+  <title>Bento Voz · Grabadora Sin Conexión y Marcadores de Audio</title>
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
-  <title>Bento Voz</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="stylesheet" href="../shared/bento-core.css" />
+  <script src="../shared/bento-core.js"></script>
   <style>
-    :root {
-      --bg: #f5f5f3;
-      --surface: #ffffff;
-      --ink: #111111;
-      --muted: #5e5e5a;
-      --border: #dcdcd6;
-      --accent: #d9381e;
-      --accent-hover: #b82d16;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      --sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Inter", Arial, sans-serif;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: var(--sans);
       background: var(--bg);
       color: var(--ink);
-      min-height: 100vh;
-      display: flex;
-      justify-content: center;
-      -webkit-font-smoothing: antialiased;
+      min-height: 100dvh;
+      padding: 12px 10px calc(22px + env(safe-area-inset-bottom));
+      line-height: 1.4;
     }
 
-    .container {
-      width: 100%;
-      max-width: 760px;
-      padding: 20px 14px 48px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
+    .app {
+      max-width: 900px;
+      margin: 0 auto;
+      display: grid;
+      gap: 12px;
     }
 
-    header {
+    header.app-header {
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 11px 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
       gap: 10px;
-      padding-bottom: 12px;
-      border-bottom: 2px solid var(--ink);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
     }
 
     .brand h1 {
-      font-size: 1.15rem;
+      font-size: 1rem;
       font-weight: 800;
-      letter-spacing: 0.06em;
       text-transform: uppercase;
+      letter-spacing: -0.02em;
     }
 
-    .brand h1 span { color: var(--accent); }
-
-    .brand p {
+    .brand .sub {
       font-family: var(--mono);
-      font-size: 0.65rem;
+      font-size: 0.64rem;
       color: var(--muted);
       text-transform: uppercase;
-      margin-top: 3px;
     }
 
-    .rec-card {
+    .card {
       background: var(--surface);
-      border: 1px solid var(--ink);
-      padding: 18px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 14px;
+      min-width: 0;
+    }
+
+    .card-head {
       display: flex;
-      flex-direction: column;
+      justify-content: space-between;
       align-items: center;
-      gap: 14px;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
     }
 
-    .timer-big {
+    .card-title {
       font-family: var(--mono);
-      font-size: 2.2rem;
+      font-size: 0.74rem;
       font-weight: 800;
-      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
     }
 
-    .timer-big.recording { color: var(--accent); }
+    .btn {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 9px 11px;
+      min-height: 38px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) { background: var(--ink); color: var(--surface); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .btn.active { background: var(--ink); color: var(--surface); }
+    .btn-primary { background: var(--ink); color: var(--surface); }
+    .btn-accent { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    .btn-ok { background: var(--ok); border-color: var(--ok); color: #ffffff; }
+    .btn-sm { padding: 5px 8px; min-height: 30px; font-size: 0.62rem; }
+
+    /* Grabadora */
+    .rec-clock {
+      font-family: var(--mono);
+      font-size: 2rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-align: center;
+      padding: 6px 0;
+    }
+
+    .rec-clock.recording { color: var(--accent); }
 
     #waveCanvas {
       width: 100%;
-      height: 84px;
-      background: var(--bg);
-      border: 1px solid var(--ink);
+      height: 110px;
       display: block;
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--surface-2);
     }
 
-    .btn-row {
+    .rec-controls {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
       justify-content: center;
-      width: 100%;
+      margin-top: 12px;
     }
 
-    .btn {
-      background: var(--surface);
-      border: 1px solid var(--ink);
-      color: var(--ink);
-      padding: 10px 14px;
-      font-family: var(--mono);
-      font-size: 0.72rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
+    .marker-add-row {
+      display: flex;
       gap: 6px;
+      margin-top: 10px;
     }
 
-    .btn:hover:not(:disabled) { background: var(--ink); color: var(--surface); }
-    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
-
-    .btn-accent {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #ffffff;
+    input[type="text"],
+    textarea {
+      width: 100%;
+      min-width: 0;
+      font-family: var(--sans);
+      font-size: 0.85rem;
+      padding: 8px 10px;
+      min-height: 38px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--ink);
     }
 
-    .btn-accent:hover:not(:disabled) {
-      background: var(--accent-hover);
-      border-color: var(--accent-hover);
-      color: #ffffff;
-    }
-
-    .live-markers {
+    .markers-wrap {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
-      width: 100%;
+      margin-top: 8px;
     }
 
     .marker-chip {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      padding: 4px 8px;
       font-family: var(--mono);
       font-size: 0.65rem;
+      font-weight: 700;
+      padding: 4px 8px;
+      border: 1px solid var(--ok);
+      background: var(--ok-soft);
+      color: var(--ink);
+      border-radius: var(--radius);
+      cursor: pointer;
     }
 
-    .clips-list {
+    .marker-chip:hover {
+      background: var(--ok);
+      color: #ffffff;
+    }
+
+    /* Reproductor Activo */
+    .player-card {
+      display: none;
+      border-color: var(--accent);
+    }
+
+    .player-card.active { display: block; }
+
+    .player-scrub {
+      width: 100%;
+      margin: 8px 0;
+      accent-color: var(--accent);
+    }
+
+    .player-bar {
       display: flex;
-      flex-direction: column;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Lista de clips */
+    .clips-list {
+      display: grid;
       gap: 10px;
     }
 
     .clip-card {
-      background: var(--surface);
-      border: 1px solid var(--ink);
-      padding: 12px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
+      background: var(--surface-2);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 12px;
+      display: grid;
+      gap: 8px;
     }
 
-    .clip-top {
+    .clip-head {
       display: flex;
       justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
+      align-items: flex-start;
       gap: 8px;
+      flex-wrap: wrap;
     }
 
     .clip-title {
       font-weight: 800;
-      font-size: 0.9rem;
-      text-transform: uppercase;
+      font-size: 0.95rem;
+      word-break: break-word;
     }
 
     .clip-meta {
@@ -183,292 +254,719 @@
       color: var(--muted);
     }
 
-    audio {
-      width: 100%;
-      height: 36px;
+    .clip-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
     }
 
-    .mini-btn {
-      background: var(--surface);
-      border: 1px solid var(--ink);
-      padding: 5px 9px;
-      font-family: var(--mono);
-      font-size: 0.64rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      cursor: pointer;
-      text-decoration: none;
-      color: var(--ink);
+    @media (max-width: 640px) {
+      body { padding: 8px 8px calc(18px + env(safe-area-inset-bottom)); }
+      .rec-clock { font-size: 1.7rem; }
+      .marker-add-row { flex-direction: column; }
     }
-
-    .mini-btn:hover { background: var(--ink); color: var(--surface); }
-    .mini-btn.del:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
+  <div class="app">
+    <header class="app-header">
       <div class="brand">
-        <h1><span>BENTO</span> VOZ</h1>
-        <p>Grabadora local · Onda en vivo · Marcadores y WAV</p>
+        <img class="brand-icon" src="./icon.svg" alt="Bento Voz" />
+        <div>
+          <h1>Bento Voz</h1>
+          <div class="sub" id="recSubtitle">Grabadora Local · Persistente en IndexedDB</div>
+        </div>
       </div>
-      <span id="recStatus" style="font-family:var(--mono); font-size:0.66rem; font-weight:700; padding:5px 9px; border:1px solid var(--ink); background:var(--surface);">
-        LISTO
-      </span>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-sm" id="btnImportAudio">Importar audio</button>
+        <input type="file" id="audioImportInput" accept="audio/*" style="display:none;" />
+      </div>
     </header>
 
-    <section class="rec-card">
-      <div class="timer-big" id="timerDisplay">00:00</div>
-      <canvas id="waveCanvas" width="680" height="84"></canvas>
-
-      <div class="btn-row">
-        <button type="button" class="btn btn-accent" id="startBtn">● Grabar</button>
-        <button type="button" class="btn" id="markBtn" disabled>+ Marcar minuto</button>
-        <button type="button" class="btn" id="stopBtn" disabled>■ Detener y guardar</button>
+    <!-- Módulo Grabadora -->
+    <section class="card">
+      <div class="card-head">
+        <span class="card-title">01 · Estudio de Grabación</span>
+        <span class="bk-badge" id="recStateBadge">En espera</span>
       </div>
 
-      <div class="live-markers" id="liveMarkers"></div>
+      <div class="rec-clock" id="recClock">00:00</div>
+      <canvas id="waveCanvas"></canvas>
+
+      <div class="rec-controls">
+        <button type="button" class="btn btn-accent" id="btnRecordStart">Grabar nota</button>
+        <button type="button" class="btn" id="btnRecordPause" disabled>Pausar</button>
+        <button type="button" class="btn btn-ok" id="btnRecordStop" disabled>Guardar grabación</button>
+      </div>
+
+      <div class="marker-add-row" id="liveMarkerBox" style="display:none;">
+        <input type="text" id="liveMarkerLabelInput" placeholder="Etiqueta del marcador (ej. Idea clave, Fecha, Duda)..." />
+        <button type="button" class="btn btn-primary" id="btnAddLiveMarker">+ Añadir marca aquí</button>
+      </div>
+      <div class="markers-wrap" id="liveMarkers"></div>
     </section>
 
-    <div style="font-family:var(--mono); font-size:0.68rem; color:var(--muted); text-transform:uppercase;">
-      Grabaciones de esta sesión (<span id="clipCount">0</span>)
-    </div>
+    <!-- Reproductor Activo -->
+    <section class="card player-card" id="playerCard">
+      <div class="card-head">
+        <span class="card-title" id="playerTitle">Reproduciendo...</span>
+        <span class="bk-badge ok" id="playerTimeBadge">00:00 / 00:00</span>
+      </div>
 
-    <div class="clips-list" id="clipsList"></div>
+      <input type="range" class="player-scrub" id="playerScrub" min="0" max="100" step="0.1" value="0" />
+
+      <div class="player-bar">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm" id="btnSkipBack">-10 s</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btnPlayPause">Reproducir</button>
+          <button type="button" class="btn btn-sm" id="btnSkipFwd">+10 s</button>
+          <button type="button" class="btn btn-sm" id="btnPlayerAddMarker">+ Marca aquí</button>
+        </div>
+
+        <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;" id="speedBtns">
+          <span style="font-family:var(--mono);font-size:0.64rem;color:var(--muted);">Velocidad:</span>
+          <button type="button" class="btn btn-sm" data-rate="0.75">0.75x</button>
+          <button type="button" class="btn btn-sm active" data-rate="1">1x</button>
+          <button type="button" class="btn btn-sm" data-rate="1.25">1.25x</button>
+          <button type="button" class="btn btn-sm" data-rate="1.5">1.5x</button>
+          <button type="button" class="btn btn-sm" data-rate="2">2x</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Biblioteca Guardada -->
+    <section class="card">
+      <div class="card-head">
+        <span class="card-title" id="clipsCountTitle">Notas de Voz Guardadas (0)</span>
+        <button type="button" class="btn btn-sm" id="btnClearAllClips" style="display:none;">Vaciar todo</button>
+      </div>
+      <div class="clips-list" id="clipsList"></div>
+    </section>
   </div>
 
   <script>
-    let audioCtx = null;
-    let mediaStream = null;
-    let scriptProcessor = null;
-    let analyser = null;
-    let isRecording = false;
-    let recordedBuffers = [];
-    let sampleRate = 44100;
-    let startTime = 0;
-    let timerInterval = null;
-    let currentMarkers = [];
-    let clips = [];
+    (() => {
+      "use strict";
 
-    const timerDisplay = document.getElementById("timerDisplay");
-    const waveCanvas = document.getElementById("waveCanvas");
-    const waveCtx = waveCanvas.getContext("2d");
-    const startBtn = document.getElementById("startBtn");
-    const markBtn = document.getElementById("markBtn");
-    const stopBtn = document.getElementById("stopBtn");
-    const recStatus = document.getElementById("recStatus");
+      const DB_NAME = "BentoVozDB_v1";
+      const DB_VER = 1;
+      const PREFS_KEY = "bentovoz_prefs_v1";
 
-    function formatTime(sec) {
-      const m = String(Math.floor(sec / 60)).padStart(2, "0");
-      const s = String(Math.floor(sec % 60)).padStart(2, "0");
-      return `${m}:${s}`;
-    }
+      let dbHandle = null;
+      let prefs = BentoCore.storage.getJson(PREFS_KEY, { playbackRate: 1 });
+      let clips = [];
 
-    function drawIdleWave() {
-      waveCtx.fillStyle = "#f5f5f3";
-      waveCtx.fillRect(0, 0, waveCanvas.width, waveCanvas.height);
-      waveCtx.strokeStyle = "#111111";
-      waveCtx.lineWidth = 2;
-      waveCtx.beginPath();
-      waveCtx.moveTo(0, waveCanvas.height / 2);
-      waveCtx.lineTo(waveCanvas.width, waveCanvas.height / 2);
-      waveCtx.stroke();
-    }
+      // Estado Grabación
+      let isRecording = false;
+      let isPaused = false;
+      let mediaStream = null;
+      let mediaRecorder = null;
+      let recordedChunks = [];
+      let fallbackPcmBuffers = [];
+      let fallbackProcessor = null;
+      let audioCtx = null;
+      let analyserNode = null;
+      let rafId = null;
+      let wakeLockSentinel = null;
 
-    function drawLiveWave() {
-      if (!isRecording || !analyser) return;
-      const data = new Uint8Array(analyser.frequencyBinCount);
-      analyser.getByteTimeDomainData(data);
+      let recAccumulatedMs = 0;
+      let recSegmentStartTs = 0;
+      let clockInterval = null;
+      let liveMarkers = [];
 
-      waveCtx.fillStyle = "#f5f5f3";
-      waveCtx.fillRect(0, 0, waveCanvas.width, waveCanvas.height);
-      waveCtx.strokeStyle = "#d9381e";
-      waveCtx.lineWidth = 2.5;
-      waveCtx.beginPath();
+      // Estado Reproducción
+      const audioEl = new Audio();
+      let currentClipId = null;
+      let currentObjectUrl = null;
 
-      const sliceWidth = waveCanvas.width / data.length;
-      let x = 0;
-      for (let i = 0; i < data.length; i++) {
-        const v = data[i] / 128.0;
-        const y = (v * waveCanvas.height) / 2;
-        if (i === 0) waveCtx.moveTo(x, y);
-        else waveCtx.lineTo(x, y);
-        x += sliceWidth;
-      }
-      waveCtx.stroke();
-      requestAnimationFrame(drawLiveWave);
-    }
+      // DOM
+      const recClock = document.getElementById("recClock");
+      const recStateBadge = document.getElementById("recStateBadge");
+      const waveCanvas = document.getElementById("waveCanvas");
+      const btnRecordStart = document.getElementById("btnRecordStart");
+      const btnRecordPause = document.getElementById("btnRecordPause");
+      const btnRecordStop = document.getElementById("btnRecordStop");
+      const liveMarkerBox = document.getElementById("liveMarkerBox");
+      const liveMarkersEl = document.getElementById("liveMarkers");
 
-    startBtn.onclick = async () => {
-      try {
-        mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        sampleRate = audioCtx.sampleRate;
+      const playerCard = document.getElementById("playerCard");
+      const playerTitle = document.getElementById("playerTitle");
+      const playerTimeBadge = document.getElementById("playerTimeBadge");
+      const playerScrub = document.getElementById("playerScrub");
+      const btnPlayPause = document.getElementById("btnPlayPause");
 
-        const source = audioCtx.createMediaStreamSource(mediaStream);
-        analyser = audioCtx.createAnalyser();
-        analyser.fftSize = 512;
-
-        scriptProcessor = audioCtx.createScriptProcessor(4096, 1, 1);
-        recordedBuffers = [];
-        currentMarkers = [];
-        document.getElementById("liveMarkers").innerHTML = "";
-
-        scriptProcessor.onaudioprocess = e => {
-          if (!isRecording) return;
-          const channelData = e.inputBuffer.getChannelData(0);
-          recordedBuffers.push(new Float32Array(channelData));
-        };
-
-        source.connect(analyser);
-        analyser.connect(scriptProcessor);
-        scriptProcessor.connect(audioCtx.destination);
-
-        isRecording = true;
-        startTime = Date.now();
-        timerDisplay.classList.add("recording");
-        recStatus.textContent = "GRABANDO";
-        recStatus.style.borderColor = "var(--accent)";
-        recStatus.style.color = "var(--accent)";
-
-        startBtn.disabled = true;
-        markBtn.disabled = false;
-        stopBtn.disabled = false;
-
-        timerInterval = setInterval(() => {
-          const elapsed = (Date.now() - startTime) / 1000;
-          timerDisplay.textContent = formatTime(elapsed);
-        }, 250);
-
-        drawLiveWave();
-      } catch (err) {
-        alert("No se pudo acceder al micrófono. Revisa los permisos del navegador.");
-      }
-    };
-
-    markBtn.onclick = () => {
-      if (!isRecording) return;
-      const elapsed = (Date.now() - startTime) / 1000;
-      const stamp = formatTime(elapsed);
-      currentMarkers.push(stamp);
-      const chip = document.createElement("span");
-      chip.className = "marker-chip";
-      chip.textContent = `Marca #${currentMarkers.length} · ${stamp}`;
-      document.getElementById("liveMarkers").appendChild(chip);
-    };
-
-    stopBtn.onclick = () => {
-      if (!isRecording) return;
-      isRecording = false;
-      clearInterval(timerInterval);
-
-      const durationSec = (Date.now() - startTime) / 1000;
-      if (scriptProcessor) scriptProcessor.disconnect();
-      if (mediaStream) mediaStream.getTracks().forEach(t => t.stop());
-      if (audioCtx) audioCtx.close();
-
-      timerDisplay.classList.remove("recording");
-      timerDisplay.textContent = "00:00";
-      recStatus.textContent = "LISTO";
-      recStatus.style.borderColor = "var(--ink)";
-      recStatus.style.color = "var(--ink)";
-
-      startBtn.disabled = false;
-      markBtn.disabled = true;
-      stopBtn.disabled = true;
-      drawIdleWave();
-
-      const wavBlob = encodeWAV(recordedBuffers, sampleRate);
-      const url = URL.createObjectURL(wavBlob);
-
-      clips.unshift({
-        id: Date.now(),
-        title: `Nota de voz ${clips.length + 1}`,
-        duration: formatTime(durationSec),
-        date: new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }),
-        markers: [...currentMarkers],
-        url
-      });
-      renderClips();
-    };
-
-    // Codificador PCM -> WAV estándar (16-bit mono)
-    function encodeWAV(buffers, rate) {
-      let totalLength = 0;
-      buffers.forEach(b => (totalLength += b.length));
-      const samples = new Float32Array(totalLength);
-      let offset = 0;
-      buffers.forEach(b => {
-        samples.set(b, offset);
-        offset += b.length;
+      // --- BentoCore Navigation ---
+      BentoCore.mountAppBar({
+        appId: "voz",
+        appName: "Bento Voz",
+        onBack: () => {
+          if (playerCard.classList.contains("active") && !audioEl.paused) {
+            audioEl.pause();
+            btnPlayPause.textContent = "Reproducir";
+            return true;
+          }
+          return false;
+        }
       });
 
-      const buffer = new ArrayBuffer(44 + samples.length * 2);
-      const view = new DataView(buffer);
+      function registerServiceWorker() {
+        if ("serviceWorker" in navigator) {
+          navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
+        }
+      }
 
-      const writeStr = (off, str) => {
-        for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i));
+      window.addEventListener("beforeunload", (e) => {
+        if (isRecording) {
+          e.preventDefault();
+          e.returnValue = "";
+        }
+      });
+
+      // --- IndexedDB ---
+      async function getDb() {
+        if (dbHandle) return dbHandle;
+        dbHandle = await BentoCore.idb.open(DB_NAME, DB_VER, (db) => {
+          if (!db.objectStoreNames.contains("clips")) {
+            db.createObjectStore("clips", { keyPath: "id" });
+          }
+        });
+        return dbHandle;
+      }
+
+      async function loadClips() {
+        try {
+          const db = await getDb();
+          clips = await BentoCore.idb.getAll(db, "clips");
+          clips.sort((a, b) => Number(b.id) - Number(a.id));
+        } catch (err) {
+          clips = [];
+        }
+        renderClips();
+      }
+
+      // --- Canvas HiDPI Forma de Onda ---
+      function drawWaveIdle() {
+        const dpr = window.devicePixelRatio || 1;
+        const rect = waveCanvas.getBoundingClientRect();
+        const w = Math.max(240, Math.round(rect.width || 320));
+        const h = Math.max(90, Math.round(rect.height || 110));
+        waveCanvas.width = w * dpr;
+        waveCanvas.height = h * dpr;
+        const ctx = waveCanvas.getContext("2d");
+        ctx.scale(dpr, dpr);
+
+        const isDark = BentoCore.getTheme() === "dark";
+        ctx.fillStyle = isDark ? "#212824" : "#eaeae4";
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = isDark ? "#46544b" : "#b8b8b0";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, h / 2);
+        ctx.lineTo(w, h / 2);
+        ctx.stroke();
+      }
+
+      function drawWaveLoop() {
+        if (!isRecording || !analyserNode) return;
+        const dpr = window.devicePixelRatio || 1;
+        const rect = waveCanvas.getBoundingClientRect();
+        const w = Math.max(240, Math.round(rect.width || 320));
+        const h = Math.max(90, Math.round(rect.height || 110));
+        if (waveCanvas.width !== w * dpr || waveCanvas.height !== h * dpr) {
+          waveCanvas.width = w * dpr;
+          waveCanvas.height = h * dpr;
+        }
+        const ctx = waveCanvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const isDark = BentoCore.getTheme() === "dark";
+        ctx.fillStyle = isDark ? "#212824" : "#eaeae4";
+        ctx.fillRect(0, 0, w, h);
+
+        const data = new Uint8Array(analyserNode.frequencyBinCount);
+        analyserNode.getByteTimeDomainData(data);
+
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = isPaused ? (isDark ? "#9da6a0" : "#565650") : (isDark ? "#eb5e28" : "#d9461a");
+        ctx.beginPath();
+        const slice = w / data.length;
+        for (let i = 0; i < data.length; i++) {
+          const v = data[i] / 128.0;
+          const y = (v * h) / 2;
+          if (i === 0) ctx.moveTo(0, y);
+          else ctx.lineTo(i * slice, y);
+        }
+        ctx.stroke();
+        rafId = requestAnimationFrame(drawWaveLoop);
+      }
+
+      BentoCore.onThemeChange(() => {
+        if (!isRecording) drawWaveIdle();
+      });
+
+      // --- Wake Lock ---
+      async function acquireWakeLock() {
+        try {
+          if ("wakeLock" in navigator && !wakeLockSentinel) {
+            wakeLockSentinel = await navigator.wakeLock.request("screen");
+            wakeLockSentinel.addEventListener("release", () => { wakeLockSentinel = null; });
+          }
+        } catch (err) {}
+      }
+
+      async function releaseWakeLock() {
+        try {
+          if (wakeLockSentinel) {
+            await wakeLockSentinel.release();
+            wakeLockSentinel = null;
+          }
+        } catch (err) {}
+      }
+
+      // --- Reloj y Marcadores en vivo ---
+      function getElapsedSec() {
+        const cur = isRecording && !isPaused ? Date.now() - recSegmentStartTs : 0;
+        return Math.floor((recAccumulatedMs + cur) / 1000);
+      }
+
+      function formatSec(sec) {
+        const s = Math.max(0, Math.floor(sec || 0));
+        const m = String(Math.floor(s / 60)).padStart(2, "0");
+        const r = String(s % 60).padStart(2, "0");
+        return `${m}:${r}`;
+      }
+
+      function renderLiveMarkers() {
+        liveMarkersEl.innerHTML = "";
+        liveMarkers.forEach((mk) => {
+          const chip = document.createElement("span");
+          chip.className = "marker-chip";
+          chip.textContent = `${formatSec(mk.sec)} · ${mk.label}`;
+          liveMarkersEl.appendChild(chip);
+        });
+      }
+
+      document.getElementById("btnAddLiveMarker").onclick = () => {
+        if (!isRecording) return;
+        const inp = document.getElementById("liveMarkerLabelInput");
+        const label = inp.value.trim() || `Marca ${liveMarkers.length + 1}`;
+        inp.value = "";
+        liveMarkers.push({ sec: getElapsedSec(), label });
+        renderLiveMarkers();
+        BentoCore.toast(`Marca en ${formatSec(getElapsedSec())}`);
       };
 
-      writeStr(0, "RIFF");
-      view.setUint32(4, 36 + samples.length * 2, true);
-      writeStr(8, "WAVE");
-      writeStr(12, "fmt ");
-      view.setUint32(16, 16, true);
-      view.setUint16(20, 1, true);
-      view.setUint16(22, 1, true);
-      view.setUint32(24, rate, true);
-      view.setUint32(28, rate * 2, true);
-      view.setUint16(32, 2, true);
-      view.setUint16(34, 16, true);
-      writeStr(36, "data");
-      view.setUint32(40, samples.length * 2, true);
-
-      let pos = 44;
-      for (let i = 0; i < samples.length; i++, pos += 2) {
-        const s = Math.max(-1, Math.min(1, samples[i]));
-        view.setInt16(pos, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+      // --- Grabación (MediaRecorder + Fallback GainNode(0)) ---
+      function pickSupportedMime() {
+        if (typeof MediaRecorder === "undefined") return "";
+        const types = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus"];
+        for (const t of types) {
+          if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) return t;
+        }
+        return "";
       }
 
-      return new Blob([view], { type: "audio/wav" });
-    }
+      btnRecordStart.onclick = async () => {
+        if (isRecording) return;
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          BentoCore.toast("El micrófono no está disponible en este navegador.");
+          return;
+        }
+        try {
+          mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new Ctx();
+          if (audioCtx.state === "suspended") await audioCtx.resume();
 
-    function renderClips() {
-      const list = document.getElementById("clipsList");
-      document.getElementById("clipCount").textContent = clips.length;
-      list.innerHTML = "";
+          const source = audioCtx.createMediaStreamSource(mediaStream);
+          analyserNode = audioCtx.createAnalyser();
+          analyserNode.fftSize = 1024;
+          source.connect(analyserNode);
 
-      clips.forEach(c => {
-        const card = document.createElement("div");
-        card.className = "clip-card";
-        card.innerHTML = `
-          <div class="clip-top">
-            <div>
-              <div class="clip-title">${c.title}</div>
-              <div class="clip-meta">${c.date} · Duración: ${c.duration} ${c.markers.length ? "· Marcadores: " + c.markers.join(", ") : ""}</div>
-            </div>
-            <div style="display:flex; gap:6px;">
-              <a class="mini-btn" href="${c.url}" download="${c.title.replace(/\s+/g, "_")}.wav">Descargar WAV</a>
-              <button type="button" class="mini-btn del" data-act="del">✕</button>
-            </div>
-          </div>
-          <audio controls src="${c.url}"></audio>
-        `;
-        card.querySelector('[data-act="del"]').onclick = () => {
-          URL.revokeObjectURL(c.url);
-          clips = clips.filter(x => x.id !== c.id);
-          renderClips();
+          recordedChunks = [];
+          fallbackPcmBuffers = [];
+          const mimeType = pickSupportedMime();
+
+          if (typeof MediaRecorder !== "undefined") {
+            mediaRecorder = mimeType ? new MediaRecorder(mediaStream, { mimeType }) : new MediaRecorder(mediaStream);
+            mediaRecorder.ondataavailable = (e) => {
+              if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+            };
+            mediaRecorder.start(250);
+          } else {
+            // Fallback silencioso sin eco (GainNode=0)
+            const silentGain = audioCtx.createGain();
+            silentGain.gain.value = 0;
+            fallbackProcessor = audioCtx.createScriptProcessor(4096, 1, 1);
+            fallbackProcessor.onaudioprocess = (ev) => {
+              if (!isPaused) fallbackPcmBuffers.push(new Float32Array(ev.inputBuffer.getChannelData(0)));
+            };
+            source.connect(fallbackProcessor);
+            fallbackProcessor.connect(silentGain);
+            silentGain.connect(audioCtx.destination);
+          }
+
+          isRecording = true;
+          isPaused = false;
+          recAccumulatedMs = 0;
+          recSegmentStartTs = Date.now();
+          liveMarkers = [];
+          renderLiveMarkers();
+
+          recClock.textContent = "00:00";
+          recClock.classList.add("recording");
+          recStateBadge.textContent = "Grabando";
+          recStateBadge.className = "bk-badge accent";
+          btnRecordStart.disabled = true;
+          btnRecordPause.disabled = false;
+          btnRecordPause.textContent = "Pausar";
+          btnRecordStop.disabled = false;
+          liveMarkerBox.style.display = "flex";
+
+          clockInterval = setInterval(() => {
+            recClock.textContent = formatSec(getElapsedSec());
+          }, 300);
+
+          acquireWakeLock();
+          drawWaveLoop();
+        } catch (err) {
+          BentoCore.toast("Permiso de micrófono denegado o dispositivo ocupado.");
+        }
+      };
+
+      btnRecordPause.onclick = () => {
+        if (!isRecording) return;
+        if (!isPaused) {
+          recAccumulatedMs += Date.now() - recSegmentStartTs;
+          isPaused = true;
+          if (mediaRecorder && mediaRecorder.state === "recording" && mediaRecorder.pause) mediaRecorder.pause();
+          btnRecordPause.textContent = "Reanudar";
+          recStateBadge.textContent = "En pausa";
+          recStateBadge.className = "bk-badge warn";
+        } else {
+          recSegmentStartTs = Date.now();
+          isPaused = false;
+          if (mediaRecorder && mediaRecorder.state === "paused" && mediaRecorder.resume) mediaRecorder.resume();
+          btnRecordPause.textContent = "Pausar";
+          recStateBadge.textContent = "Grabando";
+          recStateBadge.className = "bk-badge accent";
+        }
+      };
+
+      btnRecordStop.onclick = async () => {
+        if (!isRecording) return;
+        const durationSec = Math.max(1, getElapsedSec());
+        isRecording = false;
+        isPaused = false;
+
+        clearInterval(clockInterval);
+        if (rafId) cancelAnimationFrame(rafId);
+        releaseWakeLock();
+
+        let finalBlob = null;
+        let mime = "audio/webm";
+
+        if (mediaRecorder) {
+          mime = mediaRecorder.mimeType || "audio/webm";
+          await new Promise((resolve) => {
+            mediaRecorder.onstop = resolve;
+            try { mediaRecorder.stop(); } catch (err) { resolve(); }
+          });
+          finalBlob = new Blob(recordedChunks, { type: mime });
+          mediaRecorder = null;
+        } else {
+          const sampleRate = audioCtx ? audioCtx.sampleRate : 44100;
+          const totalLen = fallbackPcmBuffers.reduce((s, a) => s + a.length, 0);
+          const merged = new Float32Array(totalLen);
+          let off = 0;
+          fallbackPcmBuffers.forEach((b) => { merged.set(b, off); off += b.length; });
+          finalBlob = encodeWavFromFloat32(merged, sampleRate);
+          mime = "audio/wav";
+          if (fallbackProcessor) { fallbackProcessor.disconnect(); fallbackProcessor = null; }
+        }
+
+        if (mediaStream) {
+          mediaStream.getTracks().forEach((t) => t.stop());
+          mediaStream = null;
+        }
+        if (audioCtx) {
+          try { await audioCtx.close(); } catch (err) {}
+          audioCtx = null;
+        }
+
+        const now = new Date();
+        const clipObj = {
+          id: String(now.getTime()),
+          title: `Nota de voz ${now.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}`,
+          date: now.toLocaleString("es-ES", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }),
+          durationSec,
+          duration: formatSec(durationSec),
+          markers: [...liveMarkers],
+          note: "",
+          mime,
+          blob: finalBlob
         };
-        list.appendChild(card);
-      });
-    }
 
-    drawIdleWave();
-    if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
-  });
-}
+        // Reset UI grabación antes de guardar
+        liveMarkers = [];
+        liveMarkersEl.innerHTML = "";
+        liveMarkerBox.style.display = "none";
+        recClock.textContent = "00:00";
+        recClock.classList.remove("recording");
+        recStateBadge.textContent = "En espera";
+        recStateBadge.className = "bk-badge";
+        btnRecordStart.disabled = false;
+        btnRecordPause.disabled = true;
+        btnRecordPause.textContent = "Pausar";
+        btnRecordStop.disabled = true;
+        drawWaveIdle();
+
+        const db = await getDb();
+        await BentoCore.idb.put(db, "clips", clipObj);
+        await loadClips();
+        BentoCore.toast("Nota de voz guardada en el dispositivo.");
+      };
+
+      // --- Importar Audio Externo ---
+      document.getElementById("btnImportAudio").onclick = () => document.getElementById("audioImportInput").click();
+      document.getElementById("audioImportInput").onchange = async (e) => {
+        const file = e.target.files?.[0];
+        e.target.value = "";
+        if (!file) return;
+        const now = new Date();
+        const clipObj = {
+          id: String(now.getTime()),
+          title: file.name.replace(/\.[^.]+$/, ""),
+          date: now.toLocaleString("es-ES", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }),
+          durationSec: 0,
+          duration: "--:--",
+          markers: [],
+          note: "",
+          mime: file.type || "audio/mpeg",
+          blob: file
+        };
+        const db = await getDb();
+        await BentoCore.idb.put(db, "clips", clipObj);
+        await loadClips();
+        BentoCore.toast("Audio importado a Bento Voz.");
+      };
+
+      // --- Reproductor Avanzado ---
+      function playClip(clip, seekSec = 0) {
+        if (!clip || !clip.blob) return;
+        if (currentClipId !== clip.id) {
+          if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
+          currentObjectUrl = URL.createObjectURL(clip.blob);
+          audioEl.src = currentObjectUrl;
+          currentClipId = clip.id;
+        }
+        audioEl.playbackRate = Number(prefs.playbackRate) || 1;
+        playerTitle.textContent = clip.title;
+        playerCard.classList.add("active");
+
+        const startAt = () => {
+          if (seekSec > 0) audioEl.currentTime = seekSec;
+          audioEl.play().catch(() => BentoCore.toast("Toca Reproducir para iniciar el audio."));
+        };
+
+        if (audioEl.readyState >= 1) startAt();
+        else audioEl.onloadedmetadata = () => { audioEl.onloadedmetadata = null; startAt(); };
+      }
+
+      audioEl.ontimeupdate = () => {
+        const dur = Number.isFinite(audioEl.duration) ? audioEl.duration : 0;
+        const cur = audioEl.currentTime || 0;
+        playerTimeBadge.textContent = `${formatSec(cur)} / ${formatSec(dur)}`;
+        if (dur > 0) playerScrub.value = (cur / dur) * 100;
+      };
+
+      audioEl.onplay = () => { btnPlayPause.textContent = "Pausar"; };
+      audioEl.onpause = () => { btnPlayPause.textContent = "Reproducir"; };
+      audioEl.onended = () => { btnPlayPause.textContent = "Reproducir"; };
+
+      playerScrub.oninput = () => {
+        const dur = Number.isFinite(audioEl.duration) ? audioEl.duration : 0;
+        if (dur > 0) audioEl.currentTime = (Number(playerScrub.value) / 100) * dur;
+      };
+
+      btnPlayPause.onclick = () => {
+        if (audioEl.paused) audioEl.play().catch(() => {});
+        else audioEl.pause();
+      };
+      document.getElementById("btnSkipBack").onclick = () => {
+        audioEl.currentTime = Math.max(0, (audioEl.currentTime || 0) - 10);
+      };
+      document.getElementById("btnSkipFwd").onclick = () => {
+        const dur = Number.isFinite(audioEl.duration) ? audioEl.duration : 0;
+        audioEl.currentTime = Math.min(dur || 99999, (audioEl.currentTime || 0) + 10);
+      };
+
+      document.getElementById("btnPlayerAddMarker").onclick = async () => {
+        if (!currentClipId) return;
+        const clip = clips.find((c) => c.id === currentClipId);
+        if (!clip) return;
+        const sec = Math.floor(audioEl.currentTime || 0);
+        clip.markers = clip.markers || [];
+        clip.markers.push({ sec, label: `Marca ${clip.markers.length + 1}` });
+        const db = await getDb();
+        await BentoCore.idb.put(db, "clips", clip);
+        renderClips();
+        BentoCore.toast(`Marca añadida en ${formatSec(sec)}`);
+      };
+
+      document.querySelectorAll("#speedBtns [data-rate]").forEach((btn) => {
+        if (Number(btn.dataset.rate) === Number(prefs.playbackRate || 1)) btn.classList.add("active");
+        else btn.classList.remove("active");
+        btn.onclick = () => {
+          const r = Number(btn.dataset.rate);
+          prefs.playbackRate = r;
+          BentoCore.storage.setJson(PREFS_KEY, prefs);
+          audioEl.playbackRate = r;
+          document.querySelectorAll("#speedBtns [data-rate]").forEach((b) => b.classList.toggle("active", b === btn));
+        };
+      });
+
+      // --- Exportar WAV bajo demanda ---
+      async function downloadClipAsWav(clip) {
+        try {
+          if (clip.mime === "audio/wav") {
+            BentoCore.downloadBlob(clip.blob, `${clip.title.replace(/\s+/g, "_")}.wav`);
+            return;
+          }
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          const ctx = new Ctx();
+          const buf = await ctx.decodeAudioData(await clip.blob.arrayBuffer());
+          const ch0 = buf.getChannelData(0);
+          const wavBlob = encodeWavFromFloat32(ch0, buf.sampleRate);
+          await ctx.close();
+          BentoCore.downloadBlob(wavBlob, `${clip.title.replace(/\s+/g, "_")}.wav`);
+          BentoCore.toast("Archivo .WAV descargado.");
+        } catch (err) {
+          const ext = (clip.mime || "").includes("mp4") ? "m4a" : "webm";
+          BentoCore.downloadBlob(clip.blob, `${clip.title.replace(/\s+/g, "_")}.${ext}`);
+          BentoCore.toast("Descargado en formato nativo.");
+        }
+      }
+
+      function encodeWavFromFloat32(samples, sampleRate) {
+        const buffer = new ArrayBuffer(44 + samples.length * 2);
+        const view = new DataView(buffer);
+        const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+        writeStr(0, "RIFF");
+        view.setUint32(4, 36 + samples.length * 2, true);
+        writeStr(8, "WAVE");
+        writeStr(12, "fmt ");
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 1, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * 2, true);
+        view.setUint16(32, 2, true);
+        view.setUint16(34, 16, true);
+        writeStr(36, "data");
+        view.setUint32(40, samples.length * 2, true);
+        let offset = 44;
+        for (let i = 0; i < samples.length; i++) {
+          const s = Math.max(-1, Math.min(1, samples[i]));
+          view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+          offset += 2;
+        }
+        return new Blob([buffer], { type: "audio/wav" });
+      }
+
+      // --- Render Biblioteca ---
+      function renderClips() {
+        document.getElementById("clipsCountTitle").textContent = `Notas de Voz Guardadas (${clips.length})`;
+        document.getElementById("btnClearAllClips").style.display = clips.length ? "inline-flex" : "none";
+        const list = document.getElementById("clipsList");
+        list.innerHTML = "";
+
+        if (!clips.length) {
+          list.innerHTML = `<div style="font-family:var(--mono);font-size:0.74rem;color:var(--muted);padding:16px;border:1px dashed var(--border-strong);text-align:center;">Sin notas de voz todavía. Pulsa "Grabar nota" para empezar.</div>`;
+          return;
+        }
+
+        clips.forEach((clip) => {
+          const card = document.createElement("article");
+          card.className = "clip-card";
+          card.innerHTML = `
+            <div class="clip-head">
+              <div>
+                <div class="clip-title">${BentoCore.escapeHtml(clip.title)}</div>
+                <div class="clip-meta">${clip.duration || "--:--"} · ${BentoCore.escapeHtml(clip.date || "")} · ${BentoCore.formatBytes(clip.blob?.size || 0)}</div>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" data-act="play">Escuchar</button>
+            </div>
+            ${clip.note ? `<div style="font-size:0.8rem;color:var(--muted);">${BentoCore.escapeHtml(clip.note)}</div>` : ""}
+            <div class="markers-wrap" data-role="markers"></div>
+            <div data-role="editBox" style="display:none;gap:6px;">
+              <input type="text" data-field="title" value="${BentoCore.escapeHtml(clip.title)}" placeholder="Título..." />
+              <textarea data-field="note" placeholder="Apuntes o transcripción manual...">${BentoCore.escapeHtml(clip.note || "")}</textarea>
+              <button type="button" class="btn btn-ok btn-sm" data-act="saveEdit">Guardar cambios</button>
+            </div>
+            <div class="clip-actions">
+              <button type="button" class="btn btn-sm" data-act="edit">Editar título/nota</button>
+              <button type="button" class="btn btn-sm" data-act="wav">Descargar .WAV</button>
+              <button type="button" class="btn btn-sm" data-act="share">Compartir</button>
+              <button type="button" class="btn btn-sm" data-act="del">Borrar</button>
+            </div>
+          `;
+
+          const mkWrap = card.querySelector('[data-role="markers"]');
+          (clip.markers || []).forEach((mk) => {
+            const mBtn = document.createElement("button");
+            mBtn.type = "button";
+            mBtn.className = "marker-chip";
+            mBtn.textContent = `${formatSec(mk.sec)} · ${mk.label}`;
+            mBtn.onclick = () => playClip(clip, mk.sec);
+            mkWrap.appendChild(mBtn);
+          });
+
+          const editBox = card.querySelector('[data-role="editBox"]');
+          card.querySelector('[data-act="play"]').onclick = () => playClip(clip, 0);
+          card.querySelector('[data-act="edit"]').onclick = () => {
+            editBox.style.display = editBox.style.display === "none" ? "grid" : "none";
+          };
+          card.querySelector('[data-act="saveEdit"]').onclick = async () => {
+            const nt = editBox.querySelector('[data-field="title"]').value.trim();
+            const nn = editBox.querySelector('[data-field="note"]').value.trim();
+            if (nt) clip.title = nt;
+            clip.note = nn;
+            const db = await getDb();
+            await BentoCore.idb.put(db, "clips", clip);
+            renderClips();
+            BentoCore.toast("Nota de voz actualizada.");
+          };
+          card.querySelector('[data-act="wav"]').onclick = () => downloadClipAsWav(clip);
+          card.querySelector('[data-act="share"]').onclick = () => {
+            const ext = (clip.mime || "").includes("mp4") ? "m4a" : ((clip.mime || "").includes("wav") ? "wav" : "webm");
+            BentoCore.shareFile(clip.blob, `${clip.title.replace(/\s+/g, "_")}.${ext}`, clip.title, "Nota de voz grabada con Bento Voz.");
+          };
+          card.querySelector('[data-act="del"]').onclick = async () => {
+            if (!confirm(`¿Eliminar "${clip.title}"?`)) return;
+            const db = await getDb();
+            await BentoCore.idb.del(db, "clips", clip.id);
+            await loadClips();
+          };
+
+          list.appendChild(card);
+        });
+      }
+
+      document.getElementById("btnClearAllClips").onclick = async () => {
+        if (!clips.length || !confirm("¿Borrar todas las notas de voz guardadas?")) return;
+        const db = await getDb();
+        await BentoCore.idb.clear(db, "clips");
+        clips = [];
+        playerCard.classList.remove("active");
+        audioEl.pause();
+        renderClips();
+      };
+
+      drawWaveIdle();
+      loadClips();
+      registerServiceWorker();
+    })();
   </script>
 </body>
 </html>

@@ -2,982 +2,1246 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#f5f5f3" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#111111" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Bento Claves" />
+  <title>Bento Claves · Bóveda Privada Cifrada AES-256</title>
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
-  <title>Bento Claves</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="stylesheet" href="../shared/bento-core.css" />
+  <script src="../shared/bento-core.js"></script>
   <style>
-    :root {
-      --bg: #f5f5f3;
-      --surface: #ffffff;
-      --ink: #111111;
-      --muted: #5e5e5a;
-      --border: #dcdcd6;
-      --accent: #d9381e;
-      --accent-hover: #b82d16;
-      --ok: #1b7a3d;
-      --warn: #b45309;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      --sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Inter", Arial, sans-serif;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: var(--sans);
       background: var(--bg);
       color: var(--ink);
-      min-height: 100vh;
-      display: flex;
-      justify-content: center;
-      -webkit-font-smoothing: antialiased;
+      min-height: 100dvh;
+      padding: 12px 10px calc(22px + env(safe-area-inset-bottom));
+      line-height: 1.4;
     }
 
-    .container {
-      width: 100%;
-      max-width: 760px;
-      padding: 20px 14px 48px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
+    .app {
+      max-width: 960px;
+      margin: 0 auto;
+      display: grid;
+      gap: 12px;
     }
 
-    header {
+    header.app-header {
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 11px 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
       gap: 10px;
-      padding-bottom: 12px;
-      border-bottom: 2px solid var(--ink);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
     }
 
     .brand h1 {
-      font-size: 1.15rem;
+      font-size: 1.02rem;
       font-weight: 800;
-      letter-spacing: 0.06em;
       text-transform: uppercase;
+      letter-spacing: -0.02em;
     }
 
-    .brand h1 span { color: var(--accent); }
-
-    .brand p {
+    .status-line {
       font-family: var(--mono);
       font-size: 0.65rem;
-      color: var(--muted);
-      text-transform: uppercase;
-      margin-top: 3px;
-    }
-
-    /* Pestañas principales */
-    .tabs {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      border: 1px solid var(--ink);
-      background: var(--surface);
-    }
-
-    .tab-btn {
-      background: transparent;
-      border: none;
-      padding: 11px;
-      font-family: var(--mono);
-      font-size: 0.74rem;
       font-weight: 700;
       text-transform: uppercase;
-      cursor: pointer;
-      color: var(--ink);
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
-    .tab-btn + .tab-btn { border-left: 1px solid var(--ink); }
-
-    .tab-btn.active {
-      background: var(--ink);
-      color: var(--surface);
+    .status-dot {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border-strong);
+      font-size: 0.6rem;
     }
 
-    .panel { display: none; flex-direction: column; gap: 14px; }
-    .panel.active { display: flex; }
+    .status-dot.locked { background: var(--danger-soft); color: var(--accent); border-color: var(--accent); }
+    .status-dot.unlocked { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
 
     .card {
       background: var(--surface);
-      border: 1px solid var(--ink);
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 14px;
+      min-width: 0;
     }
 
-    /* Caja resultado contraseña */
-    .pw-output-box {
-      background: var(--bg);
-      border: 1px solid var(--ink);
-      padding: 14px 12px;
+    .card-head {
       display: flex;
-      align-items: center;
       justify-content: space-between;
-      gap: 10px;
-    }
-
-    .pw-text {
-      font-family: var(--mono);
-      font-size: 1.05rem;
-      font-weight: 700;
-      word-break: break-all;
-      letter-spacing: 0.03em;
-    }
-
-    .strength-bar-wrap {
-      display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      font-family: var(--mono);
-      font-size: 0.66rem;
-      text-transform: uppercase;
-    }
-
-    .strength-track {
-      flex: 1;
-      height: 6px;
-      background: var(--border);
-      overflow: hidden;
-    }
-
-    .strength-fill {
-      height: 100%;
-      width: 0%;
-      background: var(--ok);
-      transition: width 0.2s, background-color 0.2s;
-    }
-
-    .slider-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      font-family: var(--mono);
-      font-size: 0.72rem;
-      font-weight: 700;
-    }
-
-    .slider-row input[type="range"] { flex: 1; accent-color: var(--accent); }
-
-    .options-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-    }
-
-    .check-item {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      padding: 9px 10px;
-      font-family: var(--mono);
-      font-size: 0.7rem;
-      cursor: pointer;
-      user-select: none;
-    }
-
-    .check-item input { accent-color: var(--accent); width: 15px; height: 15px; }
-
-    .btn-row {
-      display: flex;
       flex-wrap: wrap;
       gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-title {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
     }
 
     .btn {
-      background: var(--surface);
-      border: 1px solid var(--ink);
-      color: var(--ink);
-      padding: 9px 13px;
       font-family: var(--mono);
       font-size: 0.7rem;
       font-weight: 700;
       text-transform: uppercase;
+      padding: 9px 11px;
+      min-height: 38px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--ink);
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-    }
-
-    .btn:hover { background: var(--ink); color: var(--surface); }
-
-    .btn-accent {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #ffffff;
-    }
-
-    .btn-accent:hover {
-      background: var(--accent-hover);
-      border-color: var(--accent-hover);
-      color: #ffffff;
-    }
-
-    /* Formularios del Vault */
-    .field {
-      display: flex;
-      flex-direction: column;
       gap: 5px;
+      white-space: nowrap;
     }
 
-    .field label {
+    .btn:hover:not(:disabled) { background: var(--ink); color: var(--surface); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--ink); color: var(--surface); }
+    .btn-primary:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    .btn-accent { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    .btn-ok { background: var(--ok); border-color: var(--ok); color: #ffffff; }
+    .btn-sm { padding: 5px 8px; min-height: 30px; font-size: 0.62rem; }
+    .btn.active { background: var(--ink); color: var(--surface); }
+
+    label {
       font-family: var(--mono);
-      font-size: 0.65rem;
+      font-size: 0.66rem;
       font-weight: 700;
-      color: var(--muted);
       text-transform: uppercase;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 4px;
     }
 
-    .input {
+    input[type="text"],
+    input[type="password"],
+    input[type="number"],
+    select,
+    textarea {
       width: 100%;
-      background: var(--bg);
-      border: 1px solid var(--ink);
-      padding: 10px 11px;
+      min-width: 0;
       font-family: var(--mono);
-      font-size: 0.8rem;
-      color: var(--ink);
-      outline: none;
-    }
-
-    .input:focus {
+      font-size: 0.82rem;
+      padding: 9px 10px;
+      min-height: 40px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
       background: var(--surface);
-      border-color: var(--accent);
+      color: var(--ink);
     }
 
-    .lock-box {
-      max-width: 440px;
-      margin: 12px auto;
-      width: 100%;
-      text-align: left;
-    }
+    textarea { min-height: 68px; resize: vertical; font-family: var(--sans); }
 
-    .lock-title {
-      font-size: 1rem;
-      font-weight: 800;
-      text-transform: uppercase;
-    }
-
-    .lock-sub {
-      font-family: var(--mono);
-      font-size: 0.68rem;
-      color: var(--muted);
-      line-height: 1.45;
-    }
-
-    .error-msg {
-      font-family: var(--mono);
-      font-size: 0.68rem;
-      color: var(--accent);
-      font-weight: 700;
-      min-height: 16px;
-    }
-
-    /* Lista de claves guardadas */
-    .vault-toolbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .vault-list {
-      display: flex;
-      flex-direction: column;
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
       gap: 10px;
     }
 
-    .vault-item {
-      background: var(--surface);
-      border: 1px solid var(--ink);
-      padding: 12px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+    .stack { display: grid; gap: 10px; }
+
+    /* Pantalla Bloqueada / Crear */
+    .lock-wrap {
+      max-width: 480px;
+      margin: 16px auto;
+      width: 100%;
     }
 
-    .vault-item-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 8px;
-    }
-
-    .vault-service {
-      font-weight: 800;
-      font-size: 0.95rem;
-      text-transform: uppercase;
-    }
-
-    .vault-user {
+    .error-msg {
+      color: var(--accent);
+      background: var(--danger-soft);
+      border: 1px solid var(--accent);
+      padding: 8px 10px;
       font-family: var(--mono);
-      font-size: 0.7rem;
-      color: var(--muted);
-      margin-top: 2px;
+      font-size: 0.72rem;
+      display: none;
     }
 
-    .vault-secret-row {
+    .error-msg.visible { display: block; }
+
+    /* Generador de Contraseñas y Frases */
+    .gen-output-box {
       display: flex;
+      gap: 6px;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      padding: 7px 10px;
-      font-family: var(--mono);
-      font-size: 0.76rem;
+      background: var(--surface-2);
+      border: 1.5px solid var(--border-strong);
+      padding: 8px 10px;
+      border-radius: var(--radius);
     }
 
-    .vault-actions {
+    .gen-output {
+      flex: 1;
+      font-family: var(--mono);
+      font-size: 0.92rem;
+      font-weight: 800;
+      word-break: break-all;
+      color: var(--ok);
+      user-select: all;
+    }
+
+    .chips-row {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
     }
 
-    .mini-btn {
-      background: var(--surface);
-      border: 1px solid var(--ink);
-      padding: 4px 8px;
+    .chip {
       font-family: var(--mono);
       font-size: 0.64rem;
       font-weight: 700;
       text-transform: uppercase;
+      padding: 5px 9px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--surface-2);
+      color: var(--ink);
       cursor: pointer;
     }
 
-    .mini-btn:hover { background: var(--ink); color: var(--surface); }
-    .mini-btn.del:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
-
-    .toast {
-      position: fixed;
-      bottom: 18px;
-      left: 50%;
-      transform: translateX(-50%);
+    .chip.active {
       background: var(--ink);
       color: var(--surface);
-      font-family: var(--mono);
-      font-size: 0.7rem;
-      padding: 8px 14px;
-      border: 1px solid var(--accent);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.18s;
-      z-index: 50;
     }
 
-    .toast.show { opacity: 1; }
+    /* Entradas de la Bóveda */
+    .vault-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 12px;
+      background: var(--surface-2);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
+    }
 
-    @media (max-width: 520px) {
-      .options-grid { grid-template-columns: 1fr; }
+    .entries-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 10px;
+    }
+
+    .entry-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .entry-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 6px;
+    }
+
+    .entry-service {
+      font-weight: 800;
+      font-size: 0.95rem;
+      word-break: break-word;
+    }
+
+    .entry-pass-box {
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      padding: 7px 9px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      word-break: break-all;
+    }
+
+    .entry-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .audit-banner {
+      padding: 10px 12px;
+      border: 1.5px solid var(--warn);
+      background: var(--warn-soft);
+      border-radius: var(--radius);
+      font-size: 0.78rem;
+      display: none;
+    }
+
+    .audit-banner.visible { display: grid; gap: 6px; }
+
+    .section-panel {
+      display: none;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .section-panel.open { display: block; }
+
+    @media (max-width: 640px) {
+      body { padding: 8px 8px calc(18px + env(safe-area-inset-bottom)); }
+      .grid-2 { grid-template-columns: 1fr; }
+      .entries-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
+  <div class="app">
+    <header class="app-header">
       <div class="brand">
-        <h1><span>BENTO</span> CLAVES</h1>
-        <p>Generador criptográfico + Vault local cifrado AES-256</p>
+        <img class="brand-icon" src="./icon.svg" alt="Bento Claves" />
+        <div>
+          <h1>Bento Claves</h1>
+          <div class="status-line">
+            <span>Bóveda Privada AES-256</span>
+            <span class="status-dot locked" id="vaultStateBadge">BÓVEDA BLOQUEADA</span>
+            <span id="clipboardTimerBadge" style="display:none;color:var(--accent);"></span>
+          </div>
+        </div>
       </div>
-      <span id="vaultBadge" style="font-family:var(--mono); font-size:0.66rem; font-weight:700; padding:5px 9px; border:1px solid var(--ink); background:var(--surface);">
-        VAULT BLOQUEADO
-      </span>
     </header>
 
-    <nav class="tabs">
-      <button type="button" class="tab-btn active" data-tab="genPanel">01 · Generador</button>
-      <button type="button" class="tab-btn" data-tab="vaultPanel">02 · Vault Privado</button>
-    </nav>
-
-    <!-- PANEL 1: GENERADOR DE CONTRASEÑAS -->
-    <section class="panel active" id="genPanel">
-      <div class="card">
-        <div class="pw-output-box">
-          <span class="pw-text" id="pwOutput">Generando...</span>
-          <button type="button" class="btn btn-accent" id="copyGenBtn">Copiar</button>
-        </div>
-
-        <div class="strength-bar-wrap">
-          <span id="strengthLabel">Fortaleza: Alta</span>
-          <div class="strength-track"><div class="strength-fill" id="strengthFill"></div></div>
-          <span id="entropyBits">0 bits</span>
-        </div>
-
-        <div class="slider-row">
-          <span>Longitud: <strong id="lenVal" style="color:var(--accent);">16</strong></span>
-          <input type="range" id="lenSlider" min="8" max="48" value="16" />
-        </div>
-
-        <div class="options-grid">
-          <label class="check-item"><input type="checkbox" id="optUpper" checked /> Mayúsculas (A-Z)</label>
-          <label class="check-item"><input type="checkbox" id="optLower" checked /> Minúsculas (a-z)</label>
-          <label class="check-item"><input type="checkbox" id="optNum" checked /> Números (0-9)</label>
-          <label class="check-item"><input type="checkbox" id="optSym" checked /> Símbolos (!@#$%&*)</label>
-          <label class="check-item"><input type="checkbox" id="optNoAmb" /> Evitar ambiguos (0O1lI)</label>
-        </div>
-
-        <div class="btn-row">
-          <button type="button" class="btn btn-accent" id="regenBtn">Nueva Clave</button>
-          <button type="button" class="btn" id="sendToVaultBtn">Guardar en Vault →</button>
-        </div>
+    <!-- PANTALLA 1: DESBLOQUEO / CREACIÓN -->
+    <section id="lockScreen" class="card lock-wrap">
+      <div class="card-head">
+        <span class="card-title" id="lockCardTitle">Acceso a tu Bóveda</span>
+        <span class="bk-badge" id="vaultExistsBadge">Local</span>
       </div>
+
+      <form id="unlockForm" class="stack">
+        <div>
+          <label for="masterPassInput">Contraseña maestra</label>
+          <input type="password" id="masterPassInput" placeholder="Introduce tu clave maestra..." autocomplete="current-password" required />
+        </div>
+
+        <div id="confirmPassRow" style="display:none;">
+          <label for="confirmMasterPassInput">Repetir contraseña maestra</label>
+          <input type="password" id="confirmMasterPassInput" placeholder="Confirma tu nueva clave maestra..." autocomplete="new-password" />
+        </div>
+
+        <div id="lockErrorMsg" class="error-msg"></div>
+
+        <button type="submit" class="btn btn-primary" id="unlockSubmitBtn">Desbloquear Bóveda</button>
+      </form>
+
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+        <button type="button" class="btn btn-sm" id="btnImportEncryptedLock">Restaurar Bóveda (.json)</button>
+        <button type="button" class="btn btn-sm" id="btnResetVaultLock" style="display:none;">Borrar Bóveda local</button>
+        <input type="file" id="importVaultInput" accept=".json,application/json" style="display:none;" />
+      </div>
+      <p style="font-size:0.74rem;color:var(--muted);margin-top:10px;">
+        Todas tus contraseñas se cifran en tu dispositivo con PBKDF2 (150.000 iteraciones) y AES-256-GCM. Nunca salen de tu móvil sin cifrar.
+      </p>
     </section>
 
-    <!-- PANEL 2: VAULT CIFRADO -->
-    <section class="panel" id="vaultPanel">
-      <!-- Pantalla de bloqueo / creación inicial -->
-      <div class="card lock-box" id="vaultLockScreen">
-        <div class="lock-title" id="lockTitle">Introduce una contraseña</div>
-        <p class="lock-sub" id="lockSub">
-          Crea tu contraseña maestra para proteger el Vault. Quedará configurada para las siguientes veces que entres.
-        </p>
-
-        <div class="field">
-          <label for="masterPassInput">Contraseña del Vault</label>
-          <input type="password" id="masterPassInput" class="input" placeholder="••••••••••••" autocomplete="current-password" />
+    <!-- PANTALLA 2: BÓVEDA ABIERTA -->
+    <main id="unlockedView" style="display:none;" class="stack">
+      <div class="vault-top-bar">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <button type="button" class="btn btn-primary btn-sm" id="btnToggleNewForm">+ Nueva clave</button>
+          <button type="button" class="btn btn-sm" id="btnToggleAudit">Auditoría seguridad</button>
+          <button type="button" class="btn btn-sm" id="btnToggleSettings">Ajustes y Clave Maestra</button>
         </div>
-
-        <div class="field" id="confirmPassWrap">
-          <label for="masterPassConfirm">Repite la contraseña (solo la primera vez)</label>
-          <input type="password" id="masterPassConfirm" class="input" placeholder="••••••••••••" autocomplete="new-password" />
-        </div>
-
-        <div class="error-msg" id="lockError"></div>
-
-        <div class="btn-row">
-          <button type="button" class="btn btn-accent" id="unlockVaultBtn" style="flex:1;">Entrar al Vault</button>
-        </div>
-
-        <div id="resetVaultWrap" style="display:none; padding-top:8px; border-top:1px solid var(--border); justify-content:space-between; align-items:center;">
-          <span style="font-family:var(--mono); font-size:0.62rem; color:var(--muted);">¿Olvidaste la clave maestra?</span>
-          <button type="button" class="mini-btn del" id="wipeVaultBtn">Borrar y reiniciar Vault</button>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm" id="btnExportEncrypted">Exportar (.json)</button>
+          <button type="button" class="btn btn-sm" id="btnShareEncrypted">Compartir copia</button>
+          <button type="button" class="btn btn-accent btn-sm" id="btnLockVault">Bloquear ahora</button>
         </div>
       </div>
 
-      <!-- Interior desbloqueado del Vault -->
-      <div id="vaultUnlockedScreen" style="display:none; flex-direction:column; gap:14px;">
-        <div class="card">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-            <strong style="font-family:var(--mono); font-size:0.76rem; text-transform:uppercase;">Añadir credencial al Vault</strong>
-            <div class="btn-row">
-              <button type="button" class="mini-btn" id="exportVaultBtn">Exportar copia</button>
-              <label class="mini-btn" style="cursor:pointer;">
-                Importar copia
-                <input type="file" id="importVaultInput" accept=".json" hidden />
-              </label>
-              <button type="button" class="mini-btn del" id="lockNowBtn">Bloquear</button>
-            </div>
-          </div>
+      <!-- Banner Auditoría -->
+      <div class="audit-banner" id="auditBanner"></div>
 
-          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:8px;">
-            <div class="field">
-              <label for="entryService">Servicio / Web</label>
-              <input type="text" id="entryService" class="input" placeholder="Ej. GitHub, Correo..." />
+      <!-- Panel Ajustes de Seguridad y Cambio de Clave Maestra -->
+      <section class="card" id="settingsPanel" style="display:none;">
+        <div class="card-head">
+          <span class="card-title">Seguridad y Contraseña Maestra</span>
+          <button type="button" class="btn btn-sm" id="btnCloseSettings">Cerrar</button>
+        </div>
+        <div class="grid-2">
+          <div class="stack">
+            <div>
+              <label for="autoLockSelect">Bloqueo automático por inactividad</label>
+              <select id="autoLockSelect">
+                <option value="60000">1 minuto</option>
+                <option value="300000" selected>5 minutos (Recomendado)</option>
+                <option value="900000">15 minutos</option>
+                <option value="0">Desactivado</option>
+              </select>
             </div>
-            <div class="field">
-              <label for="entryUser">Usuario / Email</label>
-              <input type="text" id="entryUser" class="input" placeholder="usuario@dominio.com" />
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;text-transform:none;font-size:0.78rem;color:var(--ink);">
+              <input type="checkbox" id="clipboardAutoClearCheck" style="width:18px;height:18px;accent-color:var(--accent);" checked />
+              Limpiar portapapeles automáticamente a los 30s
+            </label>
+          </div>
+          <div class="stack">
+            <div>
+              <label for="newMasterInput">Cambiar contraseña maestra</label>
+              <input type="password" id="newMasterInput" placeholder="Nueva clave maestra (mín. 6)" />
             </div>
-          </div>
-
-          <div class="field">
-            <label for="entryPass">Contraseña</label>
-            <div style="display:flex; gap:6px;">
-              <input type="text" id="entryPass" class="input" placeholder="Escribe o genera una clave" />
-              <button type="button" class="btn" id="quickGenEntryBtn" title="Generar aleatoria">↻</button>
+            <div>
+              <input type="password" id="newMasterConfirmInput" placeholder="Repetir nueva clave maestra" />
             </div>
+            <button type="button" class="btn btn-ok btn-sm" id="btnSaveNewMaster">Re-cifrar Bóveda con nueva clave</button>
           </div>
+        </div>
+      </section>
 
-          <div class="field">
-            <label for="entryNote">Nota opcional</label>
-            <input type="text" id="entryNote" class="input" placeholder="PIN, código de recuperación, etc." />
+      <!-- Generador Criptográfico (Contraseña o Frase en Español) -->
+      <section class="card">
+        <div class="card-head">
+          <span class="card-title">Generador Criptográfico Seguro</span>
+          <div style="display:flex;gap:4px;">
+            <button type="button" class="btn btn-sm active" id="genModeCharsBtn">Contraseña</button>
+            <button type="button" class="btn btn-sm" id="genModeWordsBtn">Frase en Español</button>
           </div>
-
-          <button type="button" class="btn btn-accent" id="addEntryBtn">Guardar en Vault</button>
         </div>
 
-        <div class="vault-toolbar">
-          <input type="search" id="searchVaultInput" class="input" style="max-width:300px;" placeholder="Buscar servicio o usuario..." />
-          <span style="font-family:var(--mono); font-size:0.68rem; color:var(--muted);">
-            Guardadas: <strong id="vaultCount">0</strong>
-          </span>
+        <div class="gen-output-box">
+          <span class="gen-output" id="genOutputText">...</span>
+          <button type="button" class="btn btn-sm" id="btnCopyGenerated">Copiar</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btnUseGenerated">Usar</button>
         </div>
 
-        <div class="vault-list" id="vaultList"></div>
-      </div>
-    </section>
+        <div id="genCharsOptions" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <label for="genLenRange" style="margin:0;">Longitud: <span id="genLenVal">16</span></label>
+            <input type="range" id="genLenRange" min="10" max="32" value="16" />
+          </div>
+          <label style="display:inline-flex;align-items:center;gap:4px;margin:0;"><input type="checkbox" id="optUpper" checked /> Mayús</label>
+          <label style="display:inline-flex;align-items:center;gap:4px;margin:0;"><input type="checkbox" id="optLower" checked /> Minús</label>
+          <label style="display:inline-flex;align-items:center;gap:4px;margin:0;"><input type="checkbox" id="optNum" checked /> Números</label>
+          <label style="display:inline-flex;align-items:center;gap:4px;margin:0;"><input type="checkbox" id="optSym" checked /> Símbolos</label>
+          <button type="button" class="btn btn-sm" id="btnRegenerate">Regenerar</button>
+        </div>
+
+        <div id="genWordsOptions" style="margin-top:10px;display:none;flex-wrap:wrap;gap:10px;align-items:center;">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <label for="genWordsCount" style="margin:0;">Palabras:</label>
+            <select id="genWordsCount" style="width:auto;min-height:32px;padding:4px 8px;">
+              <option value="4" selected>4 palabras</option>
+              <option value="5">5 palabras</option>
+              <option value="6">6 palabras</option>
+            </select>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <label for="genWordsSep" style="margin:0;">Separador:</label>
+            <select id="genWordsSep" style="width:auto;min-height:32px;padding:4px 8px;">
+              <option value="-">Guion (-)</option>
+              <option value=".">Punto (.)</option>
+              <option value="_">Guion bajo (_)</option>
+            </select>
+          </div>
+          <label style="display:inline-flex;align-items:center;gap:4px;margin:0;"><input type="checkbox" id="optWordsNum" checked /> + Número</label>
+          <button type="button" class="btn btn-sm" id="btnRegenerateWords">Otra frase</button>
+        </div>
+      </section>
+
+      <!-- Formulario Añadir / Editar Credencial -->
+      <section class="card" id="entryFormCard" style="display:none;">
+        <div class="card-head">
+          <span class="card-title" id="entryFormTitle">Añadir Nueva Credencial</span>
+          <button type="button" class="btn btn-sm" id="btnCancelEntryForm">Cancelar</button>
+        </div>
+        <form id="entryForm" class="stack">
+          <input type="hidden" id="editingEntryId" value="" />
+          <div class="grid-2">
+            <div>
+              <label for="entryServiceInput">Servicio o web *</label>
+              <input type="text" id="entryServiceInput" placeholder="Ej. Banco Santander, Gmail..." required />
+            </div>
+            <div>
+              <label for="entryCategorySelect">Categoría</label>
+              <select id="entryCategorySelect">
+                <option value="Bancos">Bancos</option>
+                <option value="Correo">Correo</option>
+                <option value="Trabajo">Trabajo</option>
+                <option value="Redes">Redes</option>
+                <option value="Compras">Compras</option>
+                <option value="Otros" selected>Otros</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div>
+              <label for="entryUserInput">Usuario / Email</label>
+              <input type="text" id="entryUserInput" placeholder="correo@ejemplo.com" />
+            </div>
+            <div>
+              <label for="entryPassInput">Contraseña *</label>
+              <input type="text" id="entryPassInput" placeholder="Contraseña..." required />
+            </div>
+          </div>
+          <div>
+            <label for="entryNoteInput">Notas privadas / PIN / Preguntas</label>
+            <textarea id="entryNoteInput" placeholder="PIN tarjeta, códigos de recuperación..."></textarea>
+          </div>
+          <button type="submit" class="btn btn-ok" id="btnSaveEntry">Guardar en Bóveda Cifrada</button>
+        </form>
+      </section>
+
+      <!-- Buscador y Filtros -->
+      <section class="card">
+        <div class="stack">
+          <input type="text" id="searchEntriesInput" placeholder="Buscar por servicio, usuario o nota..." />
+          <div class="chips-row" id="categoryFilterChips">
+            <button type="button" class="chip active" data-cat="Todas">Todas</button>
+            <button type="button" class="chip" data-cat="Bancos">Bancos</button>
+            <button type="button" class="chip" data-cat="Correo">Correo</button>
+            <button type="button" class="chip" data-cat="Trabajo">Trabajo</button>
+            <button type="button" class="chip" data-cat="Redes">Redes</button>
+            <button type="button" class="chip" data-cat="Compras">Compras</button>
+            <button type="button" class="chip" data-cat="Otros">Otros</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Lista de Entradas -->
+      <section class="entries-grid" id="entriesList"></section>
+    </main>
   </div>
 
-  <div class="toast" id="toast">Copiado al portapapeles</div>
-
   <script>
-    const STORAGE_KEY = "bentok_vault_v1";
-    let currentGenerated = "";
-    let masterCryptoKey = null;
-    let vaultSaltBase64 = null;
-    let vaultEntries = []; // [{ id, service, user, pass, note, updatedAt }]
+    (() => {
+      "use strict";
 
-    // Utilidades de notificación
-    function showToast(msg) {
-      const t = document.getElementById("toast");
-      t.textContent = msg;
-      t.classList.add("show");
-      clearTimeout(t._timer);
-      t._timer = setTimeout(() => t.classList.remove("show"), 2000);
-    }
+      const STORAGE_KEY = "bentok_vault_v1";
+      const PREFS_KEY = "bentoclaves_prefs_v1";
+      const DB_NAME = "BentoClavesDB_v1";
+      const DB_VER = 1;
 
-    async function copySecure(text, label = "Copiado") {
-      try {
-        await navigator.clipboard.writeText(text);
-        showToast(label);
-      } catch (e) {
-        showToast("No se pudo copiar");
-      }
-    }
+      const SPANISH_WORDS = [
+        "abril","acero","adobe","agudo","aire","alamo","alba","aldea","alfil","algas","alias","alma","altar","alto","ambar","amigo",
+        "ancla","andar","angel","anillo","antes","arbol","arco","arena","arpa","arte","asado","astro","atajo","atlas","atomo","aura",
+        "autor","avena","avion","aviso","ayuda","azar","azul","bahia","baile","balsa","banda","banco","barco","barro","base","bata",
+        "baul","bazar","beber","beca","bella","beso","bicho","bien","bloque","blusa","boda","bola","bolsa","bomba","borde","bosque",
+        "bota","bote","botin","brasa","brazo","breve","brisa","brote","bruja","bruma","buceo","bueno","buho","bulto","buque","burla",
+        "busca","buzon","cabal","cabra","cacao","cafe","caja","cala","caldo","calma","calor","cama","cambio","camino","campo","canal",
+        "canela","canto","capa","cara","carga","carpa","carta","casa","casco","causa","caza","cebra","cedro","ceja","celda","cena",
+        "censo","centro","cerca","cerco","cero","cesta","cetro","ciclo","cielo","cifra","cima","cinco","cine","cinta","circo","cisne",
+        "cita","ciudad","claro","clase","clave","clima","cobre","coche","coco","codo","cofre","cohete","cola","colina","collar","color",
+        "cometa","comida","compas","conde","cono","copa","copia","coral","corcho","corona","correr","corte","cosa","costa","crema","cresta",
+        "cromo","cruce","crudo","cuadro","cuarto","cuatro","cubo","cuello","cuento","cuerda","cuero","cueva","cumbre","cuna","cuota","curva",
+        "dado","daga","dama","danza","dardo","dato","deber","debil","dedo","delta","denso","deseo","diario","dicha","diente","dieta",
+        "diez","digno","dinero","disco","doble","doce","dolor","domo","donar","dorado","dormir","dorso","dosis","dragon","drama","ducha",
+        "duda","duelo","dulce","duna","duro","ebano","eco","edad","edicion","efecto","eje","elegir","elenco","embudo","emisor","empleo",
+        "enano","encina","enero","enlace","ensayo","envio","epoca","equipo","erizo","error","escala","escena","escudo","esfera","espada","espejo"
+      ];
 
-    // Navegación entre pestañas
-    document.querySelectorAll(".tab-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
-        btn.classList.add("active");
-        document.getElementById(btn.dataset.tab).classList.add("active");
-        if (btn.dataset.tab === "vaultPanel") refreshVaultLockUI();
+      let dbHandle = null;
+      let cryptoKey = null;
+      let currentSalt = null;
+      let vaultEntries = [];
+      let activeCategory = "Todas";
+      let genMode = "chars";
+      let autoLockTimer = null;
+      let clipClearTimer = null;
+      let clipClearSec = 0;
+
+      let prefs = BentoCore.storage.getJson(PREFS_KEY, {
+        autoLockMs: 300000,
+        clipboardAutoClear: true
       });
-    });
 
-    // ================= GENERADOR DE CONTRASEÑAS =================
-    const lenSlider = document.getElementById("lenSlider");
-    const lenVal = document.getElementById("lenVal");
+      // DOM
+      const vaultStateBadge = document.getElementById("vaultStateBadge");
+      const clipboardTimerBadge = document.getElementById("clipboardTimerBadge");
+      const lockScreen = document.getElementById("lockScreen");
+      const unlockedView = document.getElementById("unlockedView");
+      const lockCardTitle = document.getElementById("lockCardTitle");
+      const vaultExistsBadge = document.getElementById("vaultExistsBadge");
+      const unlockForm = document.getElementById("unlockForm");
+      const masterPassInput = document.getElementById("masterPassInput");
+      const confirmPassRow = document.getElementById("confirmPassRow");
+      const confirmMasterPassInput = document.getElementById("confirmMasterPassInput");
+      const unlockSubmitBtn = document.getElementById("unlockSubmitBtn");
+      const lockErrorMsg = document.getElementById("lockErrorMsg");
+      const btnResetVaultLock = document.getElementById("btnResetVaultLock");
 
-    function generatePassword(customLen) {
-      const length = customLen || parseInt(lenSlider.value, 10);
-      const noAmb = document.getElementById("optNoAmb").checked;
+      const entryFormCard = document.getElementById("entryFormCard");
+      const settingsPanel = document.getElementById("settingsPanel");
+      const auditBanner = document.getElementById("auditBanner");
 
-      let upper = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-      let lower = "abcdefghijklmnopqrstuvwxyz";
-      let nums = "0123456789";
-      let syms = "!@#$%&*_-+=?";
-
-      if (noAmb) {
-        upper = upper.replace(/[OI]/g, "");
-        lower = lower.replace(/[l]/g, "");
-        nums = nums.replace(/[01]/g, "");
-      }
-
-      const pools = [];
-      if (document.getElementById("optUpper").checked) pools.push(upper);
-      if (document.getElementById("optLower").checked) pools.push(lower);
-      if (document.getElementById("optNum").checked) pools.push(nums);
-      if (document.getElementById("optSym").checked) pools.push(syms);
-
-      if (pools.length === 0) {
-        document.getElementById("optLower").checked = true;
-        pools.push(lower);
-      }
-
-      const allChars = pools.join("");
-      const randomVals = new Uint32Array(length);
-      crypto.getRandomValues(randomVals);
-
-      // Garantizar al menos 1 carácter de cada grupo seleccionado
-      const chars = [];
-      pools.forEach((pool, i) => {
-        if (i < length) chars.push(pool[randomVals[i] % pool.length]);
+      // --- BentoCore Navigation ---
+      BentoCore.mountAppBar({
+        appId: "claves",
+        appName: "Bento Claves",
+        onBack: () => {
+          if (entryFormCard.style.display !== "none") {
+            entryFormCard.style.display = "none";
+            return true;
+          }
+          if (settingsPanel.style.display !== "none") {
+            settingsPanel.style.display = "none";
+            return true;
+          }
+          return false;
+        }
       });
-      for (let i = chars.length; i < length; i++) {
-        chars.push(allChars[randomVals[i] % allChars.length]);
+
+      function registerServiceWorker() {
+        if ("serviceWorker" in navigator) {
+          navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
+        }
       }
 
-      // Mezcla Fisher-Yates criptográfica
-      const shuffleVals = new Uint32Array(chars.length);
-      crypto.getRandomValues(shuffleVals);
-      for (let i = chars.length - 1; i > 0; i--) {
-        const j = shuffleVals[i] % (i + 1);
-        [chars[i], chars[j]] = [chars[j], chars[i]];
+      // --- IndexedDB Mirror ---
+      async function getDb() {
+        if (dbHandle) return dbHandle;
+        dbHandle = await BentoCore.idb.open(DB_NAME, DB_VER, (db) => {
+          if (!db.objectStoreNames.contains("vaultBackup")) {
+            db.createObjectStore("vaultBackup", { keyPath: "id" });
+          }
+        });
+        return dbHandle;
       }
 
-      const result = chars.join("");
-      if (!customLen) {
-        currentGenerated = result;
-        document.getElementById("pwOutput").textContent = result;
-        updateStrengthMeter(result, allChars.length);
-      }
-      return result;
-    }
-
-    function updateStrengthMeter(pw, poolSize) {
-      const bits = Math.round(pw.length * Math.log2(Math.max(2, poolSize)));
-      document.getElementById("entropyBits").textContent = bits + " bits";
-      const fill = document.getElementById("strengthFill");
-      const label = document.getElementById("strengthLabel");
-
-      if (bits < 50) {
-        fill.style.width = "30%";
-        fill.style.background = "var(--accent)";
-        label.textContent = "Fortaleza: Débil";
-      } else if (bits < 75) {
-        fill.style.width = "65%";
-        fill.style.background = "var(--warn)";
-        label.textContent = "Fortaleza: Media";
-      } else {
-        fill.style.width = "100%";
-        fill.style.background = "var(--ok)";
-        label.textContent = "Fortaleza: Muy alta";
-      }
-    }
-
-    lenSlider.oninput = () => {
-      lenVal.textContent = lenSlider.value;
-      generatePassword();
-    };
-    ["optUpper", "optLower", "optNum", "optSym", "optNoAmb"].forEach(id => {
-      document.getElementById(id).onchange = () => generatePassword();
-    });
-    document.getElementById("regenBtn").onclick = () => generatePassword();
-    document.getElementById("copyGenBtn").onclick = () => copySecure(currentGenerated, "Contraseña copiada");
-
-    document.getElementById("sendToVaultBtn").onclick = () => {
-      document.querySelector('[data-tab="vaultPanel"]').click();
-      document.getElementById("entryPass").value = currentGenerated;
-      showToast("Clave lista para guardar en Vault");
-    };
-
-    // ================= CRIPTOGRAFÍA DEL VAULT (Web Crypto API) =================
-    function bufToBase64(buf) {
-      const bytes = new Uint8Array(buf);
-      let bin = "";
-      for (let i = 0; i < bytes.byteLength; i++) bin += String.fromCharCode(bytes[i]);
-      return btoa(bin);
-    }
-
-    function base64ToBuf(b64) {
-      const bin = atob(b64);
-      const bytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      return bytes;
-    }
-
-    async function deriveMasterKey(password, saltBytes) {
-      const enc = new TextEncoder();
-      const keyMaterial = await crypto.subtle.importKey(
-        "raw",
-        enc.encode(password),
-        "PBKDF2",
-        false,
-        ["deriveKey"]
-      );
-      return crypto.subtle.deriveKey(
-        {
-          name: "PBKDF2",
-          salt: saltBytes,
-          iterations: 150000,
-          hash: "SHA-256"
-        },
-        keyMaterial,
-        { name: "AES-GCM", length: 256 },
-        false,
-        ["encrypt", "decrypt"]
-      );
-    }
-
-    async function saveEncryptedVault() {
-      if (!masterCryptoKey || !vaultSaltBase64) return;
-      const iv = crypto.getRandomValues(new Uint8Array(12));
-      const enc = new TextEncoder();
-      const plainBytes = enc.encode(JSON.stringify(vaultEntries));
-      const cipherBuf = await crypto.subtle.encrypt(
-        { name: "AES-GCM", iv },
-        masterCryptoKey,
-        plainBytes
-      );
-
-      const payload = {
-        v: 1,
-        salt: vaultSaltBase64,
-        iv: bufToBase64(iv),
-        data: bufToBase64(cipherBuf)
-      };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-    }
-
-    async function unlockOrCreateVault() {
-      const passInput = document.getElementById("masterPassInput");
-      const confirmInput = document.getElementById("masterPassConfirm");
-      const errBox = document.getElementById("lockError");
-      errBox.textContent = "";
-
-      const pass = passInput.value;
-      if (!pass || pass.length < 4) {
-        errBox.textContent = "Introduce una contraseña de al menos 4 caracteres.";
-        return;
+      async function hydrateFromIdbIfNeeded() {
+        const existingLs = BentoCore.storage.getRaw(STORAGE_KEY, "");
+        if (existingLs) return;
+        try {
+          const db = await getDb();
+          const rec = await BentoCore.idb.get(db, "vaultBackup", "primary");
+          if (rec && rec.payload) {
+            BentoCore.storage.setRaw(STORAGE_KEY, typeof rec.payload === "string" ? rec.payload : JSON.stringify(rec.payload));
+          }
+        } catch (err) {}
       }
 
-      const rawStored = localStorage.getItem(STORAGE_KEY);
+      function refreshLockScreenMode() {
+        const raw = BentoCore.storage.getRaw(STORAGE_KEY, "");
+        const exists = Boolean(raw);
+        if (exists) {
+          lockCardTitle.textContent = "Desbloquear Bóveda Privada";
+          vaultExistsBadge.textContent = "Cifrada";
+          confirmPassRow.style.display = "none";
+          unlockSubmitBtn.textContent = "Desbloquear Bóveda";
+          btnResetVaultLock.style.display = "inline-flex";
+        } else {
+          lockCardTitle.textContent = "Crear Nueva Bóveda Privada";
+          vaultExistsBadge.textContent = "Primera vez";
+          confirmPassRow.style.display = "block";
+          unlockSubmitBtn.textContent = "Crear y Abrir Bóveda";
+          btnResetVaultLock.style.display = "none";
+        }
+      }
 
-      if (!rawStored) {
-        // Primera vez: configurar contraseña maestra y crear vault vacío cifrado
-        if (pass !== confirmInput.value) {
-          errBox.textContent = "Las dos contraseñas no coinciden.";
+      // --- Web Crypto (PBKDF2 + AES-GCM) ---
+      function bufToB64(buf) {
+        const bytes = new Uint8Array(buf);
+        let bin = "";
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin);
+      }
+
+      function b64ToBuf(b64) {
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return bytes;
+      }
+
+      async function deriveMasterKey(password, saltBytes) {
+        const enc = new TextEncoder();
+        const keyMat = await crypto.subtle.importKey(
+          "raw",
+          enc.encode(password),
+          { name: "PBKDF2" },
+          false,
+          ["deriveKey"]
+        );
+        return crypto.subtle.deriveKey(
+          {
+            name: "PBKDF2",
+            salt: saltBytes,
+            iterations: 150000,
+            hash: "SHA-256"
+          },
+          keyMat,
+          { name: "AES-GCM", length: 256 },
+          false,
+          ["encrypt", "decrypt"]
+        );
+      }
+
+      async function saveEncryptedVault() {
+        if (!cryptoKey || !currentSalt) return;
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const enc = new TextEncoder();
+        const ciphertext = await crypto.subtle.encrypt(
+          { name: "AES-GCM", iv },
+          cryptoKey,
+          enc.encode(JSON.stringify(vaultEntries))
+        );
+        const payloadObj = {
+          v: 1,
+          salt: bufToB64(currentSalt),
+          iv: bufToB64(iv),
+          data: bufToB64(ciphertext)
+        };
+        const payloadStr = JSON.stringify(payloadObj);
+        BentoCore.storage.setRaw(STORAGE_KEY, payloadStr);
+        try {
+          const db = await getDb();
+          await BentoCore.idb.put(db, "vaultBackup", {
+            id: "primary",
+            payload: payloadStr,
+            updatedAt: new Date().toISOString()
+          });
+        } catch (err) {}
+      }
+
+      async function decryptVault(password, payload) {
+        const salt = b64ToBuf(payload.salt);
+        const iv = b64ToBuf(payload.iv);
+        const data = b64ToBuf(payload.data);
+        const key = await deriveMasterKey(password, salt);
+        const plainBuf = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, data);
+        const entries = JSON.parse(new TextDecoder().decode(plainBuf));
+        if (!Array.isArray(entries)) throw new Error("Formato corrupto");
+        cryptoKey = key;
+        currentSalt = salt;
+        vaultEntries = entries;
+      }
+
+      function showLockError(msg) {
+        lockErrorMsg.textContent = msg;
+        lockErrorMsg.classList.add("visible");
+      }
+
+      function clearLockError() {
+        lockErrorMsg.textContent = "";
+        lockErrorMsg.classList.remove("visible");
+      }
+
+      function enterUnlockedState() {
+        clearLockError();
+        lockScreen.style.display = "none";
+        unlockedView.style.display = "grid";
+        vaultStateBadge.textContent = "BÓVEDA ABIERTA";
+        vaultStateBadge.className = "status-dot unlocked";
+        masterPassInput.value = "";
+        confirmMasterPassInput.value = "";
+        applySecurityPrefsToUi();
+        resetInactivityTimer();
+        regenerateCurrent();
+        renderEntries();
+      }
+
+      function lockVaultNow(silent = false) {
+        cryptoKey = null;
+        currentSalt = null;
+        vaultEntries = [];
+        auditBanner.classList.remove("visible");
+        entryFormCard.style.display = "none";
+        settingsPanel.style.display = "none";
+        unlockedView.style.display = "none";
+        lockScreen.style.display = "block";
+        vaultStateBadge.textContent = "BÓVEDA BLOQUEADA";
+        vaultStateBadge.className = "status-dot locked";
+        if (autoLockTimer) clearTimeout(autoLockTimer);
+        refreshLockScreenMode();
+        if (!silent) BentoCore.toast("Bóveda bloqueada por seguridad.");
+      }
+
+      unlockForm.onsubmit = async (e) => {
+        e.preventDefault();
+        clearLockError();
+        const pass = masterPassInput.value;
+        if (!pass || pass.length < 4) {
+          showLockError("Introduce una contraseña maestra de al menos 4 caracteres.");
           return;
         }
-        const salt = crypto.getRandomValues(new Uint8Array(16));
-        vaultSaltBase64 = bufToBase64(salt);
-        masterCryptoKey = await deriveMasterKey(pass, salt);
-        vaultEntries = [];
-        await saveEncryptedVault();
-        passInput.value = "";
-        confirmInput.value = "";
-        openUnlockedView();
-        showToast("Contraseña guardada y Vault creado");
-      } else {
-        // Siguientes veces: descifrar con la contraseña introducida
-        try {
-          const parsed = JSON.parse(rawStored);
-          const salt = base64ToBuf(parsed.salt);
-          const iv = base64ToBuf(parsed.iv);
-          const cipher = base64ToBuf(parsed.data);
 
-          const candidateKey = await deriveMasterKey(pass, salt);
-          const decryptedBuf = await crypto.subtle.decrypt(
-            { name: "AES-GCM", iv },
-            candidateKey,
-            cipher
-          );
-
-          const dec = new TextDecoder();
-          vaultEntries = JSON.parse(dec.decode(decryptedBuf));
-          vaultSaltBase64 = parsed.salt;
-          masterCryptoKey = candidateKey;
-          passInput.value = "";
-          openUnlockedView();
-        } catch (e) {
-          errBox.textContent = "Contraseña incorrecta. No se pudo abrir el Vault.";
-        }
-      }
-    }
-
-    function refreshVaultLockUI() {
-      if (masterCryptoKey) {
-        openUnlockedView();
-        return;
-      }
-      const exists = Boolean(localStorage.getItem(STORAGE_KEY));
-      document.getElementById("vaultLockScreen").style.display = "flex";
-      document.getElementById("vaultUnlockedScreen").style.display = "none";
-      document.getElementById("lockError").textContent = "";
-
-      const badge = document.getElementById("vaultBadge");
-      badge.textContent = "VAULT BLOQUEADO";
-      badge.style.borderColor = "var(--ink)";
-      badge.style.color = "var(--ink)";
-
-      if (!exists) {
-        document.getElementById("lockTitle").textContent = "Introduce una contraseña";
-        document.getElementById("lockSub").textContent =
-          "Primera vez en el Vault: elige una contraseña maestra. Quedará guardada para las siguientes veces que entres.";
-        document.getElementById("confirmPassWrap").style.display = "flex";
-        document.getElementById("resetVaultWrap").style.display = "none";
-        document.getElementById("unlockVaultBtn").textContent = "Guardar contraseña y entrar";
-      } else {
-        document.getElementById("lockTitle").textContent = "Introduce una contraseña";
-        document.getElementById("lockSub").textContent =
-          "Escribe tu contraseña maestra para descifrar tus claves guardadas.";
-        document.getElementById("confirmPassWrap").style.display = "none";
-        document.getElementById("resetVaultWrap").style.display = "flex";
-        document.getElementById("unlockVaultBtn").textContent = "Desbloquear Vault";
-      }
-    }
-
-    function openUnlockedView() {
-      document.getElementById("vaultLockScreen").style.display = "none";
-      document.getElementById("vaultUnlockedScreen").style.display = "flex";
-      const badge = document.getElementById("vaultBadge");
-      badge.textContent = "VAULT ABIERTO";
-      badge.style.borderColor = "var(--ok)";
-      badge.style.color = "var(--ok)";
-      renderVaultList();
-    }
-
-    document.getElementById("unlockVaultBtn").onclick = unlockOrCreateVault;
-    document.getElementById("masterPassInput").addEventListener("keydown", e => {
-      if (e.key === "Enter") unlockOrCreateVault();
-    });
-    document.getElementById("masterPassConfirm").addEventListener("keydown", e => {
-      if (e.key === "Enter") unlockOrCreateVault();
-    });
-
-    document.getElementById("lockNowBtn").onclick = () => {
-      masterCryptoKey = null;
-      vaultEntries = [];
-      refreshVaultLockUI();
-      showToast("Vault bloqueado");
-    };
-
-    document.getElementById("wipeVaultBtn").onclick = () => {
-      if (confirm("Esto borrará permanentemente las contraseñas guardadas para crear una nueva contraseña maestra. ¿Continuar?")) {
-        localStorage.removeItem(STORAGE_KEY);
-        masterCryptoKey = null;
-        vaultEntries = [];
-        refreshVaultLockUI();
-      }
-    };
-
-    // Gestión de entradas dentro del Vault
-    document.getElementById("quickGenEntryBtn").onclick = () => {
-      document.getElementById("entryPass").value = generatePassword(18);
-    };
-
-    document.getElementById("addEntryBtn").onclick = async () => {
-      const service = document.getElementById("entryService").value.trim();
-      const user = document.getElementById("entryUser").value.trim();
-      const pass = document.getElementById("entryPass").value.trim();
-      const note = document.getElementById("entryNote").value.trim();
-
-      if (!service || !pass) {
-        showToast("Escribe al menos el servicio y la contraseña");
-        return;
-      }
-
-      vaultEntries.unshift({
-        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-        service,
-        user,
-        pass,
-        note,
-        updatedAt: new Date().toLocaleDateString("es-ES")
-      });
-
-      await saveEncryptedVault();
-      document.getElementById("entryService").value = "";
-      document.getElementById("entryUser").value = "";
-      document.getElementById("entryPass").value = "";
-      document.getElementById("entryNote").value = "";
-      renderVaultList();
-      showToast("Guardado y cifrado");
-    };
-
-    document.getElementById("searchVaultInput").oninput = renderVaultList;
-
-    function renderVaultList() {
-      const list = document.getElementById("vaultList");
-      const query = document.getElementById("searchVaultInput").value.trim().toLowerCase();
-      const filtered = vaultEntries.filter(e =>
-        e.service.toLowerCase().includes(query) ||
-        (e.user && e.user.toLowerCase().includes(query)) ||
-        (e.note && e.note.toLowerCase().includes(query))
-      );
-
-      document.getElementById("vaultCount").textContent = vaultEntries.length;
-      list.innerHTML = "";
-
-      if (filtered.length === 0) {
-        list.innerHTML = `<div style="font-family:var(--mono); font-size:0.72rem; color:var(--muted); padding:16px; border:1px dashed var(--border); text-align:center;">No hay contraseñas en esta vista.</div>`;
-        return;
-      }
-
-      filtered.forEach(item => {
-        const card = document.createElement("div");
-        card.className = "vault-item";
-        let revealed = false;
-
-        card.innerHTML = `
-          <div class="vault-item-top">
-            <div>
-              <div class="vault-service">${escapeHtml(item.service)}</div>
-              <div class="vault-user">${escapeHtml(item.user || "Sin usuario")} · ${item.updatedAt || ""}</div>
-            </div>
-            <div class="vault-actions">
-              ${item.user ? `<button type="button" class="mini-btn" data-act="copyUser">Usuario</button>` : ""}
-              <button type="button" class="mini-btn" data-act="toggle">Ver</button>
-              <button type="button" class="mini-btn" data-act="copyPass" style="border-color:var(--accent); color:var(--accent);">Copiar clave</button>
-              <button type="button" class="mini-btn del" data-act="del">✕</button>
-            </div>
-          </div>
-          <div class="vault-secret-row">
-            <span data-role="secret">••••••••••••</span>
-            ${item.note ? `<span style="color:var(--muted); font-size:0.65rem;">${escapeHtml(item.note)}</span>` : ""}
-          </div>
-        `;
-
-        const secretSpan = card.querySelector('[data-role="secret"]');
-        const toggleBtn = card.querySelector('[data-act="toggle"]');
-
-        toggleBtn.onclick = () => {
-          revealed = !revealed;
-          secretSpan.textContent = revealed ? item.pass : "••••••••••••";
-          toggleBtn.textContent = revealed ? "Ocultar" : "Ver";
-        };
-
-        if (item.user) {
-          card.querySelector('[data-act="copyUser"]').onclick = () => copySecure(item.user, "Usuario copiado");
-        }
-        card.querySelector('[data-act="copyPass"]').onclick = () => copySecure(item.pass, "Contraseña copiada");
-        card.querySelector('[data-act="del"]').onclick = async () => {
-          if (confirm(`¿Eliminar "${item.service}" del Vault?`)) {
-            vaultEntries = vaultEntries.filter(x => x.id !== item.id);
-            await saveEncryptedVault();
-            renderVaultList();
+        const raw = BentoCore.storage.getRaw(STORAGE_KEY, "");
+        if (!raw) {
+          const confirmVal = confirmMasterPassInput.value;
+          if (pass !== confirmVal) {
+            showLockError("Las contraseñas no coinciden.");
+            return;
           }
-        };
-
-        list.appendChild(card);
-      });
-    }
-
-    // Exportar / Importar copia cifrada
-    document.getElementById("exportVaultBtn").onclick = () => {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return;
-      const blob = new Blob([raw], { type: "application/json" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "Bento-Claves-Vault.json";
-      a.click();
-    };
-
-    document.getElementById("importVaultInput").onchange = e => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const obj = JSON.parse(reader.result);
-          if (!obj.salt || !obj.iv || !obj.data) throw new Error();
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(obj));
-          masterCryptoKey = null;
+          currentSalt = crypto.getRandomValues(new Uint8Array(16));
+          cryptoKey = await deriveMasterKey(pass, currentSalt);
           vaultEntries = [];
-          refreshVaultLockUI();
-          showToast("Copia importada. Introduce su contraseña maestra.");
-        } catch (err) {
-          showToast("Archivo de copia no válido");
+          await saveEncryptedVault();
+          enterUnlockedState();
+          BentoCore.toast("Bóveda creada y cifrada localmente.");
+        } else {
+          try {
+            const payload = JSON.parse(raw);
+            await decryptVault(pass, payload);
+            enterUnlockedState();
+          } catch (err) {
+            showLockError("Contraseña maestra incorrecta o datos dañados.");
+          }
         }
       };
-      reader.readAsText(file);
-    };
 
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, m => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[m]));
-    }
+      btnResetVaultLock.onclick = async () => {
+        if (!confirm("¿Eliminar permanentemente la Bóveda cifrada de este navegador? Esta acción no se puede deshacer.")) return;
+        BentoCore.storage.remove(STORAGE_KEY);
+        try {
+          const db = await getDb();
+          await BentoCore.idb.clear(db, "vaultBackup");
+        } catch (err) {}
+        refreshLockScreenMode();
+        BentoCore.toast("Bóveda local borrada.");
+      };
 
-    // Inicializar
-    generatePassword();
-    refreshVaultLockUI();
-    if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
-  });
-}
+      document.getElementById("btnLockVault").onclick = () => lockVaultNow(false);
+
+      // --- Auto-bloqueo y Portapapeles 30s ---
+      function resetInactivityTimer() {
+        if (autoLockTimer) clearTimeout(autoLockTimer);
+        if (!cryptoKey || !prefs.autoLockMs || prefs.autoLockMs <= 0) return;
+        autoLockTimer = setTimeout(() => {
+          lockVaultNow(false);
+        }, Number(prefs.autoLockMs));
+      }
+
+      ["pointerdown", "keydown", "scroll"].forEach((evt) => {
+        window.addEventListener(evt, resetInactivityTimer, { passive: true });
+      });
+
+      function copySecretWithAutoClear(text, label) {
+        BentoCore.copyText(text, `${label} copiado al portapapeles.`);
+        if (clipClearTimer) clearInterval(clipClearTimer);
+        if (!prefs.clipboardAutoClear) {
+          clipboardTimerBadge.style.display = "none";
+          return;
+        }
+        clipClearSec = 30;
+        clipboardTimerBadge.style.display = "inline";
+        clipboardTimerBadge.textContent = `Portapapeles: ${clipClearSec}s`;
+        clipClearTimer = setInterval(async () => {
+          clipClearSec--;
+          if (clipClearSec <= 0) {
+            clearInterval(clipClearTimer);
+            clipClearTimer = null;
+            clipboardTimerBadge.style.display = "none";
+            try {
+              if (navigator.clipboard && document.hasFocus()) {
+                await navigator.clipboard.writeText("");
+              }
+            } catch (err) {}
+          } else {
+            clipboardTimerBadge.textContent = `Portapapeles: ${clipClearSec}s`;
+          }
+        }, 1000);
+      }
+
+      // --- Ajustes y Cambio de Clave Maestra ---
+      function applySecurityPrefsToUi() {
+        document.getElementById("autoLockSelect").value = String(prefs.autoLockMs ?? 300000);
+        document.getElementById("clipboardAutoClearCheck").checked = prefs.clipboardAutoClear !== false;
+      }
+
+      document.getElementById("btnToggleSettings").onclick = () => {
+        settingsPanel.style.display = settingsPanel.style.display === "none" ? "block" : "none";
+      };
+      document.getElementById("btnCloseSettings").onclick = () => {
+        settingsPanel.style.display = "none";
+      };
+
+      document.getElementById("autoLockSelect").onchange = (e) => {
+        prefs.autoLockMs = Number(e.target.value);
+        BentoCore.storage.setJson(PREFS_KEY, prefs);
+        resetInactivityTimer();
+        BentoCore.toast("Temporizador de bloqueo actualizado.");
+      };
+
+      document.getElementById("clipboardAutoClearCheck").onchange = (e) => {
+        prefs.clipboardAutoClear = e.target.checked;
+        BentoCore.storage.setJson(PREFS_KEY, prefs);
+      };
+
+      document.getElementById("btnSaveNewMaster").onclick = async () => {
+        const p1 = document.getElementById("newMasterInput").value;
+        const p2 = document.getElementById("newMasterConfirmInput").value;
+        if (!p1 || p1.length < 6) {
+          BentoCore.toast("La nueva clave maestra debe tener al menos 6 caracteres.");
+          return;
+        }
+        if (p1 !== p2) {
+          BentoCore.toast("Las dos claves nuevas no coinciden.");
+          return;
+        }
+        currentSalt = crypto.getRandomValues(new Uint8Array(16));
+        cryptoKey = await deriveMasterKey(p1, currentSalt);
+        await saveEncryptedVault();
+        document.getElementById("newMasterInput").value = "";
+        document.getElementById("newMasterConfirmInput").value = "";
+        settingsPanel.style.display = "none";
+        BentoCore.toast("Contraseña maestra actualizada y Bóveda re-cifrada.");
+      };
+
+      // --- Generador Criptográfico (Caracteres + Frase Española) ---
+      function randInt(max) {
+        const arr = new Uint32Array(1);
+        const limit = Math.floor(0xffffffff / max) * max;
+        let v;
+        do {
+          crypto.getRandomValues(arr);
+          v = arr[0];
+        } while (v >= limit);
+        return v % max;
+      }
+
+      function generateRandomPassword() {
+        const len = Number(document.getElementById("genLenRange").value) || 16;
+        let pool = "";
+        if (document.getElementById("optUpper").checked) pool += "ABCDEFGHJKLMNPQRSTUVWXYZ";
+        if (document.getElementById("optLower").checked) pool += "abcdefghijkmnopqrstuvwxyz";
+        if (document.getElementById("optNum").checked) pool += "23456789";
+        if (document.getElementById("optSym").checked) pool += "!@#$%&*()-_=+";
+        if (!pool) pool = "abcdefghijkmnopqrstuvwxyz23456789";
+        let out = "";
+        for (let i = 0; i < len; i++) out += pool[randInt(pool.length)];
+        return out;
+      }
+
+      function generateSpanishPassphrase() {
+        const count = Number(document.getElementById("genWordsCount").value) || 4;
+        const sep = document.getElementById("genWordsSep").value || "-";
+        const addNum = document.getElementById("optWordsNum").checked;
+        const picked = [];
+        for (let i = 0; i < count; i++) {
+          const w = SPANISH_WORDS[randInt(SPANISH_WORDS.length)];
+          picked.push(i === 0 ? w.charAt(0).toUpperCase() + w.slice(1) : w);
+        }
+        let phrase = picked.join(sep);
+        if (addNum) phrase += sep + String(10 + randInt(90));
+        return phrase;
+      }
+
+      function regenerateCurrent() {
+        const outEl = document.getElementById("genOutputText");
+        outEl.textContent = genMode === "words" ? generateSpanishPassphrase() : generateRandomPassword();
+      }
+
+      document.getElementById("genModeCharsBtn").onclick = () => {
+        genMode = "chars";
+        document.getElementById("genModeCharsBtn").classList.add("active");
+        document.getElementById("genModeWordsBtn").classList.remove("active");
+        document.getElementById("genCharsOptions").style.display = "flex";
+        document.getElementById("genWordsOptions").style.display = "none";
+        regenerateCurrent();
+      };
+
+      document.getElementById("genModeWordsBtn").onclick = () => {
+        genMode = "words";
+        document.getElementById("genModeWordsBtn").classList.add("active");
+        document.getElementById("genModeCharsBtn").classList.remove("active");
+        document.getElementById("genCharsOptions").style.display = "none";
+        document.getElementById("genWordsOptions").style.display = "flex";
+        regenerateCurrent();
+      };
+
+      document.getElementById("genLenRange").oninput = (e) => {
+        document.getElementById("genLenVal").textContent = e.target.value;
+        regenerateCurrent();
+      };
+      ["optUpper", "optLower", "optNum", "optSym", "genWordsCount", "genWordsSep", "optWordsNum"].forEach((id) => {
+        document.getElementById(id).onchange = regenerateCurrent;
+      });
+      document.getElementById("btnRegenerate").onclick = regenerateCurrent;
+      document.getElementById("btnRegenerateWords").onclick = regenerateCurrent;
+
+      document.getElementById("btnCopyGenerated").onclick = () => {
+        copySecretWithAutoClear(document.getElementById("genOutputText").textContent, "Clave generada");
+      };
+
+      document.getElementById("btnUseGenerated").onclick = () => {
+        entryFormCard.style.display = "block";
+        document.getElementById("entryPassInput").value = document.getElementById("genOutputText").textContent;
+        entryFormCard.scrollIntoView({ behavior: "smooth", block: "start" });
+      };
+
+      // --- Gestión CRUD de Credenciales ---
+      function openEntryForm(entry = null) {
+        entryFormCard.style.display = "block";
+        if (entry) {
+          document.getElementById("entryFormTitle").textContent = "Editar Credencial";
+          document.getElementById("editingEntryId").value = entry.id;
+          document.getElementById("entryServiceInput").value = entry.service || "";
+          document.getElementById("entryCategorySelect").value = entry.category || "Otros";
+          document.getElementById("entryUserInput").value = entry.user || "";
+          document.getElementById("entryPassInput").value = entry.pass || "";
+          document.getElementById("entryNoteInput").value = entry.note || "";
+        } else {
+          document.getElementById("entryFormTitle").textContent = "Añadir Nueva Credencial";
+          document.getElementById("editingEntryId").value = "";
+          document.getElementById("entryForm").reset();
+          document.getElementById("entryCategorySelect").value = "Otros";
+        }
+        entryFormCard.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+
+      document.getElementById("btnToggleNewForm").onclick = () => {
+        if (entryFormCard.style.display === "block" && !document.getElementById("editingEntryId").value) {
+          entryFormCard.style.display = "none";
+        } else {
+          openEntryForm(null);
+        }
+      };
+
+      document.getElementById("btnCancelEntryForm").onclick = () => {
+        entryFormCard.style.display = "none";
+      };
+
+      document.getElementById("entryForm").onsubmit = async (e) => {
+        e.preventDefault();
+        const editId = document.getElementById("editingEntryId").value;
+        const service = document.getElementById("entryServiceInput").value.trim();
+        const category = document.getElementById("entryCategorySelect").value;
+        const user = document.getElementById("entryUserInput").value.trim();
+        const pass = document.getElementById("entryPassInput").value;
+        const note = document.getElementById("entryNoteInput").value.trim();
+
+        if (!service || !pass) return;
+
+        if (editId) {
+          const idx = vaultEntries.findIndex((x) => x.id === editId);
+          if (idx !== -1) {
+            vaultEntries[idx] = {
+              ...vaultEntries[idx],
+              service,
+              category,
+              user,
+              pass,
+              note,
+              updatedAt: new Date().toISOString()
+            };
+          }
+        } else {
+          vaultEntries.unshift({
+            id: String(Date.now()) + "-" + Math.random().toString(36).slice(2, 6),
+            service,
+            category,
+            user,
+            pass,
+            note,
+            updatedAt: new Date().toISOString()
+          });
+        }
+
+        await saveEncryptedVault();
+        entryFormCard.style.display = "none";
+        renderEntries();
+        BentoCore.toast(editId ? "Credencial actualizada." : "Credencial guardada y cifrada.");
+      };
+
+      document.querySelectorAll("#categoryFilterChips .chip").forEach((chip) => {
+        chip.onclick = () => {
+          document.querySelectorAll("#categoryFilterChips .chip").forEach((c) => c.classList.remove("active"));
+          chip.classList.add("active");
+          activeCategory = chip.dataset.cat;
+          renderEntries();
+        };
+      });
+
+      document.getElementById("searchEntriesInput").oninput = renderEntries;
+
+      function renderEntries() {
+        const list = document.getElementById("entriesList");
+        const q = document.getElementById("searchEntriesInput").value.trim().toLowerCase();
+        list.innerHTML = "";
+
+        const filtered = vaultEntries.filter((item) => {
+          const catOk = activeCategory === "Todas" || (item.category || "Otros") === activeCategory;
+          if (!catOk) return false;
+          if (!q) return true;
+          return (
+            (item.service || "").toLowerCase().includes(q) ||
+            (item.user || "").toLowerCase().includes(q) ||
+            (item.note || "").toLowerCase().includes(q)
+          );
+        });
+
+        if (!filtered.length) {
+          list.innerHTML = `<div class="card" style="grid-column:1/-1;text-align:center;color:var(--muted);font-family:var(--mono);font-size:0.75rem;">${vaultEntries.length ? "Sin coincidencias con este filtro." : "Tu Bóveda está vacía. Pulsa \"+ Nueva clave\" para guardar tu primera contraseña."}</div>`;
+          return;
+        }
+
+        filtered.forEach((item) => {
+          const card = document.createElement("article");
+          card.className = "entry-card";
+          let revealed = false;
+
+          card.innerHTML = `
+            <div class="entry-head">
+              <div>
+                <div class="entry-service">${BentoCore.escapeHtml(item.service)}</div>
+                <div style="font-family:var(--mono);font-size:0.68rem;color:var(--muted);">${BentoCore.escapeHtml(item.user || "Sin usuario")}</div>
+              </div>
+              <span class="bk-badge">${BentoCore.escapeHtml(item.category || "Otros")}</span>
+            </div>
+            <div class="entry-pass-box">
+              <span class="pass-mask">••••••••••••</span>
+              <button type="button" class="btn btn-sm" data-act="eye">Ver</button>
+            </div>
+            ${item.note ? `<div style="font-size:0.74rem;color:var(--muted);word-break:break-word;">${BentoCore.escapeHtml(item.note)}</div>` : ""}
+            <div class="entry-actions">
+              <button type="button" class="btn btn-sm btn-primary" data-act="copyp">Copiar clave</button>
+              <button type="button" class="btn btn-sm" data-act="copyu">Usuario</button>
+              <button type="button" class="btn btn-sm" data-act="edit">Editar</button>
+              <button type="button" class="btn btn-sm" data-act="del">Borrar</button>
+            </div>
+          `;
+
+          const passMask = card.querySelector(".pass-mask");
+          card.querySelector('[data-act="eye"]').onclick = (ev) => {
+            revealed = !revealed;
+            passMask.textContent = revealed ? item.pass : "••••••••••••";
+            ev.currentTarget.textContent = revealed ? "Ocultar" : "Ver";
+          };
+          card.querySelector('[data-act="copyp"]').onclick = () => copySecretWithAutoClear(item.pass, "Contraseña");
+          card.querySelector('[data-act="copyu"]').onclick = () => {
+            if (!item.user) { BentoCore.toast("Esta entrada no tiene usuario."); return; }
+            BentoCore.copyText(item.user, "Usuario copiado.");
+          };
+          card.querySelector('[data-act="edit"]').onclick = () => openEntryForm(item);
+          card.querySelector('[data-act="del"]').onclick = async () => {
+            if (!confirm(`¿Eliminar "${item.service}" de la Bóveda?`)) return;
+            vaultEntries = vaultEntries.filter((x) => x.id !== item.id);
+            await saveEncryptedVault();
+            renderEntries();
+            BentoCore.toast("Entrada eliminada.");
+          };
+
+          list.appendChild(card);
+        });
+      }
+
+      // --- Auditoría de Seguridad Local ---
+      document.getElementById("btnToggleAudit").onclick = () => {
+        if (auditBanner.classList.contains("visible")) {
+          auditBanner.classList.remove("visible");
+          return;
+        }
+        const passCounts = new Map();
+        const weakList = [];
+        vaultEntries.forEach((e) => {
+          const p = e.pass || "";
+          passCounts.set(p, (passCounts.get(p) || 0) + 1);
+          const variety = [/[A-Z]/.test(p), /[a-z]/.test(p), /[0-9]/.test(p), /[^A-Za-z0-9]/.test(p)].filter(Boolean).length;
+          if (p.length < 10 || variety < 2) weakList.push(e);
+        });
+        const reused = vaultEntries.filter((e) => (passCounts.get(e.pass || "") || 0) > 1);
+
+        if (!weakList.length && !reused.length) {
+          auditBanner.innerHTML = `<strong>Auditoría completada:</strong> Todas tus ${vaultEntries.length} claves son únicas y tienen buena fortaleza.`;
+        } else {
+          auditBanner.innerHTML = `
+            <strong>Auditoría de Seguridad:</strong>
+            <span>• Claves débiles (&lt;10 caracteres o simples): <strong>${weakList.length}</strong> ${weakList.map((e) => BentoCore.escapeHtml(e.service)).join(", ")}</span>
+            <span>• Claves repetidas en varios servicios: <strong>${reused.length}</strong> ${reused.map((e) => BentoCore.escapeHtml(e.service)).join(", ")}</span>
+          `;
+        }
+        auditBanner.classList.add("visible");
+      };
+
+      // --- Exportar / Compartir / Importar Copia Cifrada ---
+      function getEncryptedBackupBlob() {
+        const raw = BentoCore.storage.getRaw(STORAGE_KEY, "");
+        if (!raw) return null;
+        return new Blob([raw], { type: "application/json" });
+      }
+
+      document.getElementById("btnExportEncrypted").onclick = () => {
+        const blob = getEncryptedBackupBlob();
+        if (!blob) return;
+        BentoCore.downloadBlob(blob, "Bento-Claves-Boveda.json");
+        BentoCore.toast("Copia cifrada descargada.");
+      };
+
+      document.getElementById("btnShareEncrypted").onclick = async () => {
+        const blob = getEncryptedBackupBlob();
+        if (!blob) return;
+        await BentoCore.shareFile(blob, "Bento-Claves-Boveda.json", "Bóveda Cifrada Bento Claves", "Copia de seguridad cifrada AES-256.");
+      };
+
+      document.getElementById("btnImportEncryptedLock").onclick = () => {
+        document.getElementById("importVaultInput").click();
+      };
+
+      document.getElementById("importVaultInput").onchange = async (e) => {
+        const file = e.target.files?.[0];
+        e.target.value = "";
+        if (!file) return;
+        try {
+          const text = await file.text();
+          const parsed = JSON.parse(text);
+          const payload = parsed.payload || parsed;
+          if (!payload || !payload.salt || !payload.iv || !payload.data) {
+            throw new Error("El archivo no es una Bóveda cifrada válida.");
+          }
+          const payloadStr = JSON.stringify(payload);
+          BentoCore.storage.setRaw(STORAGE_KEY, payloadStr);
+          const db = await getDb();
+          await BentoCore.idb.put(db, "vaultBackup", {
+            id: "primary",
+            payload: payloadStr,
+            updatedAt: new Date().toISOString()
+          });
+          refreshLockScreenMode();
+          BentoCore.toast("Bóveda cifrada importada. Introduce tu clave maestra para abrirla.");
+        } catch (err) {
+          BentoCore.toast(err.message || "Error importando el archivo.");
+        }
+      };
+
+      hydrateFromIdbIfNeeded().then(() => {
+        refreshLockScreenMode();
+      });
+      registerServiceWorker();
+    })();
   </script>
 </body>
 </html>

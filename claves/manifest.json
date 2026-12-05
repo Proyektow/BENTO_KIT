@@ -1,11 +1,33 @@
 {
-  "id": "/BentoKit/claves/",
-  "name": "Bento Claves",
+  "id": "/BENTO_KIT/claves/",
+  "name": "Bento Claves — Bóveda Cifrada",
   "short_name": "Bento Claves",
+  "description": "Generador de contraseñas y frases seguras con bóveda privada cifrada localmente mediante AES-256-GCM.",
   "start_url": "./index.html",
   "scope": "./",
+  "lang": "es-ES",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#f5f5f3",
   "theme_color": "#f5f5f3",
-  "icons": [{ "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
 }

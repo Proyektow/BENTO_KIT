@@ -2,27 +2,19 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#f5f5f3" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="description" content="Suite modular de 11 herramientas locales y sin conexión en tu dispositivo." />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
-  <link rel="apple-touch-icon" href="./icon.svg" />
-  <title>BentoKit</title>
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>BentoKit · Suite Local</title>
+  <link rel="stylesheet" href="./shared/bento-core.css" />
+  <script src="./shared/bento-core.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
   <style>
-    :root {
-      --bg: #f5f5f3;
-      --surface: #ffffff;
-      --ink: #111111;
-      --muted: #5e5e5a;
-      --border: #dcdcd6;
-      --accent: #d9381e;
-      --accent-hover: #b82d16;
-      --ok: #1b7a3d;
-      --warn: #b45309;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      --sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Inter", Arial, sans-serif;
-    }
-
     * {
       box-sizing: border-box;
       margin: 0;
@@ -34,41 +26,62 @@
       font-family: var(--sans);
       background: var(--bg);
       color: var(--ink);
-      min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       justify-content: center;
       -webkit-font-smoothing: antialiased;
     }
 
-    .container {
-      width: 100%;
-      max-width: 820px;
-      padding: 24px 16px 48px;
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
+    body.viewer-open {
+      overflow: hidden;
+      height: 100dvh;
     }
 
-    header {
+    .container {
+      width: 100%;
+      max-width: 1040px;
+      padding: 18px 14px calc(34px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    body.viewer-open .container {
+      max-width: 100%;
+      height: 100dvh;
+      padding: 0 !important;
+      gap: 0 !important;
+    }
+
+    header.hub-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
       gap: 10px;
-      padding-bottom: 14px;
-      border-bottom: 2px solid var(--ink);
+      padding-bottom: 12px;
+      border-bottom: 2px solid var(--border-strong);
+    }
+
+    body.viewer-open header.hub-header,
+    body.viewer-open .search-section,
+    body.viewer-open .offline-banner,
+    body.viewer-open .bento-grid,
+    body.viewer-open footer {
+      display: none !important;
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       cursor: pointer;
     }
 
     .brand-logo {
-      width: 34px;
-      height: 34px;
-      border: 1px solid var(--ink);
+      width: 32px;
+      height: 32px;
+      border: 1px solid var(--border-strong);
       flex-shrink: 0;
     }
 
@@ -87,25 +100,27 @@
 
     .brand p {
       font-family: var(--mono);
-      font-size: 0.66rem;
+      font-size: 0.64rem;
       color: var(--muted);
-      margin-top: 4px;
+      margin-top: 3px;
       text-transform: uppercase;
     }
 
     .header-actions {
       display: flex;
       align-items: center;
-      gap: 8px;
+      flex-wrap: wrap;
+      gap: 6px;
     }
 
     .btn {
       background: var(--surface);
-      border: 1px solid var(--ink);
+      border: 1px solid var(--border-strong);
       color: var(--ink);
-      padding: 7px 12px;
+      padding: 6px 10px;
+      min-height: 32px;
       font-family: var(--mono);
-      font-size: 0.7rem;
+      font-size: 0.66rem;
       font-weight: 700;
       text-transform: uppercase;
       cursor: pointer;
@@ -113,7 +128,8 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 5px;
+      border-radius: var(--radius);
     }
 
     .btn:hover {
@@ -122,10 +138,10 @@
     }
 
     .btn-help {
-      width: 32px;
-      height: 32px;
+      width: 30px;
+      min-height: 30px;
       padding: 0;
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       font-weight: 800;
     }
 
@@ -141,17 +157,24 @@
       color: #ffffff;
     }
 
+    .search-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
     .search-bar {
       display: flex;
       gap: 8px;
       align-items: center;
       background: var(--surface);
-      border: 1px solid var(--ink);
-      padding: 8px 12px;
+      border: 1px solid var(--border-strong);
+      padding: 8px 11px;
     }
 
     .search-bar input {
       flex: 1;
+      min-width: 0;
       border: none;
       background: transparent;
       font-family: var(--mono);
@@ -168,6 +191,20 @@
       border: 1px solid var(--border);
       padding: 2px 6px;
       background: var(--bg);
+      flex-shrink: 0;
+    }
+
+    .cat-chips {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+
+    .cat-chips::-webkit-scrollbar {
+      display: none;
     }
 
     .offline-banner {
@@ -175,9 +212,9 @@
       background: var(--ink);
       color: var(--surface);
       border-left: 4px solid var(--accent);
-      padding: 10px 14px;
+      padding: 9px 12px;
       font-family: var(--mono);
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       line-height: 1.45;
     }
 
@@ -187,21 +224,30 @@
 
     .bento-grid {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 12px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (min-width: 900px) {
+      .bento-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
     }
 
     .app-card {
       background: var(--surface);
-      border: 1px solid var(--ink);
-      padding: 20px 18px;
-      min-height: 156px;
+      border: 1px solid var(--border-strong);
+      padding: 13px 12px;
+      min-height: 126px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      gap: 8px;
       cursor: pointer;
       text-align: left;
-      transition: background-color 0.12s, color 0.12s;
+      color: var(--ink);
+      transition: background-color 0.12s, color 0.12s, border-color 0.12s;
     }
 
     .app-card:hover {
@@ -209,29 +255,34 @@
       color: var(--surface);
     }
 
-    .app-card:hover .app-desc {
-      color: #c4c4be;
+    .app-card:hover .app-desc,
+    .app-card:hover .app-data-stat {
+      color: var(--border);
     }
 
     .app-card:hover .conn-badge {
-      border-color: rgba(255, 255, 255, 0.3);
-      color: #e5e5e0;
+      border-color: rgba(255, 255, 255, 0.35);
+      color: var(--surface);
+      background: transparent;
     }
 
     .app-card-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
 
     .app-tag {
       font-family: var(--mono);
-      font-size: 0.68rem;
+      font-size: 0.62rem;
       font-weight: 700;
       color: var(--accent);
-      letter-spacing: 0.06em;
+      letter-spacing: 0.05em;
       text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .conn-badge {
@@ -239,9 +290,9 @@
       align-items: center;
       gap: 4px;
       font-family: var(--mono);
-      font-size: 0.58rem;
+      font-size: 0.56rem;
       font-weight: 700;
-      padding: 3px 6px;
+      padding: 2px 5px;
       border: 1px solid var(--border);
       color: var(--muted);
       text-transform: uppercase;
@@ -249,8 +300,8 @@
     }
 
     .conn-badge svg {
-      width: 12px;
-      height: 12px;
+      width: 11px;
+      height: 11px;
       stroke: currentColor;
       fill: none;
       stroke-width: 2.2;
@@ -260,33 +311,88 @@
 
     .conn-badge.offline-ok {
       color: var(--ok);
-      border-color: #b7dfc4;
+      border-color: var(--ok);
+      background: var(--ok-soft);
     }
 
     .conn-badge.needs-net {
       color: var(--warn);
-      border-color: #f3d4a0;
+      border-color: var(--warn);
+      background: var(--warn-soft);
+    }
+
+    .app-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .app-mini-icon {
+      width: 22px;
+      height: 22px;
+      border: 1px solid var(--border-strong);
+      flex-shrink: 0;
+      background: #f5f5f3;
     }
 
     .app-title {
-      font-size: 1.1rem;
+      font-size: 0.96rem;
       font-weight: 800;
       text-transform: uppercase;
-      margin-top: 14px;
+      line-height: 1.15;
     }
 
     .app-desc {
       font-family: var(--mono);
-      font-size: 0.7rem;
+      font-size: 0.66rem;
       color: var(--muted);
-      line-height: 1.45;
-      margin-top: 6px;
+      line-height: 1.4;
+      margin-top: 5px;
     }
 
+    .app-card-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .app-data-stat {
+      font-family: var(--mono);
+      font-size: 0.58rem;
+      font-weight: 700;
+      color: var(--ok);
+      text-transform: uppercase;
+    }
+
+    .app-solo-link {
+      font-family: var(--mono);
+      font-size: 0.58rem;
+      font-weight: 700;
+      color: var(--accent);
+      text-decoration: none;
+      text-transform: uppercase;
+      padding: 2px 5px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .app-card:hover .app-solo-link {
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.35);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    /* Visor a pantalla completa (100dvh) */
     .viewer {
       display: none;
       flex-direction: column;
-      gap: 12px;
+      width: 100%;
+      height: 100dvh;
     }
 
     .viewer.active {
@@ -297,27 +403,48 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      flex-wrap: wrap;
+      gap: 6px;
+      height: 44px;
+      min-height: 44px;
+      padding: 4px 10px;
+      background: var(--surface);
+      border-bottom: 2px solid var(--border-strong);
+      flex-shrink: 0;
+    }
+
+    .viewer-left {
+      display: flex;
+      align-items: center;
       gap: 8px;
-      padding-bottom: 10px;
-      border-bottom: 1px solid var(--border);
+      min-width: 0;
     }
 
     .viewer-title {
       font-family: var(--mono);
-      font-size: 0.8rem;
-      font-weight: 700;
+      font-size: 0.72rem;
+      font-weight: 800;
       text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .viewer-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
     }
 
     .viewer-note {
       font-family: var(--mono);
-      font-size: 0.66rem;
+      font-size: 0.64rem;
       color: var(--warn);
-      background: var(--surface);
-      border: 1px solid var(--border);
-      padding: 7px 10px;
+      background: var(--warn-soft);
+      border-bottom: 1px solid var(--border);
+      padding: 6px 10px;
       display: none;
+      flex-shrink: 0;
     }
 
     .viewer-note.show {
@@ -325,11 +452,10 @@
     }
 
     .frame-box {
+      flex: 1;
       width: 100%;
-      height: 78vh;
-      min-height: 540px;
+      min-height: 0;
       background: var(--surface);
-      border: 1px solid var(--ink);
     }
 
     .frame-box iframe {
@@ -343,9 +469,9 @@
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(17, 17, 17, 0.78);
-      z-index: 40;
-      padding: 16px;
+      background: rgba(11, 14, 12, 0.78);
+      z-index: 140;
+      padding: 14px;
       align-items: center;
       justify-content: center;
     }
@@ -356,13 +482,16 @@
 
     .modal-box {
       background: var(--bg);
-      border: 2px solid var(--ink);
+      color: var(--ink);
+      border: 2px solid var(--border-strong);
       width: 100%;
       max-width: 540px;
-      padding: 20px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      padding: 18px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
     }
 
     .modal-header {
@@ -374,17 +503,17 @@
     }
 
     .modal-header h2 {
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       font-weight: 800;
       text-transform: uppercase;
     }
 
     .info-block {
       background: var(--surface);
-      border: 1px solid var(--ink);
+      border: 1px solid var(--border-strong);
       padding: 12px;
       font-family: var(--mono);
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       line-height: 1.55;
       display: flex;
       flex-direction: column;
@@ -398,66 +527,89 @@
     }
 
     footer {
-      padding-top: 12px;
+      padding-top: 10px;
       border-top: 1px solid var(--border);
       display: flex;
       justify-content: space-between;
       flex-wrap: wrap;
       gap: 8px;
       font-family: var(--mono);
-      font-size: 0.65rem;
+      font-size: 0.62rem;
       color: var(--muted);
       text-transform: uppercase;
     }
 
-    @media (max-width: 540px) {
-      .bento-grid {
-        grid-template-columns: 1fr;
-      }
+    @media (max-width: 640px) {
       .search-kbd {
         display: none;
+      }
+      .bento-grid {
+        gap: 8px;
+      }
+      .app-card {
+        padding: 10px 9px;
+        min-height: 118px;
+      }
+      .app-title {
+        font-size: 0.86rem;
+      }
+      .app-desc {
+        font-size: 0.61rem;
       }
     }
   </style>
 </head>
 <body>
   <div class="container">
-    <header>
+    <header class="hub-header">
       <div class="brand" id="logoHome">
         <svg class="brand-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" aria-hidden="true">
           <rect width="512" height="512" fill="#f5f5f3"/>
           <rect x="64" y="64" width="176" height="176" fill="#ffffff" stroke="#111111" stroke-width="22"/>
           <rect x="272" y="64" width="176" height="176" fill="#111111"/>
           <rect x="64" y="272" width="176" height="176" fill="#ffffff" stroke="#111111" stroke-width="22"/>
-          <rect x="272" y="272" width="176" height="176" fill="#d9381e"/>
+          <rect x="272" y="272" width="176" height="176" fill="#d9461a"/>
         </svg>
         <div>
           <h1><span class="brand-bento">BENTO</span>KIT</h1>
-          <p>Suite de herramientas locales</p>
+          <p>Suite modular 100 % local</p>
         </div>
       </div>
-      <div class="header-actions">
-        <button type="button" class="btn" id="homeBtn" style="display:none;">← BentoKit</button>
+      <div class="header-actions" id="hubHeaderActions">
         <button type="button" class="btn btn-help" id="helpBtn" title="Información sobre instalación y modo sin conexión" aria-label="Ayuda">?</button>
       </div>
     </header>
 
-    <div class="search-bar" id="searchBar">
-      <input type="text" id="hubSearchInput" placeholder="Buscar herramienta (ej: pdf, musica, gastos, super, gps, ocr)..." autocomplete="off" />
-      <span class="search-kbd">/ o Ctrl+K</span>
-    </div>
+    <section class="search-section">
+      <div class="search-bar" id="searchBar">
+        <input type="text" id="hubSearchInput" placeholder="¿Qué quieres hacer? (pdf, música, gastos, súper, escáner, gps, notas...)" autocomplete="off" />
+        <span class="search-kbd">/ o Ctrl+K</span>
+      </div>
+
+      <div class="cat-chips" id="catChips">
+        <button type="button" class="bk-chip active" data-cat="all">Todas (11)</button>
+        <button type="button" class="bk-chip" data-cat="docs">Documentos</button>
+        <button type="button" class="bk-chip" data-cat="prod">Productividad</button>
+        <button type="button" class="bk-chip" data-cat="life">Salud y Finanzas</button>
+        <button type="button" class="bk-chip" data-cat="util">Campo y Medios</button>
+      </div>
+    </section>
 
     <div class="offline-banner" id="offlineBanner">
-      <strong>MODO SIN CONEXIÓN DETECTADO:</strong> Las herramientas marcadas con icono de Wi-Fi tachado funcionan 100 % en local si ya las abriste una vez. Las que usan GPS, mapas o base de datos externa requieren señal o primera carga con red.
+      <strong>MODO SIN CONEXIÓN ACTIVO:</strong> Las herramientas con icono verde funcionan por completo en local tras su primera apertura. Las que consultan mapas nuevos, rutas viales o bases de alimentos usan datos guardados hasta recuperar señal.
     </div>
 
     <main class="bento-grid" id="hubGrid"></main>
 
     <section class="viewer" id="viewer">
       <div class="viewer-bar">
-        <span class="viewer-title" id="viewerTitle">APP</span>
+        <div class="viewer-left">
+          <button type="button" class="btn" id="homeBtn">← BentoKit</button>
+          <span class="viewer-title" id="viewerTitle">APLICACIÓN</span>
+        </div>
         <div class="viewer-actions">
-          <a class="btn btn-accent" id="externalLink" href="#" target="_blank" rel="noopener">Abrir completa ↗</a>
+          <button type="button" class="btn" id="viewerThemeBtn" title="Cambiar tema">Tema</button>
+          <a class="btn btn-accent" id="externalLink" href="#" target="_blank" rel="noopener">Instalar / Abrir sola ↗</a>
         </div>
       </div>
       <div class="viewer-note" id="viewerNote"></div>
@@ -467,38 +619,38 @@
     </section>
 
     <footer>
-      <span><strong class="card-bento">BENTO</strong>KIT HUB · <span id="netStatusTxt">EN LÍNEA</span></span>
-      <span>Apps activas: <strong id="appCount">11</strong></span>
+      <span><strong class="card-bento">BENTO</strong>KIT · <span id="netStatusTxt">EN LÍNEA</span></span>
+      <span id="hubStorageFoot">Almacenamiento local · <strong id="appCount">11</strong> módulos</span>
     </footer>
   </div>
 
   <div class="modal" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle">
     <div class="modal-box">
       <div class="modal-header">
-        <h2 id="helpModalTitle">Apps independientes y modo offline</h2>
+        <h2 id="helpModalTitle">Apps independientes y modo sin conexión</h2>
         <button type="button" class="btn" id="closeHelpBtn">Cerrar</button>
       </div>
 
       <div class="info-block">
-        <p><strong>1. Cada herramienta es una app independiente:</strong> Puedes abrir cualquier módulo con <em>"Abrir completa ↗"</em> e instalarlo directamente en tu pantalla de inicio o escritorio (<strong>Compartir → Añadir a pantalla de inicio</strong> en móvil, o <strong>Instalar app</strong> en la barra del navegador) para entrar sin pasar por BentoKit.</p>
-        <p><strong>2. Privacidad local:</strong> Todos tus archivos, cuentas, notas, audios y claves se procesan y guardan únicamente en tu dispositivo.</p>
+        <p><strong>1. Usa el Hub o instala solo las apps que necesites:</strong> Pulsa <em>"Sola ↗"</em> en cualquier tarjeta (o <em>"Instalar / Abrir sola ↗"</em> arriba) para abrir esa herramienta en su propia pestaña e instalarla en tu pantalla de inicio de forma independiente.</p>
+        <p><strong>2. Privacidad total y Copia Global:</strong> Todos tus documentos, audios, gastos, recetas, claves y notas se guardan en tu dispositivo mediante <code>IndexedDB</code> y <code>localStorage</code>. Usa el botón <strong>Copia Global</strong> para exportar todo en un único <code>.JSON</code> o <code>.ZIP</code>.</p>
       </div>
 
       <div class="info-block">
-        <strong>Indicadores de conexión en cada tarjeta:</strong>
+        <strong>Indicadores de disponibilidad:</strong>
         <div class="legend-row">
           <span class="conn-badge offline-ok">
             <svg viewBox="0 0 24 24"><line x1="2" y1="2" x2="22" y2="22"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M2 8.82a15 15 0 0 1 4.17-2.65"/><path d="M10.66 5c4.01-.36 8.14.9 11.34 3.76"/><path d="M16.85 11.25a10 10 0 0 1 2.22 1.68"/><path d="M5 13a10 10 0 0 1 5.24-2.76"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
-            Offline
+            Sin red
           </span>
-          <span>Funciona sin internet tras abrirla al menos una vez.</span>
+          <span>Operativa al 100 % sin internet tras la primera carga.</span>
         </div>
         <div class="legend-row">
           <span class="conn-badge needs-net">
             <svg viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
-            Señal / Red
+            Red / GPS
           </span>
-          <span>Requiere señal GPS, mapas o consulta a base de datos externa.</span>
+          <span>Funciona en local con datos guardados; requiere red o GPS para búsquedas o mapas nuevos.</span>
         </div>
       </div>
     </div>
@@ -510,134 +662,213 @@
 
     const TOOLS = [
       {
-        id: "bento-pdf",
+        id: "pdf",
         code: "01 · PDF",
-        name: "BENTO PDF",
-        desc: "Unir, extraer, ZIP imágenes, Word ↔ PDF, firma visual, censura táctil y cifrado en local.",
-        keywords: "unir dividir firmar firma censurar redactar word docx zip contraseña cifrar desbloquear",
+        cat: "docs",
+        name: "Bento PDF",
+        desc: "Editor visual, unir, dividir, rotar, Word ↔ PDF, firma, censura, marca de agua y cifrado.",
+        keywords: "unir dividir firmar firma censurar redactar word docx zip contraseña cifrar desbloquear comprimir editar",
         url: "./pdf/index.html",
+        icon: "./pdf/icon.svg",
         offlineReady: true,
-        offlineNote: ""
+        offlineNote: "",
+        getStat: () => ""
       },
       {
-        id: "bento-folio",
-        code: "02 · ESCÁNER",
+        id: "folio",
+        code: "02 · ESCÁNER DNI",
+        cat: "docs",
         name: "Bento Folio",
         desc: "Captura documentos o DNI 2 en 1 en A4 con marca de agua anti-copia inseparable.",
         keywords: "escaner dni carnet documento foto recorte pdf marca agua proteccion",
         url: "./folio/index.html",
+        icon: "./folio/icon.svg",
         offlineReady: true,
-        offlineNote: ""
+        offlineNote: "",
+        getStat: () => ""
       },
       {
-        id: "bento-scaner-plus",
-        code: "03 · LIBROS & AUTO",
+        id: "scaner",
+        code: "03 · LIBROS & QR",
+        cat: "docs",
         name: "Bento Scaner+",
-        desc: "Corte doble página, disparo auto al pasar hoja, borrador de dedos y OCR PDF buscable.",
-        keywords: "libros apuntes paginas disparo automatico opencv ocr buscable txt",
+        desc: "Corte doble página, auto-captura, borrador de dedos, OCR buscable y lector/generador QR.",
+        keywords: "libros apuntes paginas disparo automatico opencv ocr buscable txt qr codigo barras",
         url: "./scaner/index.html",
-        offlineReady: false,
-        offlineNote: "Aviso: Bento Scaner+ carga el motor óptico OpenCV y OCR la primera vez; ábrelo con conexión antes de usarlo sin red."
+        icon: "./scaner/icon.svg",
+        offlineReady: true,
+        offlineNote: "Las funciones de escáner y QR trabajan en local; la primera vez precargan OpenCV y Tesseract.",
+        getStat: () => {
+          const qrs = BentoCore.storage.getJson("bentoscaner_qr_history_v1", []);
+          return qrs.length ? `${qrs.length} QR` : "";
+        }
       },
       {
-        id: "bento-claves",
+        id: "claves",
         code: "04 · SEGURIDAD",
+        cat: "prod",
         name: "Bento Claves",
-        desc: "Generador de contraseñas seguras y Vault local cifrado con clave maestra.",
-        keywords: "contraseñas passwords vault baul seguridad",
+        desc: "Generador de claves y frases seguras con bóveda privada cifrada AES-256 en local.",
+        keywords: "contraseñas passwords boveda seguridad aes frase",
         url: "./claves/index.html",
+        icon: "./claves/icon.svg",
         offlineReady: true,
-        offlineNote: ""
+        offlineNote: "",
+        getStat: () => (BentoCore.storage.getRaw("bentok_vault_v1") ? "Bóveda activa" : "")
       },
       {
-        id: "bento-notas",
-        code: "05 · APUNTES & LISTAS",
+        id: "notas",
+        code: "05 · APUNTES",
+        cat: "prod",
         name: "Bento Notas",
-        desc: "Bloc instantáneo, fichas de usuarios/DNI/teléfono y listas reutilizables.",
-        keywords: "notas texto listas tareas apuntes",
+        desc: "Bloc con vista previa Markdown, fichas DNI/teléfono y múltiples listas reutilizables.",
+        keywords: "notas texto listas tareas apuntes markdown dni fichas",
         url: "./notas/index.html",
+        icon: "./notas/icon.svg",
         offlineReady: true,
-        offlineNote: ""
+        offlineNote: "",
+        getStat: () => {
+          const p = BentoCore.storage.getJson("bento_notas_pinned_v1", []);
+          const c = BentoCore.storage.getJson("bento_notas_contacts_v1", []);
+          const total = p.length + c.length;
+          return total ? `${total} guard.` : "";
+        }
       },
       {
-        id: "bento-gps",
-        code: "06 · MAPA & RADAR",
-        name: "Bento GPS",
-        desc: "Mapa callejero offline, rutas GPX, altímetro, parquímetro OTA, QR y radar direccional.",
-        keywords: "coche aparcamiento ota parquimetro ruta gpx altimetro brujula mapa",
-        url: "./gps/index.html",
-        offlineReady: false,
-        offlineNote: "Aviso: El radar direccional y las zonas de mapa guardadas funcionan sin datos, pero descargar cuadrantes nuevos requiere red."
-      },
-      {
-        id: "bento-voz",
-        code: "07 · AUDIO",
-        name: "Bento Voz",
-        desc: "Grabadora local con visualización de onda, marcadores de minuto y descarga WAV.",
-        keywords: "audio grabadora microfono voz wav",
-        url: "./voz/index.html",
-        offlineReady: true,
-        offlineNote: ""
-      },
-      {
-        id: "bento-transfer",
-        code: "08 · ENVÍO P2P",
-        name: "Bento Transfer",
-        desc: "Pasa textos, portapapeles en vivo y múltiples archivos entre móvil y PC sin nube.",
-        keywords: "enviar archivos fotos p2p pin qr portapapeles wifi hotspot",
-        url: "./transfer/index.html",
-        offlineReady: true,
-        offlineNote: ""
-      },
-      {
-        id: "bento-count",
-        code: "09 · FINANZAS",
+        id: "count",
+        code: "06 · FINANZAS & FOCO",
+        cat: "life",
         name: "Bento Count",
-        desc: "Gastos e ingresos, tope mensual, huchas de ahorro, evolución anual, #etiquetas y CSV.",
-        keywords: "bentocount dinero cuentas gastos ingresos presupuesto ahorro huchas excel csv",
+        desc: "Gastos, huchas, OCR de tickets, rachas de hábitos con calendario y temporizador Pomodoro/HIIT.",
+        keywords: "bentocount dinero cuentas gastos ingresos presupuesto ahorro huchas excel csv habitos pomodoro tabata hiit",
         url: "./count/index.html",
+        icon: "./count/icon.svg",
         offlineReady: true,
-        offlineNote: ""
+        offlineNote: "",
+        getStat: () => {
+          const tx = BentoCore.storage.getJson("bentocount_tx_v1", []);
+          const hb = BentoCore.storage.getJson("bentocount_habits_v1", []);
+          if (!tx.length && !hb.length) return "";
+          return `${tx.length} mov · ${hb.length} háb`;
+        }
       },
       {
-        id: "bento-nutri",
-        code: "10 · SUPERMERCADO",
+        id: "nutri",
+        code: "07 · SÚPER & SALUD",
+        cat: "life",
         name: "Bento Nutri",
-        desc: "Escáner EAN, tabla nutricional, OCR de etiqueta, comparador y alternativas por súper.",
-        keywords: "bentonutri supermercado comida calorias ingredientes mercadona lidl carrefour ocr",
+        desc: "Escáner EAN, alertas sin huevo, carro en vivo, despensa, diario de calorías/agua, recetas y peso.",
+        keywords: "bentonutri supermercado comida calorias macros agua recetas peso huevo gluten mercadona lidl ocr",
         url: "./nutri/index.html",
+        icon: "./nutri/icon.svg",
         offlineReady: false,
-        offlineNote: "Aviso: Consultar productos nuevos requiere conexión a internet; tu historial y listas sí funcionan sin cobertura."
+        offlineNote: "El diario nutricional, recetas, despensa y listas funcionan sin red; buscar códigos EAN nuevos requiere conexión.",
+        getStat: () => {
+          const p = BentoCore.storage.getJson("bentonutri_pantry_v1", []);
+          const c = BentoCore.storage.getJson("bentonutri_cart_v1", []);
+          return c.length ? `${c.length} en carro` : p.length ? `${p.length} despensa` : "";
+        }
       },
       {
-        id: "bento-music",
-        code: "11 · MÚSICA",
+        id: "music",
+        code: "08 · MÚSICA",
+        cat: "util",
         name: "Bento Music",
-        desc: "Reproductor local offline con carpetas, rueda central tipo iPod y guardado en dispositivo.",
-        keywords: "bentomusic musica canciones mp3 carpetas ipod podium audio offline",
+        desc: "Reproductor táctil tipo iPod, lectura directa de pendrive USB, biblioteca offline y búsqueda libre.",
+        keywords: "bentomusic musica canciones mp3 carpetas ipod usb audio offline mediasession",
         url: "./music/index.html",
+        icon: "./music/icon.svg",
         offlineReady: true,
-        offlineNote: ""
+        offlineNote: "",
+        getStat: () => {
+          const st = BentoCore.storage.getJson("bentomusic_streams_v1", []);
+          return st.length ? `${st.length} fav.` : "";
+        }
+      },
+      {
+        id: "gps",
+        code: "09 · MAPA & RADAR",
+        cat: "util",
+        name: "Bento GPS",
+        desc: "Mapa descargable sin cobertura, rutas GPX, altímetro, brújula, parquímetro OTA y radar.",
+        keywords: "coche aparcamiento ota parquimetro ruta gpx altimetro brujula velocimetro mapa",
+        url: "./gps/index.html",
+        icon: "./gps/icon.svg",
+        offlineReady: false,
+        offlineNote: "El radar, altímetro, zonas cacheadas y rutas GPX funcionan sin señal; descargar mapas nuevos o buscar calles requiere red.",
+        getStat: () => {
+          const pins = BentoCore.storage.getJson("bento_gps_pins", []);
+          return pins.length ? `${pins.length} puntos` : "";
+        }
+      },
+      {
+        id: "voz",
+        code: "10 · AUDIO",
+        cat: "util",
+        name: "Bento Voz",
+        desc: "Grabadora persistente en dispositivo con onda en vivo, pausas, marcadores clicables y WAV.",
+        keywords: "audio grabadora microfono voz wav notas",
+        url: "./voz/index.html",
+        icon: "./voz/icon.svg",
+        offlineReady: true,
+        offlineNote: "",
+        getStat: () => ""
+      },
+      {
+        id: "transfer",
+        code: "11 · ENVÍO P2P",
+        cat: "prod",
+        name: "Bento Transfer",
+        desc: "Envía textos, imágenes y múltiples archivos entre móvil y PC por PIN o QR sin nube.",
+        keywords: "enviar archivos fotos p2p pin qr portapapeles wifi",
+        url: "./transfer/index.html",
+        icon: "./transfer/icon.svg",
+        offlineReady: true,
+        offlineNote: "",
+        getStat: () => {
+          const pin = BentoCore.storage.getRaw("bento_transfer_fav_pin");
+          return pin ? `Sala ${pin}` : "";
+        }
       }
     ];
 
     function highlightBento(text) {
-      return text.replace(/(bento)/gi, '<span class="card-bento">$1</span>');
+      return BentoCore.escapeHtml(text).replace(/(bento)/gi, '<span class="card-bento">$1</span>');
     }
 
+    const hubHeaderActions = document.getElementById("hubHeaderActions");
+    const helpBtn = document.getElementById("helpBtn");
+    const bar = BentoCore.mountAppBar({
+      appId: "hub",
+      appName: "BentoKit",
+      isHub: true,
+      container: hubHeaderActions
+    });
+    hubHeaderActions.appendChild(helpBtn);
+
     const hubGrid = document.getElementById("hubGrid");
-    const searchBar = document.getElementById("searchBar");
     const hubSearchInput = document.getElementById("hubSearchInput");
     const viewer = document.getElementById("viewer");
     const viewerTitle = document.getElementById("viewerTitle");
     const viewerNote = document.getElementById("viewerNote");
+    const viewerThemeBtn = document.getElementById("viewerThemeBtn");
     const appFrame = document.getElementById("appFrame");
     const externalLink = document.getElementById("externalLink");
     const homeBtn = document.getElementById("homeBtn");
     const logoHome = document.getElementById("logoHome");
     const helpModal = document.getElementById("helpModal");
 
+    let activeCat = "all";
+    let lastHubBackTs = 0;
+
     document.getElementById("appCount").textContent = TOOLS.length;
+
+    function syncViewerThemeLabel() {
+      viewerThemeBtn.textContent = BentoCore.getTheme() === "dark" ? "☀ Claro" : "☾ Oscuro";
+    }
+    syncViewerThemeLabel();
+    BentoCore.onThemeChange(syncViewerThemeLabel);
+    viewerThemeBtn.onclick = () => BentoCore.toggleTheme();
 
     function updateNetworkStatus() {
       const online = navigator.onLine;
@@ -656,40 +887,77 @@
       if (e.target === helpModal) helpModal.classList.remove("open");
     });
 
+    document.querySelectorAll("#catChips .bk-chip").forEach((chip) => {
+      chip.onclick = () => {
+        document.querySelectorAll("#catChips .bk-chip").forEach((c) => c.classList.remove("active"));
+        chip.classList.add("active");
+        activeCat = chip.dataset.cat;
+        renderHub();
+      };
+    });
+
     function getFilteredTools() {
       const q = hubSearchInput.value.trim().toLowerCase();
-      if (!q) return TOOLS;
-      return TOOLS.filter(
-        (t) =>
+      return TOOLS.filter((t) => {
+        const matchCat = activeCat === "all" || t.cat === activeCat;
+        if (!matchCat) return false;
+        if (!q) return true;
+        return (
           t.name.toLowerCase().includes(q) ||
           t.code.toLowerCase().includes(q) ||
           t.desc.toLowerCase().includes(q) ||
           (t.keywords && t.keywords.toLowerCase().includes(q))
-      );
+        );
+      });
     }
 
     function renderHub() {
       const list = getFilteredTools();
       hubGrid.innerHTML = "";
+      if (!list.length) {
+        hubGrid.innerHTML = `<div style="grid-column:1/-1; padding:24px; border:1px dashed var(--border-strong); text-align:center; font-family:var(--mono); font-size:0.74rem; color:var(--muted);">No se encontraron herramientas para esa búsqueda.</div>`;
+        return;
+      }
+
       list.forEach((tool) => {
-        const card = document.createElement("button");
-        card.type = "button";
+        const card = document.createElement("div");
         card.className = "app-card";
+        card.setAttribute("role", "button");
+        card.setAttribute("tabindex", "0");
+
         const badgeHtml = tool.offlineReady
-          ? `<span class="conn-badge offline-ok" title="Funciona sin conexión">${ICON_WIFI_OFF} Offline</span>`
-          : `<span class="conn-badge needs-net" title="Requiere señal GPS o conexión inicial">${ICON_WIFI_ON} Red/GPS</span>`;
+          ? `<span class="conn-badge offline-ok" title="Funciona sin conexión">${ICON_WIFI_OFF} Sin red</span>`
+          : `<span class="conn-badge needs-net" title="Requiere red o GPS para datos nuevos">${ICON_WIFI_ON} Red/GPS</span>`;
+        const statText = tool.getStat ? tool.getStat() : "";
 
         card.innerHTML = `
-          <div class="app-card-top">
-            <span class="app-tag">${tool.code}</span>
-            ${badgeHtml}
-          </div>
           <div>
-            <div class="app-title">${highlightBento(tool.name)}</div>
-            <p class="app-desc">${tool.desc}</p>
+            <div class="app-card-top">
+              <span class="app-tag">${tool.code}</span>
+              ${badgeHtml}
+            </div>
+            <div class="app-title-row">
+              <img class="app-mini-icon" src="${tool.icon}" alt="" loading="lazy" />
+              <div class="app-title">${highlightBento(tool.name)}</div>
+            </div>
+            <p class="app-desc">${BentoCore.escapeHtml(tool.desc)}</p>
+          </div>
+          <div class="app-card-foot">
+            <span class="app-data-stat">${BentoCore.escapeHtml(statText || "Lista en local")}</span>
+            <a class="app-solo-link" href="${tool.url}" target="_blank" rel="noopener" title="Abrir por separado para instalar">Sola ↗</a>
           </div>
         `;
+
+        const soloLink = card.querySelector(".app-solo-link");
+        soloLink.addEventListener("click", (e) => e.stopPropagation());
+
         card.onclick = () => openTool(tool);
+        card.onkeydown = (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            openTool(tool);
+          }
+        };
         hubGrid.appendChild(card);
       });
     }
@@ -717,10 +985,8 @@
     });
 
     function openTool(tool) {
-      hubGrid.style.display = "none";
-      searchBar.style.display = "none";
+      document.body.classList.add("viewer-open");
       viewer.classList.add("active");
-      homeBtn.style.display = "inline-flex";
       viewerTitle.innerHTML = `${tool.code} — ${highlightBento(tool.name)}`;
       externalLink.href = tool.url;
 
@@ -732,16 +998,23 @@
       }
 
       appFrame.src = tool.url;
-      history.pushState({ bentoHub: true, appOpen: true }, "");
+      history.pushState({ bentoHub: true, appOpen: true, appId: tool.id }, "");
     }
+
+    appFrame.addEventListener("load", () => {
+      try {
+        if (appFrame.contentWindow) {
+          appFrame.contentWindow.postMessage({ type: "BENTOKIT_THEME", theme: BentoCore.getTheme() }, "*");
+        }
+      } catch (e) {}
+    });
 
     function closeTool() {
       appFrame.src = "about:blank";
       viewer.classList.remove("active");
       viewerNote.classList.remove("show");
-      homeBtn.style.display = "none";
-      searchBar.style.display = "flex";
-      hubGrid.style.display = "grid";
+      document.body.classList.remove("viewer-open");
+      renderHub();
     }
 
     homeBtn.onclick = closeTool;
@@ -760,21 +1033,42 @@
       }
 
       window.addEventListener("popstate", () => {
+        if (helpModal.classList.contains("open")) {
+          helpModal.classList.remove("open");
+          history.pushState({ bentoHub: true, appOpen: viewer.classList.contains("active"), guard: 1 }, "");
+          return;
+        }
+        if (document.querySelector(".bk-modal-overlay.open")) {
+          document.querySelectorAll(".bk-modal-overlay.open").forEach((m) => m.remove());
+          history.pushState({ bentoHub: true, appOpen: viewer.classList.contains("active"), guard: 1 }, "");
+          return;
+        }
         if (viewer.classList.contains("active")) {
           closeTool();
           history.pushState({ bentoHub: true, appOpen: false, guard: 1 }, "");
           return;
         }
-        const confirmExit = confirm("Estás en el menú principal de BentoKit. ¿Quieres salir?");
-        if (!confirmExit) {
-          history.pushState({ bentoHub: true, appOpen: false, guard: 1 }, "");
-        } else {
+        const now = Date.now();
+        if (now - lastHubBackTs < 2000) {
           history.back();
+          return;
         }
+        lastHubBackTs = now;
+        BentoCore.toast("Pulsa atrás de nuevo para salir de BentoKit.", 2000);
+        history.pushState({ bentoHub: true, appOpen: false, guard: 1 }, "");
       });
     })();
 
+    async function updateStorageFooter() {
+      const st = await BentoCore.getStorageStatus();
+      const foot = document.getElementById("hubStorageFoot");
+      if (st.usageBytes > 0) {
+        foot.innerHTML = `Local: ${BentoCore.formatBytes(st.usageBytes)} · Apps: <strong id="appCount">${TOOLS.length}</strong>`;
+      }
+    }
+
     renderHub();
+    updateStorageFooter();
 
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {

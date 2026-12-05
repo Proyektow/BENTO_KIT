@@ -1,11 +1,33 @@
 {
-  "id": "/BentoKit/folio/",
-  "name": "Bento Folio",
+  "id": "/BENTO_KIT/folio/",
+  "name": "Bento Folio — Escáner DNI y Documentos",
   "short_name": "Bento Folio",
+  "description": "Escáner rápido de documentos y DNI 2 en 1 en A4 con recorte de perspectiva y marca de agua inseparable anti-edición.",
   "start_url": "./index.html",
   "scope": "./",
+  "lang": "es-ES",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#f5f5f3",
   "theme_color": "#f5f5f3",
-  "icons": [{ "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
 }

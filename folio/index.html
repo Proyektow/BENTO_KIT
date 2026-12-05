@@ -2,111 +2,125 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#f5f5f3" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#111111" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Bento Folio" />
+  <title>Bento Folio · Escáner de Documentos y Marca de Agua</title>
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
-  <link rel="apple-touch-icon" href="./icon.svg" />
-  <title>BENTO-FOLIO — Escáner PDF</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="stylesheet" href="../shared/bento-core.css" />
+  <script src="../shared/bento-core.js"></script>
   <style>
-    :root {
-      --bg: #f5f5f3;
-      --surface: #ffffff;
-      --surface-subtle: #ecece8;
-      --ink: #111111;
-      --ink-secondary: #5e5e5a;
-      --border: #dcdcd6;
-      --border-strong: #111111;
-      --accent: #d9381e;
-      --accent-hover: #b82d16;
-      --ok: #1b7a3d;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-      --sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Inter", Arial, sans-serif;
-      --radius: 2px;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: var(--sans);
       background-color: var(--bg);
       color: var(--ink);
-      min-height: 100vh;
-      display: flex;
-      justify-content: center;
-      font-variant-numeric: tabular-nums;
-      -webkit-font-smoothing: antialiased;
+      line-height: 1.4;
+      padding: 14px 12px calc(24px + env(safe-area-inset-bottom));
+      -webkit-tap-highlight-color: transparent;
     }
 
     .app {
-      width: 100%;
-      max-width: 540px;
-      padding: 24px 18px 84px;
-      display: flex;
-      flex-direction: column;
-      gap: 22px;
+      max-width: 960px;
+      margin: 0 auto;
+      display: grid;
+      gap: 12px;
     }
 
-    /* Header Editorial */
-    header {
+    header.app-header {
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 12px 14px;
       display: flex;
       justify-content: space-between;
-      align-items: flex-end;
-      padding-bottom: 14px;
-      border-bottom: 2px solid var(--ink);
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
+      min-width: 0;
     }
 
-    .brand-logo {
+    .brand-icon {
       width: 34px;
       height: 34px;
-      border: 1px solid var(--ink);
       flex-shrink: 0;
-    }
-
-    .brand-text h1 {
-      font-size: 1.15rem;
-      font-weight: 800;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      line-height: 1;
-    }
-
-    .brand-text p {
-      font-family: var(--mono);
-      font-size: 0.66rem;
-      color: var(--ink-secondary);
-      margin-top: 4px;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-    }
-
-    /* Botones */
-    .btn {
-      background: var(--surface);
       border: 1px solid var(--border-strong);
-      color: var(--ink);
-      padding: 8px 12px;
       border-radius: var(--radius);
+    }
+
+    .brand h1 {
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      text-transform: uppercase;
+      line-height: 1.1;
+    }
+
+    .brand .subtitle {
       font-family: var(--mono);
-      font-size: 0.7rem;
-      font-weight: 600;
+      font-size: 0.68rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-top: 2px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 14px;
+      min-width: 0;
+    }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-title {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.05em;
+    }
+
+    .btn {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 10px 12px;
+      min-height: 40px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--ink);
       cursor: pointer;
-      transition: background-color 0.12s, color 0.12s, border-color 0.12s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-align: center;
+      transition: background-color 0.14s, color 0.14s, border-color 0.14s;
     }
 
     .btn:hover:not(:disabled) {
@@ -115,15 +129,25 @@
     }
 
     .btn:disabled {
-      opacity: 0.3;
+      opacity: 0.42;
       cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--ink);
+      color: var(--surface);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
     }
 
     .btn-accent {
       background: var(--accent);
       border-color: var(--accent);
       color: #ffffff;
-      font-weight: 700;
     }
 
     .btn-accent:hover:not(:disabled) {
@@ -132,175 +156,275 @@
       color: #ffffff;
     }
 
-    .btn-ink {
-      background: var(--ink);
-      border-color: var(--ink);
-      color: #ffffff;
-      font-weight: 700;
-    }
-
-    .btn-ink:hover:not(:disabled) {
-      background: #2b2b2b;
+    .btn-ok {
+      background: var(--ok);
+      border-color: var(--ok);
       color: #ffffff;
     }
 
-    /* Captura */
-    .capture-bar {
+    .btn-ok:hover:not(:disabled) {
+      opacity: 0.92;
+      background: var(--ok);
+      color: #ffffff;
+    }
+
+    .btn-sm {
+      padding: 6px 9px;
+      min-height: 32px;
+      font-size: 0.66rem;
+    }
+
+    .capture-zone {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
     }
 
-    .capture-btn {
-      background: var(--surface);
-      border: 1px solid var(--border-strong);
+    .drop-hint {
+      margin-top: 10px;
+      border: 1.5px dashed var(--border-strong);
+      border-radius: var(--radius);
+      padding: 12px;
+      text-align: center;
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--muted);
+      background: var(--surface-2);
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+
+    .drop-hint.dragover {
+      border-color: var(--accent);
+      background: var(--danger-soft);
       color: var(--ink);
-      padding: 18px 14px;
-      border-radius: var(--radius);
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 4px;
-      cursor: pointer;
-      transition: background-color 0.12s, color 0.12s;
     }
 
-    .capture-btn:hover {
-      background: var(--ink);
-      color: var(--surface);
-    }
+    .hidden-input { display: none; }
 
-    .capture-btn:hover .sub {
-      color: #b5b5b0;
-    }
-
-    .capture-btn .main {
-      font-family: var(--mono);
-      font-size: 0.82rem;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-    }
-
-    .capture-btn .sub {
-      font-family: var(--mono);
-      font-size: 0.66rem;
-      color: var(--ink-secondary);
-    }
-
-    /* Editor de Recorte */
-    .editor-panel {
+    /* Sugerencia no intrusiva DNI 2 en 1 */
+    .suggest-bar {
       display: none;
-      flex-direction: column;
-      gap: 12px;
-      background: var(--surface);
-      border: 2px solid var(--ink);
-      border-radius: var(--radius);
-      padding: 14px;
-    }
-
-    .editor-panel.active {
-      display: flex;
-    }
-
-    .editor-header {
-      display: flex;
-      justify-content: space-between;
       align-items: center;
+      justify-content: space-between;
       flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--ok-soft);
+      border: 1.5px solid var(--ok);
+      border-radius: var(--radius);
+      font-size: 0.8rem;
+    }
+
+    .suggest-bar.active {
+      display: flex;
+    }
+
+    .suggest-actions {
+      display: flex;
       gap: 6px;
-      padding-bottom: 8px;
-      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
     }
 
-    .editor-header h2 {
-      font-family: var(--mono);
-      font-size: 0.72rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--accent);
+    /* Editor de Encuadre Interactivo */
+    .cropper-section {
+      display: none;
     }
 
-    .canvas-wrapper {
+    .cropper-section.active {
+      display: block;
+    }
+
+    .crop-help {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .canvas-wrap {
       position: relative;
-      width: 100%;
-      background: #1a1a1a;
-      border: 1px solid var(--ink);
-      overflow: hidden;
-      touch-action: none;
+      background: #141715;
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
       display: flex;
       justify-content: center;
       align-items: center;
+      overflow: hidden;
+      padding: 8px;
+      min-height: 240px;
     }
 
     #cropCanvas {
-      display: block;
       max-width: 100%;
-      max-height: 56vh;
+      max-height: 58dvh;
+      touch-action: none;
       cursor: crosshair;
+      display: block;
     }
 
-    .filter-bar {
+    .crop-toolbar {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-top: 12px;
     }
 
-    .filter-btn {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      color: var(--ink-secondary);
-      padding: 8px 6px;
-      border-radius: var(--radius);
+    .tool-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .tool-label {
       font-family: var(--mono);
-      font-size: 0.68rem;
-      font-weight: 600;
+      font-size: 0.66rem;
+      font-weight: 700;
+      color: var(--muted);
       text-transform: uppercase;
-      cursor: pointer;
+      margin-right: 4px;
     }
 
     .filter-btn.active {
-      border-color: var(--ink);
-      background: var(--ink);
+      background: var(--ok);
+      border-color: var(--ok);
       color: #ffffff;
     }
 
-    .editor-actions {
+    .crop-actions {
       display: grid;
       grid-template-columns: 1fr 2fr;
       gap: 8px;
+      margin-top: 10px;
     }
 
-    /* Cola de Páginas */
-    .section-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding-bottom: 6px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 12px;
-    }
-
-    .section-header h2 {
-      font-family: var(--mono);
-      font-size: 0.72rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--ink);
-    }
-
-    .pages-grid {
+    /* Configuración y Marca de Agua */
+    .grid-2 {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: 1fr 1fr;
       gap: 12px;
     }
 
-    .page-card {
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    label {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    input[type="text"],
+    select {
+      width: 100%;
+      min-width: 0;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      padding: 9px 10px;
+      min-height: 40px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
       background: var(--surface);
+      color: var(--ink);
+    }
+
+    input[type="text"]:focus,
+    select:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: -1px;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 10px;
+      background: var(--surface-2);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
+      cursor: pointer;
+    }
+
+    .toggle-row strong {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+    }
+
+    .toggle-row input {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .wm-fields {
+      display: none;
+      margin-top: 10px;
+      gap: 10px;
+      flex-direction: column;
+    }
+
+    .wm-fields.active { display: flex; }
+
+    .preset-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .preset-chip {
+      font-family: var(--mono);
+      font-size: 0.64rem;
+      font-weight: 700;
+      padding: 5px 8px;
       border: 1px solid var(--border-strong);
       border-radius: var(--radius);
+      background: var(--surface-2);
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .preset-chip:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .wm-note {
+      font-size: 0.75rem;
+      color: var(--muted);
+      background: var(--danger-soft);
+      border-left: 3px solid var(--accent);
+      padding: 8px 10px;
+      line-height: 1.35;
+    }
+
+    /* Cola de páginas */
+    .pages-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 10px;
+    }
+
+    .page-card {
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--surface-2);
       padding: 8px;
       display: flex;
       flex-direction: column;
@@ -308,10 +432,9 @@
     }
 
     .page-thumb-box {
-      width: 100%;
-      aspect-ratio: 1 / 1.38;
-      background: var(--surface-subtle);
+      background: #ffffff;
       border: 1px solid var(--border);
+      aspect-ratio: 3 / 4;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -329,1077 +452,1488 @@
       justify-content: space-between;
       align-items: center;
       font-family: var(--mono);
-      font-size: 0.68rem;
-      font-weight: 700;
+      font-size: 0.7rem;
+      font-weight: 800;
+      gap: 4px;
     }
 
     .page-controls {
       display: flex;
       gap: 4px;
+      flex-wrap: wrap;
     }
 
-    .page-controls button {
-      padding: 3px 6px;
-      font-size: 0.65rem;
+    .page-controls .btn {
+      padding: 4px 7px;
+      min-height: 28px;
+      font-size: 0.66rem;
     }
 
     .empty-state {
-      background: var(--surface);
-      border: 1px dashed var(--border-strong);
-      padding: 32px 16px;
       text-align: center;
+      padding: 24px 12px;
+      border: 1.5px dashed var(--border-strong);
+      border-radius: var(--radius);
+      color: var(--muted);
       font-family: var(--mono);
       font-size: 0.72rem;
-      color: var(--ink-secondary);
-      line-height: 1.6;
+      line-height: 1.5;
     }
 
-    /* Panel de Exportación, Protección Anti-Copia y Envío */
-    .export-panel {
-      background: var(--surface);
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius);
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .field-row {
-      display: flex;
-      gap: 8px;
-    }
-
-    input[type="text"], select {
-      background: var(--bg);
-      border: 1px solid var(--border-strong);
-      color: var(--ink);
-      border-radius: var(--radius);
-      padding: 10px 10px;
-      font-family: var(--mono);
-      font-size: 0.76rem;
-      outline: none;
-    }
-
-    input[type="text"]:focus, select:focus {
-      border-color: var(--accent);
-    }
-
-    .grow {
-      flex: 1;
-      min-width: 0;
-    }
-
-    /* Bloque de protección DNI / Marca de agua inseparable */
-    .wm-shield-box {
-      background: var(--bg);
-      border: 1px solid var(--border-strong);
-      border-left: 4px solid var(--accent);
-      padding: 10px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .wm-toggle-row {
+    .export-meta-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
       gap: 8px;
+      margin-bottom: 10px;
       font-family: var(--mono);
-      font-size: 0.68rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      cursor: pointer;
+      font-size: 0.7rem;
+      color: var(--muted);
     }
 
-    .wm-toggle-row input[type="checkbox"] {
-      width: 16px;
-      height: 16px;
-      accent-color: var(--accent);
-    }
-
-    .wm-fields {
-      display: none;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .wm-fields.active {
-      display: flex;
-    }
-
-    .action-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .share-grid {
+    .export-bar {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 10px;
+    }
+
+    .recent-list {
+      display: grid;
       gap: 8px;
     }
 
-    .btn-large {
-      padding: 13px 12px;
-      font-size: 0.76rem;
-      letter-spacing: 0.06em;
-      text-align: center;
+    .recent-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 9px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--surface-2);
     }
 
-    .hint-note {
+    .recent-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .recent-name {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      word-break: break-all;
+    }
+
+    .recent-sub {
       font-family: var(--mono);
       font-size: 0.64rem;
-      color: var(--ink-secondary);
-      line-height: 1.4;
+      color: var(--muted);
+    }
+
+    .recent-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 8px 8px calc(18px + env(safe-area-inset-bottom));
+      }
+      .grid-2,
+      .capture-zone,
+      .export-bar {
+        grid-template-columns: 1fr;
+      }
+      .card {
+        padding: 12px;
+      }
+    }
+
+    @media (max-width: 440px) {
+      .field-row,
+      .crop-actions {
+        grid-template-columns: 1fr;
+      }
     }
   </style>
 </head>
 <body>
-  <main class="app">
-    <header>
+  <div class="app">
+    <header class="app-header">
       <div class="brand">
-        <svg class="brand-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" aria-hidden="true">
-          <rect width="512" height="512" fill="#f5f5f3"/>
-          <rect x="116" y="88" width="280" height="336" fill="#ffffff" stroke="#111111" stroke-width="24"/>
-          <line x1="164" y1="168" x2="348" y2="168" stroke="#111111" stroke-width="20"/>
-          <line x1="164" y1="224" x2="296" y2="224" stroke="#111111" stroke-width="20"/>
-          <line x1="76" y1="284" x2="436" y2="284" stroke="#d9381e" stroke-width="28"/>
-        </svg>
-        <div class="brand-text">
-          <h1>FOLIO</h1>
-          <p id="statusSubtitle">ESCÁNER PDF LOCAL · SIN SERVIDOR</p>
+        <img class="brand-icon" src="./icon.svg" alt="Bento Folio" />
+        <div>
+          <h1>Bento Folio</h1>
+          <div class="subtitle" id="statusSubtitle">Escáner PDF Local · Sin Servidor</div>
         </div>
       </div>
-      <button class="btn" id="clearAllBtn" style="display:none;">Vaciar</button>
     </header>
 
-    <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden />
-    <input type="file" id="galleryInput" accept="image/*" multiple hidden />
-
-    <!-- Captura -->
-    <section class="capture-bar" id="captureBar">
-      <button type="button" class="capture-btn" id="btnCamera">
-        <span class="main">+ Cámara</span>
-        <span class="sub">Capturar documento</span>
-      </button>
-      <button type="button" class="capture-btn" id="btnGallery">
-        <span class="main">+ Archivo</span>
-        <span class="sub">Subir desde galería</span>
-      </button>
+    <!-- Módulo de Captura -->
+    <section class="card" id="captureCard">
+      <div class="card-head">
+        <span class="card-title">01 · Captura de Documentos</span>
+        <span class="bk-badge ok" id="pendingBadge" style="display:none;"></span>
+      </div>
+      <div class="capture-zone">
+        <button type="button" class="btn btn-primary" id="btnTakePhoto">Hacer Foto (Cámara)</button>
+        <button type="button" class="btn" id="btnPickGallery">Subir desde Galería</button>
+        <input type="file" id="cameraInput" class="hidden-input" accept="image/*" capture="environment" />
+        <input type="file" id="galleryInput" class="hidden-input" accept="image/*" multiple />
+      </div>
+      <div class="drop-hint" id="dropHint">
+        También puedes arrastrar aquí tus fotos del DNI, pasaporte, facturas o contratos (JPG, PNG, WebP).
+      </div>
     </section>
 
-    <!-- Editor de Perspectiva con Lupa -->
-    <section class="editor-panel" id="editorPanel">
-      <div class="editor-header">
-        <h2>Encuadre de 4 Puntos</h2>
-        <div style="display:flex; gap:4px;">
-          <button type="button" class="btn" id="dniRatioBtn" style="padding:4px 8px;font-size:0.65rem;" title="Ajustar marco a proporción estándar de DNI">Marco DNI</button>
-          <button type="button" class="btn" id="rotateBtn" style="padding:4px 8px;font-size:0.65rem;">Rotar 90°</button>
-        </div>
+    <!-- Sugerencia DNI 2 en 1 (no intrusiva) -->
+    <div class="suggest-bar" id="dniSuggestBar">
+      <span><strong>Sugerencia DNI:</strong> Se detectaron 2 caras apaisadas. ¿Quieres combinarlas en una sola hoja A4 con marca de agua protectora?</span>
+      <div class="suggest-actions">
+        <button type="button" class="btn btn-ok btn-sm" id="applyDniSuggestBtn">Aplicar DNI 2 en 1</button>
+        <button type="button" class="btn btn-sm" id="dismissDniSuggestBtn">Ignorar</button>
       </div>
+    </div>
 
-      <div class="canvas-wrapper">
+    <!-- Editor Interactivo de Encuadre y Perspectiva -->
+    <section class="card cropper-section" id="cropSection">
+      <div class="card-head">
+        <span class="card-title">02 · Ajustar Esquinas y Perspectiva</span>
+        <span class="bk-badge" id="cropQueueCounter">1 imagen</span>
+      </div>
+      <p class="crop-help">
+        Arrastra las 4 esquinas para enderezar el papel o carné. La lupa superior te muestra el detalle exacto bajo el dedo.
+      </p>
+
+      <div class="canvas-wrap">
         <canvas id="cropCanvas"></canvas>
       </div>
 
-      <div class="filter-bar" role="group" aria-label="Modo de procesamiento">
-        <button type="button" class="filter-btn active" data-filter="bw">Doc B/N</button>
-        <button type="button" class="filter-btn" data-filter="gray">Grises</button>
-        <button type="button" class="filter-btn" data-filter="color">Color</button>
-      </div>
+      <div class="crop-toolbar">
+        <div class="tool-group">
+          <span class="tool-label">Proporción y giro:</span>
+          <button type="button" class="btn btn-sm" id="dniRatioBtn">Ajuste DNI (85:54)</button>
+          <button type="button" class="btn btn-sm" id="fullQuadBtn">Todo el marco</button>
+          <button type="button" class="btn btn-sm" id="rotateBtn">Girar 90°</button>
+        </div>
 
-      <div class="editor-actions">
-        <button type="button" class="btn" id="cancelCropBtn">Descartar</button>
-        <button type="button" class="btn btn-accent" id="confirmCropBtn">Recortar y Añadir</button>
-      </div>
-    </section>
-
-    <!-- Cola de Capturas -->
-    <section>
-      <div class="section-header">
-        <h2 id="pagesCountTitle">Páginas en cola (0)</h2>
-      </div>
-      <div id="pagesContainer">
-        <div class="empty-state">
-          NINGÚN DOCUMENTO EN COLA.<br/>
-          CAPTURA UNA O VARIAS CARAS (EJ. ANVERSO Y REVERSO DEL DNI) PARA GENERAR EL PDF.
+        <div class="tool-group">
+          <span class="tool-label">Filtro de tinta:</span>
+          <button type="button" class="btn btn-sm filter-btn active" data-filter="color">Color real</button>
+          <button type="button" class="btn btn-sm filter-btn" data-filter="gray">Escala gris</button>
+          <button type="button" class="btn btn-sm filter-btn" data-filter="bw">Doc B/N limpio</button>
         </div>
       </div>
+
+      <div class="crop-actions">
+        <button type="button" class="btn" id="cancelCropBtn">Saltar imagen</button>
+        <button type="button" class="btn btn-ok" id="confirmCropBtn">Aplicar recorte y añadir</button>
+      </div>
     </section>
 
-    <!-- Salida, Protección Anti-Edición y Envío Directo -->
-    <section class="export-panel">
-      <div class="section-header" style="margin-bottom:0;">
-        <h2>Generar y Enviar</h2>
-      </div>
-
-      <div class="field-row">
-        <input type="text" id="filenameInput" class="grow" value="documento" placeholder="Nombre archivo" aria-label="Nombre archivo" />
-        <select id="layoutSelect" aria-label="Formato de hoja">
-          <option value="one_per_page">1 por hoja A4</option>
-          <option value="dni_2in1">DNI 2 en 1 (A4)</option>
-        </select>
-      </div>
-
-      <!-- Protección Anti-Copia / Marca de agua fundida en píxeles -->
-      <div class="wm-shield-box">
-        <label class="wm-toggle-row">
-          <span>Proteger DNI / Documento (Marca anti-edición)</span>
-          <input type="checkbox" id="wmEnableCheck" />
-        </label>
-        <div class="wm-fields" id="wmFieldsBox">
-          <input type="text" id="wmTextInput" value="SOLO PARA TRÁMITE · COPIA NO VÁLIDA" placeholder="Motivo del envío (ej. Alquiler piso)..." />
-          <div class="field-row">
-            <select id="wmStyleSelect" class="grow" style="padding:7px 8px; font-size:0.68rem;">
-              <option value="tiled">Malla repetida sobre el documento (Anti-recorte)</option>
-              <option value="band">Banda diagonal central</option>
-            </select>
-            <select id="wmOpacitySelect" style="padding:7px 8px; font-size:0.68rem;">
-              <option value="0.28">Suave</option>
-              <option value="0.42" selected>Media</option>
-              <option value="0.58">Fuerte</option>
+    <!-- Opciones de Maquetación y Marca de Agua -->
+    <section class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">03 · Formato y Calidad PDF</span>
+        </div>
+        <div class="field-group" style="gap: 10px;">
+          <div class="field-group">
+            <label for="layoutSelect">Disposición en hoja A4</label>
+            <select id="layoutSelect">
+              <option value="a4_1">1 documento por cada página A4</option>
+              <option value="dni_2in1">2 caras en 1 hoja A4 (Ideal DNI)</option>
             </select>
           </div>
-          <p class="hint-note">
-            La marca se funde en los píxeles de la imagen: es imposible seleccionarla o borrarla en Word.
+          <div class="field-row">
+            <div class="field-group">
+              <label for="qualitySelect">Calidad y peso</label>
+              <select id="qualitySelect">
+                <option value="light">Ligero (Web / Sede)</option>
+                <option value="balanced" selected>Equilibrado (Recomendado)</option>
+                <option value="high">Alta nitidez (Imprenta)</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="filenameInput">Nombre del archivo</label>
+              <input type="text" id="filenameInput" value="documento_seguro" placeholder="ej. dni_alquiler" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">04 · Marca de Agua Anti-Edición</span>
+        </div>
+        <label class="toggle-row" for="wmEnableCheck">
+          <span><strong>Proteger con marca de agua</strong></span>
+          <input type="checkbox" id="wmEnableCheck" />
+        </label>
+
+        <div class="wm-fields" id="wmFieldsBox">
+          <div class="preset-chips" id="wmPresets">
+            <button type="button" class="preset-chip" data-preset="SOLO ALQUILER · {FECHA}">Alquiler</button>
+            <button type="button" class="preset-chip" data-preset="SOLO HOTEL · {FECHA}">Hotel</button>
+            <button type="button" class="preset-chip" data-preset="SOLO BANCO · {FECHA}">Banco</button>
+            <button type="button" class="preset-chip" data-preset="COPIA NO VÁLIDA · {FECHA}">Copia no válida</button>
+          </div>
+
+          <div class="field-group">
+            <label for="wmTextInput">Texto protector (usa {FECHA} para fecha automática)</label>
+            <input type="text" id="wmTextInput" value="SOLO ALQUILER · {FECHA}" placeholder="Ej. SOLO HOTEL · {FECHA}" />
+          </div>
+
+          <div class="field-row">
+            <div class="field-group">
+              <label for="wmStyleSelect">Diseño</label>
+              <select id="wmStyleSelect">
+                <option value="tiled">Mosaico repetido</option>
+                <option value="single">Diagonal central</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="wmOpacitySelect">Intensidad</label>
+              <select id="wmOpacitySelect">
+                <option value="0.28">Suave (28%)</option>
+                <option value="0.42" selected>Media (42%)</option>
+                <option value="0.62">Fuerte (62%)</option>
+              </select>
+            </div>
+          </div>
+
+          <p class="wm-note">
+            La marca se funde directamente en los píxeles del papel digital para evitar que se elimine en editores PDF o Word.
           </p>
         </div>
       </div>
-
-      <div class="action-stack">
-        <button type="button" class="btn btn-ink btn-large" id="downloadPdfBtn" disabled>
-          Descargar PDF
-        </button>
-
-        <div class="share-grid">
-          <button type="button" class="btn btn-accent btn-large" id="shareWhatsappBtn" disabled>
-            Enviar WhatsApp
-          </button>
-          <button type="button" class="btn btn-large" id="shareEmailBtn" disabled>
-            Enviar Correo
-          </button>
-        </div>
-      </div>
-
-      <p class="hint-note" id="shareHint">
-        En móvil adjunta el PDF directamente al menú de WhatsApp o Mail. En ordenador descarga el archivo y abre el cliente.
-      </p>
     </section>
-  </main>
+
+    <!-- Cola de Páginas -->
+    <section class="card">
+      <div class="card-head">
+        <span class="card-title" id="pagesCountTitle">Páginas en cola (0)</span>
+        <button type="button" class="btn btn-sm" id="clearAllBtn" style="display:none;">Vaciar cola</button>
+      </div>
+      <div id="pagesContainer"></div>
+    </section>
+
+    <!-- Exportación y Compartición -->
+    <section class="card">
+      <div class="export-meta-row">
+        <span id="pdfSizeEstimate">Añade páginas para estimar el tamaño del PDF.</span>
+        <span>Generación 100% en este dispositivo</span>
+      </div>
+      <div class="export-bar">
+        <button type="button" class="btn btn-accent" id="downloadPdfBtn" disabled>Generar y Descargar PDF</button>
+        <button type="button" class="btn btn-primary" id="sharePdfBtn" disabled>Compartir PDF</button>
+      </div>
+    </section>
+
+    <!-- Historial Reciente Local -->
+    <section class="card" id="recentPdfsSection" style="display:none;">
+      <div class="card-head">
+        <span class="card-title">05 · PDFs Recientes Guardados</span>
+        <button type="button" class="btn btn-sm" id="clearRecentBtn">Limpiar historial</button>
+      </div>
+      <div class="recent-list" id="recentList"></div>
+    </section>
+  </div>
 
   <script>
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(() => {});
+    (() => {
+      "use strict";
+
+      const PREFS_KEY = "bentofolio_prefs_v1";
+      const DB_NAME = "BentoFolioDB_v1";
+      const DB_VER = 1;
+
+      const QUALITY_PRESETS = {
+        light: { maxW: 1000, maxH: 1414, jpeg: 0.68, kbPerSheet: 135, label: "Ligero" },
+        balanced: { maxW: 1240, maxH: 1754, jpeg: 0.85, kbPerSheet: 260, label: "Equilibrado" },
+        high: { maxW: 1600, maxH: 2263, jpeg: 0.94, kbPerSheet: 480, label: "Alta nitidez" }
+      };
+
+      let dbHandle = null;
+      let pages = [];
+      let recentPdfs = [];
+      let pendingFiles = [];
+      let currentImage = null;
+      let corners = [];
+      let draggingCorner = -1;
+      let selectedFilter = "color";
+      let isCroppingBusy = false;
+      let dniSuggestDismissed = false;
+
+      const statusSubtitle = document.getElementById("statusSubtitle");
+      const pendingBadge = document.getElementById("pendingBadge");
+      const cameraInput = document.getElementById("cameraInput");
+      const galleryInput = document.getElementById("galleryInput");
+      const dropHint = document.getElementById("dropHint");
+
+      const dniSuggestBar = document.getElementById("dniSuggestBar");
+      const applyDniSuggestBtn = document.getElementById("applyDniSuggestBtn");
+      const dismissDniSuggestBtn = document.getElementById("dismissDniSuggestBtn");
+
+      const cropSection = document.getElementById("cropSection");
+      const cropQueueCounter = document.getElementById("cropQueueCounter");
+      const cropCanvas = document.getElementById("cropCanvas");
+      const cropCtx = cropCanvas.getContext("2d");
+      const confirmCropBtn = document.getElementById("confirmCropBtn");
+
+      const layoutSelect = document.getElementById("layoutSelect");
+      const qualitySelect = document.getElementById("qualitySelect");
+      const filenameInput = document.getElementById("filenameInput");
+      const wmEnableCheck = document.getElementById("wmEnableCheck");
+      const wmFieldsBox = document.getElementById("wmFieldsBox");
+      const wmTextInput = document.getElementById("wmTextInput");
+      const wmStyleSelect = document.getElementById("wmStyleSelect");
+      const wmOpacitySelect = document.getElementById("wmOpacitySelect");
+
+      const pagesCountTitle = document.getElementById("pagesCountTitle");
+      const clearAllBtn = document.getElementById("clearAllBtn");
+      const pagesContainer = document.getElementById("pagesContainer");
+      const pdfSizeEstimate = document.getElementById("pdfSizeEstimate");
+      const downloadPdfBtn = document.getElementById("downloadPdfBtn");
+      const sharePdfBtn = document.getElementById("sharePdfBtn");
+
+      const recentPdfsSection = document.getElementById("recentPdfsSection");
+      const recentList = document.getElementById("recentList");
+      const clearRecentBtn = document.getElementById("clearRecentBtn");
+
+      // --- Inicialización BentoCore + Navegación ---
+      BentoCore.mountAppBar({
+        appId: "folio",
+        appName: "Bento Folio",
+        onBack: () => {
+          if (cropSection.classList.contains("active")) {
+            cancelCropFlow();
+            return true;
+          }
+          return false;
+        }
       });
-    }
 
-    // --- Estado ---
-    let pages = [];
-    let pendingFiles = [];
-    let currentImage = null;
-    let corners = [];
-    let draggingCorner = -1;
-    let selectedFilter = "bw";
-
-    // --- DOM ---
-    const cameraInput = document.getElementById("cameraInput");
-    const galleryInput = document.getElementById("galleryInput");
-    const editorPanel = document.getElementById("editorPanel");
-    const captureBar = document.getElementById("captureBar");
-    const cropCanvas = document.getElementById("cropCanvas");
-    const ctx = cropCanvas.getContext("2d");
-    const pagesContainer = document.getElementById("pagesContainer");
-    const pagesCountTitle = document.getElementById("pagesCountTitle");
-    const clearAllBtn = document.getElementById("clearAllBtn");
-    const statusSubtitle = document.getElementById("statusSubtitle");
-
-    const wmEnableCheck = document.getElementById("wmEnableCheck");
-    const wmFieldsBox = document.getElementById("wmFieldsBox");
-
-    const downloadPdfBtn = document.getElementById("downloadPdfBtn");
-    const shareWhatsappBtn = document.getElementById("shareWhatsappBtn");
-    const shareEmailBtn = document.getElementById("shareEmailBtn");
-
-    wmEnableCheck.onchange = () => {
-      wmFieldsBox.classList.toggle("active", wmEnableCheck.checked);
-    };
-
-    // --- Entrada de archivos ---
-    document.getElementById("btnCamera").onclick = () => cameraInput.click();
-    document.getElementById("btnGallery").onclick = () => galleryInput.click();
-    cameraInput.onchange = (e) => handleFiles(e.target.files);
-    galleryInput.onchange = (e) => handleFiles(e.target.files);
-
-    function handleFiles(fileList) {
-      if (!fileList || fileList.length === 0) return;
-      pendingFiles.push(...Array.from(fileList));
-      cameraInput.value = "";
-      galleryInput.value = "";
-      if (!editorPanel.classList.contains("active")) {
-        loadNextPendingFile();
-      }
-    }
-
-    function loadNextPendingFile() {
-      if (pendingFiles.length === 0) {
-        editorPanel.classList.remove("active");
-        captureBar.style.display = "grid";
-        return;
+      function registerServiceWorker() {
+        if ("serviceWorker" in navigator) {
+          navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
+        }
       }
 
-      const file = pendingFiles.shift();
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const img = new Image();
-        img.onload = () => {
+      // --- Persistencia Preferencias ---
+      function loadPrefs() {
+        const p = BentoCore.storage.getJson(PREFS_KEY, {});
+        if (p.layout && ["a4_1", "dni_2in1"].includes(p.layout)) layoutSelect.value = p.layout;
+        if (p.quality && QUALITY_PRESETS[p.quality]) qualitySelect.value = p.quality;
+        if (typeof p.filename === "string" && p.filename.trim()) filenameInput.value = p.filename;
+        wmEnableCheck.checked = Boolean(p.wmEnabled);
+        wmFieldsBox.classList.toggle("active", wmEnableCheck.checked);
+        if (typeof p.wmText === "string" && p.wmText.trim()) wmTextInput.value = p.wmText;
+        if (p.wmStyle && ["tiled", "single"].includes(p.wmStyle)) wmStyleSelect.value = p.wmStyle;
+        if (p.wmOpacity) wmOpacitySelect.value = String(p.wmOpacity);
+      }
+
+      function savePrefs() {
+        BentoCore.storage.setJson(PREFS_KEY, {
+          layout: layoutSelect.value,
+          quality: qualitySelect.value,
+          filename: filenameInput.value.trim() || "documento_seguro",
+          wmEnabled: wmEnableCheck.checked,
+          wmText: wmTextInput.value,
+          wmStyle: wmStyleSelect.value,
+          wmOpacity: wmOpacitySelect.value
+        });
+        updatePdfEstimate();
+      }
+
+      // --- IndexedDB ---
+      async function getDb() {
+        if (dbHandle) return dbHandle;
+        dbHandle = await BentoCore.idb.open(DB_NAME, DB_VER, (db) => {
+          if (!db.objectStoreNames.contains("pages")) {
+            db.createObjectStore("pages", { keyPath: "id" });
+          }
+          if (!db.objectStoreNames.contains("recentPdfs")) {
+            db.createObjectStore("recentPdfs", { keyPath: "id" });
+          }
+        });
+        return dbHandle;
+      }
+
+      async function persistPagesToIdb() {
+        try {
+          const db = await getDb();
+          await BentoCore.idb.clear(db, "pages");
+          for (let i = 0; i < pages.length; i++) {
+            const p = pages[i];
+            await BentoCore.idb.put(db, "pages", {
+              id: p.id,
+              order: i,
+              dataUrl: p.dataUrl,
+              width: p.width,
+              height: p.height
+            });
+          }
+        } catch (err) {}
+      }
+
+      async function loadFromIdb() {
+        try {
+          const db = await getDb();
+          const storedPages = await BentoCore.idb.getAll(db, "pages");
+          storedPages.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+          pages = storedPages.map((p) => ({
+            id: p.id,
+            dataUrl: p.dataUrl,
+            width: p.width,
+            height: p.height
+          }));
+          await loadRecentPdfs();
+        } catch (err) {
+          pages = [];
+        }
+        renderPages();
+      }
+
+      async function saveRecentPdf(name, blob, pageCount) {
+        try {
+          const db = await getDb();
+          const entry = {
+            id: String(Date.now()),
+            name,
+            size: blob.size,
+            pageCount,
+            createdAt: new Date().toISOString(),
+            blob
+          };
+          await BentoCore.idb.put(db, "recentPdfs", entry);
+          const all = await BentoCore.idb.getAll(db, "recentPdfs");
+          all.sort((a, b) => Number(b.id) - Number(a.id));
+          for (const extra of all.slice(5)) {
+            await BentoCore.idb.del(db, "recentPdfs", extra.id);
+          }
+          await loadRecentPdfs();
+        } catch (err) {}
+      }
+
+      async function loadRecentPdfs() {
+        try {
+          const db = await getDb();
+          const all = await BentoCore.idb.getAll(db, "recentPdfs");
+          all.sort((a, b) => Number(b.id) - Number(a.id));
+          recentPdfs = all;
+          renderRecentPdfs();
+        } catch (err) {
+          recentPdfs = [];
+        }
+      }
+
+      function renderRecentPdfs() {
+        if (!recentPdfs.length) {
+          recentPdfsSection.style.display = "none";
+          return;
+        }
+        recentPdfsSection.style.display = "block";
+        recentList.innerHTML = "";
+
+        recentPdfs.forEach((item) => {
+          const row = document.createElement("div");
+          row.className = "recent-item";
+          const dt = new Date(item.createdAt);
+          const dateLabel = Number.isNaN(dt.getTime())
+            ? ""
+            : dt.toLocaleString("es-ES", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+
+          row.innerHTML = `
+            <div class="recent-info">
+              <span class="recent-name">${BentoCore.escapeHtml(item.name)}</span>
+              <span class="recent-sub">${item.pageCount || 1} pág. · ${BentoCore.formatBytes(item.size || 0)} · ${dateLabel}</span>
+            </div>
+            <div class="recent-actions">
+              <button type="button" class="btn btn-sm" data-act="dl">Descargar</button>
+              <button type="button" class="btn btn-sm" data-act="share">Compartir</button>
+              <button type="button" class="btn btn-sm" data-act="del">Borrar</button>
+            </div>
+          `;
+
+          row.querySelector('[data-act="dl"]').onclick = () => {
+            if (item.blob) BentoCore.downloadBlob(item.blob, item.name);
+          };
+          row.querySelector('[data-act="share"]').onclick = async () => {
+            if (item.blob) await BentoCore.shareFile(item.blob, item.name, item.name, "Documento PDF generado con Bento Folio.");
+          };
+          row.querySelector('[data-act="del"]').onclick = async () => {
+            const db = await getDb();
+            await BentoCore.idb.del(db, "recentPdfs", item.id);
+            await loadRecentPdfs();
+          };
+          recentList.appendChild(row);
+        });
+      }
+
+      clearRecentBtn.onclick = async () => {
+        if (!confirm("¿Borrar el historial local de PDFs recientes?")) return;
+        const db = await getDb();
+        await BentoCore.idb.clear(db, "recentPdfs");
+        recentPdfs = [];
+        renderRecentPdfs();
+        BentoCore.toast("Historial eliminado.");
+      };
+
+      // --- Eventos de configuración ---
+      wmEnableCheck.onchange = () => {
+        wmFieldsBox.classList.toggle("active", wmEnableCheck.checked);
+        savePrefs();
+      };
+      [layoutSelect, qualitySelect, wmStyleSelect, wmOpacitySelect].forEach((el) => {
+        el.onchange = savePrefs;
+      });
+      [filenameInput, wmTextInput].forEach((el) => {
+        el.oninput = savePrefs;
+      });
+
+      document.querySelectorAll("#wmPresets .preset-chip").forEach((chip) => {
+        chip.onclick = () => {
+          wmEnableCheck.checked = true;
+          wmFieldsBox.classList.add("active");
+          wmTextInput.value = chip.dataset.preset;
+          savePrefs();
+          BentoCore.toast("Plantilla de marca aplicada.");
+        };
+      });
+
+      applyDniSuggestBtn.onclick = () => {
+        layoutSelect.value = "dni_2in1";
+        filenameInput.value = "dni_completo";
+        wmEnableCheck.checked = true;
+        wmFieldsBox.classList.add("active");
+        if (!wmTextInput.value.trim()) wmTextInput.value = "SOLO IDENTIFICACIÓN · {FECHA}";
+        savePrefs();
+        dniSuggestDismissed = true;
+        dniSuggestBar.classList.remove("active");
+        BentoCore.toast("Modo DNI 2 en 1 y marca de agua activados.");
+      };
+
+      dismissDniSuggestBtn.onclick = () => {
+        dniSuggestDismissed = true;
+        dniSuggestBar.classList.remove("active");
+      };
+
+      // --- Ingestión de imágenes ---
+      document.getElementById("btnTakePhoto").onclick = () => cameraInput.click();
+      document.getElementById("btnPickGallery").onclick = () => galleryInput.click();
+
+      cameraInput.onchange = (e) => {
+        enqueueFiles(Array.from(e.target.files || []));
+        e.target.value = "";
+      };
+
+      galleryInput.onchange = (e) => {
+        enqueueFiles(Array.from(e.target.files || []));
+        e.target.value = "";
+      };
+
+      dropHint.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        dropHint.classList.add("dragover");
+      });
+      dropHint.addEventListener("dragleave", () => dropHint.classList.remove("dragover"));
+      dropHint.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dropHint.classList.remove("dragover");
+        const imgs = Array.from(e.dataTransfer.files || []).filter((f) => f.type.startsWith("image/"));
+        if (imgs.length) enqueueFiles(imgs);
+        else BentoCore.toast("Solo se admiten archivos de imagen.");
+      });
+
+      function enqueueFiles(files) {
+        const valid = files.filter((f) => f.type.startsWith("image/") || /\.(jpe?g|png|webp|heic|gif)$/i.test(f.name));
+        if (!valid.length) {
+          BentoCore.toast("Formato no compatible. Selecciona imágenes JPG, PNG o WebP.");
+          return;
+        }
+        pendingFiles.push(...valid);
+        updatePendingBadge();
+        if (!cropSection.classList.contains("active")) {
+          loadNextPendingFile();
+        }
+      }
+
+      function updatePendingBadge() {
+        const count = pendingFiles.length + (currentImage ? 1 : 0);
+        if (count > 0) {
+          pendingBadge.style.display = "inline-flex";
+          pendingBadge.textContent = `${count} en edición`;
+        } else {
+          pendingBadge.style.display = "none";
+        }
+      }
+
+      function downscaleSourceImage(img, maxSide = 2200) {
+        return new Promise((resolve, reject) => {
+          if (Math.max(img.width, img.height) <= maxSide) {
+            resolve(img);
+            return;
+          }
+          const scale = maxSide / Math.max(img.width, img.height);
+          const off = document.createElement("canvas");
+          off.width = Math.round(img.width * scale);
+          off.height = Math.round(img.height * scale);
+          const octx = off.getContext("2d");
+          octx.drawImage(img, 0, 0, off.width, off.height);
+          const scaled = new Image();
+          scaled.onload = () => resolve(scaled);
+          scaled.onerror = () => reject(new Error("No se pudo optimizar la resolución de la foto."));
+          scaled.src = off.toDataURL("image/jpeg", 0.94);
+        });
+      }
+
+      function loadImageFromFile(file) {
+        return new Promise((resolve, reject) => {
+          const url = URL.createObjectURL(file);
+          const img = new Image();
+          img.onload = () => {
+            URL.revokeObjectURL(url);
+            downscaleSourceImage(img, 2200).then(resolve).catch(reject);
+          };
+          img.onerror = () => {
+            URL.revokeObjectURL(url);
+            reject(new Error(`No se pudo abrir la imagen "${file.name}".`));
+          };
+          img.src = url;
+        });
+      }
+
+      async function loadNextPendingFile() {
+        if (!pendingFiles.length) {
+          currentImage = null;
+          cropSection.classList.remove("active");
+          updatePendingBadge();
+          return;
+        }
+        const file = pendingFiles.shift();
+        cropQueueCounter.textContent = pendingFiles.length > 0 ? `Quedan ${pendingFiles.length + 1}` : "Última imagen";
+        updatePendingBadge();
+        try {
+          const img = await loadImageFromFile(file);
           currentImage = img;
           setupCropper(img);
-          editorPanel.classList.add("active");
-          captureBar.style.display = "none";
-        };
-        img.src = ev.target.result;
-      };
-      reader.readAsDataURL(file);
-    }
-
-    // --- Visor de Recorte con Lupa de Precisión ---
-    function setupCropper(img) {
-      const maxW = Math.min(window.innerWidth - 64, 490);
-      const scale = Math.min(1, maxW / img.width);
-      cropCanvas.width = Math.round(img.width * scale);
-      cropCanvas.height = Math.round(img.height * scale);
-
-      const padX = cropCanvas.width * 0.1;
-      const padY = cropCanvas.height * 0.1;
-
-      corners = [
-        { x: padX, y: padY },
-        { x: cropCanvas.width - padX, y: padY },
-        { x: cropCanvas.width - padX, y: cropCanvas.height - padY },
-        { x: padX, y: cropCanvas.height - padY }
-      ];
-
-      drawCropper();
-    }
-
-    // Ajuste rápido a proporción estándar ISO/IEC 7810 ID-1 (DNI: 85.6 x 53.98 mm -> 1.586)
-    document.getElementById("dniRatioBtn").onclick = () => {
-      if (!currentImage) return;
-      const targetRatio = 1.586;
-      let boxW = cropCanvas.width * 0.84;
-      let boxH = boxW / targetRatio;
-      if (boxH > cropCanvas.height * 0.84) {
-        boxH = cropCanvas.height * 0.84;
-        boxW = boxH * targetRatio;
+          cropSection.classList.add("active");
+          cropSection.scrollIntoView({ behavior: "smooth", block: "start" });
+        } catch (err) {
+          BentoCore.toast(err.message || "Error al cargar la imagen.");
+          loadNextPendingFile();
+        }
       }
-      const startX = (cropCanvas.width - boxW) / 2;
-      const startY = (cropCanvas.height - boxH) / 2;
 
-      corners = [
-        { x: startX, y: startY },
-        { x: startX + boxW, y: startY },
-        { x: startX + boxW, y: startY + boxH },
-        { x: startX, y: startY + boxH }
-      ];
-      drawCropper();
-    };
+      function cancelCropFlow() {
+        pendingFiles = [];
+        currentImage = null;
+        cropSection.classList.remove("active");
+        updatePendingBadge();
+        BentoCore.toast("Edición de recorte cerrada.");
+      }
 
-    function drawCropper() {
-      if (!currentImage) return;
-      ctx.clearRect(0, 0, cropCanvas.width, cropCanvas.height);
-      ctx.drawImage(currentImage, 0, 0, cropCanvas.width, cropCanvas.height);
+      // --- Recorte y Lupa ---
+      function setupCropper(img) {
+        const maxDisplayW = 760;
+        const maxDisplayH = 520;
+        const ratio = Math.min(maxDisplayW / img.width, maxDisplayH / img.height, 1);
+        cropCanvas.width = Math.max(120, Math.round(img.width * ratio));
+        cropCanvas.height = Math.max(120, Math.round(img.height * ratio));
 
-      ctx.save();
-      ctx.fillStyle = "rgba(17, 17, 17, 0.58)";
-      ctx.beginPath();
-      ctx.rect(0, 0, cropCanvas.width, cropCanvas.height);
-      ctx.moveTo(corners[0].x, corners[0].y);
-      for (let i = 1; i < 4; i++) ctx.lineTo(corners[i].x, corners[i].y);
-      ctx.closePath();
-      ctx.fill("evenodd");
-      ctx.restore();
+        const padX = Math.round(cropCanvas.width * 0.08);
+        const padY = Math.round(cropCanvas.height * 0.08);
+        corners = [
+          { x: padX, y: padY },
+          { x: cropCanvas.width - padX, y: padY },
+          { x: cropCanvas.width - padX, y: cropCanvas.height - padY },
+          { x: padX, y: cropCanvas.height - padY }
+        ];
+        drawCropper();
+      }
 
-      ctx.strokeStyle = "#d9381e";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(corners[0].x, corners[0].y);
-      for (let i = 1; i < 4; i++) ctx.lineTo(corners[i].x, corners[i].y);
-      ctx.closePath();
-      ctx.stroke();
+      function drawCropper() {
+        if (!currentImage) return;
+        cropCtx.clearRect(0, 0, cropCanvas.width, cropCanvas.height);
+        cropCtx.drawImage(currentImage, 0, 0, cropCanvas.width, cropCanvas.height);
 
-      corners.forEach((pt, idx) => {
-        ctx.fillStyle = draggingCorner === idx ? "#ffffff" : "#d9381e";
-        ctx.beginPath();
-        ctx.arc(pt.x, pt.y, 11, 0, Math.PI * 2);
-        ctx.fill();
+        // Sombreado exterior
+        cropCtx.save();
+        cropCtx.fillStyle = "rgba(0, 0, 0, 0.45)";
+        cropCtx.beginPath();
+        cropCtx.rect(0, 0, cropCanvas.width, cropCanvas.height);
+        cropCtx.moveTo(corners[0].x, corners[0].y);
+        cropCtx.lineTo(corners[3].x, corners[3].y);
+        cropCtx.lineTo(corners[2].x, corners[2].y);
+        cropCtx.lineTo(corners[1].x, corners[1].y);
+        cropCtx.closePath();
+        cropCtx.fill("evenodd");
+        cropCtx.restore();
 
-        ctx.strokeStyle = "#111111";
-        ctx.lineWidth = 2;
-        ctx.stroke();
+        // Contorno del cuadrilátero
+        const valid = isQuadConvex(corners);
+        cropCtx.strokeStyle = valid ? "#eb5e28" : "#ef4444";
+        cropCtx.lineWidth = 2.5;
+        cropCtx.beginPath();
+        cropCtx.moveTo(corners[0].x, corners[0].y);
+        corners.slice(1).forEach((pt) => cropCtx.lineTo(pt.x, pt.y));
+        cropCtx.closePath();
+        cropCtx.stroke();
+
+        // Esquinas interactivas
+        corners.forEach((pt, idx) => {
+          const active = idx === draggingCorner;
+          cropCtx.beginPath();
+          cropCtx.arc(pt.x, pt.y, active ? 13 : 10, 0, Math.PI * 2);
+          cropCtx.fillStyle = active ? "#2da862" : "#eb5e28";
+          cropCtx.fill();
+          cropCtx.lineWidth = 2;
+          cropCtx.strokeStyle = "#ffffff";
+          cropCtx.stroke();
+        });
+
+        // Lupa de precisión al arrastrar una esquina
+        if (draggingCorner !== -1) {
+          const pt = corners[draggingCorner];
+          const loupeR = 44;
+          const margin = 12;
+          const placeRight = pt.x < cropCanvas.width * 0.5;
+          const lx = placeRight ? cropCanvas.width - loupeR - margin : loupeR + margin;
+          const ly = loupeR + margin;
+
+          const scaleX = currentImage.width / cropCanvas.width;
+          const scaleY = currentImage.height / cropCanvas.height;
+          const sampleSize = 68;
+          const sx = Math.max(0, Math.min(currentImage.width - sampleSize, pt.x * scaleX - sampleSize / 2));
+          const sy = Math.max(0, Math.min(currentImage.height - sampleSize, pt.y * scaleY - sampleSize / 2));
+
+          cropCtx.save();
+          cropCtx.beginPath();
+          cropCtx.arc(lx, ly, loupeR, 0, Math.PI * 2);
+          cropCtx.clip();
+          cropCtx.fillStyle = "#000000";
+          cropCtx.fillRect(lx - loupeR, ly - loupeR, loupeR * 2, loupeR * 2);
+          cropCtx.drawImage(currentImage, sx, sy, sampleSize, sampleSize, lx - loupeR, ly - loupeR, loupeR * 2, loupeR * 2);
+
+          cropCtx.strokeStyle = "#eb5e28";
+          cropCtx.lineWidth = 1.5;
+          cropCtx.beginPath();
+          cropCtx.moveTo(lx - 10, ly);
+          cropCtx.lineTo(lx + 10, ly);
+          cropCtx.moveTo(lx, ly - 10);
+          cropCtx.lineTo(lx, ly + 10);
+          cropCtx.stroke();
+          cropCtx.restore();
+
+          cropCtx.beginPath();
+          cropCtx.arc(lx, ly, loupeR, 0, Math.PI * 2);
+          cropCtx.lineWidth = 2.5;
+          cropCtx.strokeStyle = "#ffffff";
+          cropCtx.stroke();
+        }
+      }
+
+      function getPointerPos(e) {
+        const rect = cropCanvas.getBoundingClientRect();
+        const touch = e.touches ? e.touches[0] : (e.changedTouches ? e.changedTouches[0] : null);
+        const clientX = touch ? touch.clientX : e.clientX;
+        const clientY = touch ? touch.clientY : e.clientY;
+        return {
+          x: ((clientX - rect.left) / rect.width) * cropCanvas.width,
+          y: ((clientY - rect.top) / rect.height) * cropCanvas.height
+        };
+      }
+
+      function onPointerDown(e) {
+        const pos = getPointerPos(e);
+        let minDist = 44;
+        draggingCorner = -1;
+        corners.forEach((pt, i) => {
+          const d = Math.hypot(pt.x - pos.x, pt.y - pos.y);
+          if (d < minDist) {
+            minDist = d;
+            draggingCorner = i;
+          }
+        });
+        if (draggingCorner !== -1) {
+          e.preventDefault();
+          drawCropper();
+        }
+      }
+
+      function onPointerMove(e) {
+        if (draggingCorner === -1) return;
+        e.preventDefault();
+        const pos = getPointerPos(e);
+        corners[draggingCorner] = {
+          x: Math.max(0, Math.min(cropCanvas.width, pos.x)),
+          y: Math.max(0, Math.min(cropCanvas.height, pos.y))
+        };
+        drawCropper();
+      }
+
+      function onPointerUp() {
+        if (draggingCorner !== -1) {
+          draggingCorner = -1;
+          drawCropper();
+        }
+      }
+
+      cropCanvas.addEventListener("mousedown", onPointerDown);
+      window.addEventListener("mousemove", onPointerMove);
+      window.addEventListener("mouseup", onPointerUp);
+      cropCanvas.addEventListener("touchstart", onPointerDown, { passive: false });
+      window.addEventListener("touchmove", onPointerMove, { passive: false });
+      window.addEventListener("touchend", onPointerUp);
+
+      document.getElementById("dniRatioBtn").onclick = () => {
+        if (!cropCanvas.width) return;
+        const dniAspect = 85.6 / 54;
+        let boxW = cropCanvas.width * 0.8;
+        let boxH = boxW / dniAspect;
+        if (boxH > cropCanvas.height * 0.8) {
+          boxH = cropCanvas.height * 0.8;
+          boxW = boxH * dniAspect;
+        }
+        const cx = cropCanvas.width / 2;
+        const cy = cropCanvas.height / 2;
+        corners = [
+          { x: cx - boxW / 2, y: cy - boxH / 2 },
+          { x: cx + boxW / 2, y: cy - boxH / 2 },
+          { x: cx + boxW / 2, y: cy + boxH / 2 },
+          { x: cx - boxW / 2, y: cy + boxH / 2 }
+        ];
+        drawCropper();
+        BentoCore.toast("Proporción DNI aplicada.");
+      };
+
+      document.getElementById("fullQuadBtn").onclick = () => {
+        if (!cropCanvas.width) return;
+        const pad = 12;
+        corners = [
+          { x: pad, y: pad },
+          { x: cropCanvas.width - pad, y: pad },
+          { x: cropCanvas.width - pad, y: cropCanvas.height - pad },
+          { x: pad, y: cropCanvas.height - pad }
+        ];
+        drawCropper();
+      };
+
+      document.getElementById("rotateBtn").onclick = () => {
+        if (!currentImage) return;
+        const off = document.createElement("canvas");
+        off.width = currentImage.height;
+        off.height = currentImage.width;
+        const octx = off.getContext("2d");
+        octx.translate(off.width / 2, off.height / 2);
+        octx.rotate(Math.PI / 2);
+        octx.drawImage(currentImage, -currentImage.width / 2, -currentImage.height / 2);
+
+        const rotated = new Image();
+        rotated.onload = () => {
+          currentImage = rotated;
+          setupCropper(rotated);
+        };
+        rotated.onerror = () => BentoCore.toast("No se pudo girar la imagen.");
+        rotated.src = off.toDataURL("image/jpeg", 0.94);
+      };
+
+      document.querySelectorAll(".filter-btn").forEach((btn) => {
+        btn.onclick = () => {
+          document.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          selectedFilter = btn.dataset.filter;
+        };
       });
 
-      if (draggingCorner !== -1) {
-        const pt = corners[draggingCorner];
-        const loupeRadius = 46;
-        const zoom = 2.2;
-        const loupeX = pt.x < cropCanvas.width / 2 ? cropCanvas.width - loupeRadius - 14 : loupeRadius + 14;
-        const loupeY = loupeRadius + 14;
+      document.getElementById("cancelCropBtn").onclick = () => {
+        loadNextPendingFile();
+      };
+
+      // --- Geometría y Homografía ---
+      function isQuadConvex(pts) {
+        if (!pts || pts.length !== 4) return false;
+        let sign = 0;
+        for (let i = 0; i < 4; i++) {
+          const p0 = pts[i];
+          const p1 = pts[(i + 1) % 4];
+          const p2 = pts[(i + 2) % 4];
+          const dx1 = p1.x - p0.x;
+          const dy1 = p1.y - p0.y;
+          const dx2 = p2.x - p1.x;
+          const dy2 = p2.y - p1.y;
+          const cross = dx1 * dy2 - dy1 * dx2;
+          if (Math.abs(cross) < 5) return false;
+          const s = cross > 0 ? 1 : -1;
+          if (sign === 0) sign = s;
+          else if (sign !== s) return false;
+        }
+        return true;
+      }
+
+      confirmCropBtn.onclick = () => {
+        if (!currentImage || isCroppingBusy) return;
+        if (!isQuadConvex(corners)) {
+          BentoCore.toast("Las 4 esquinas se cruzan. Colócalas en sentido horario formando un rectángulo.");
+          return;
+        }
+
+        isCroppingBusy = true;
+        confirmCropBtn.disabled = true;
+        statusSubtitle.textContent = "Procesando encuadre...";
+
+        setTimeout(async () => {
+          try {
+            const scaleX = currentImage.width / cropCanvas.width;
+            const scaleY = currentImage.height / cropCanvas.height;
+            const srcPts = corners.map((p) => ({ x: p.x * scaleX, y: p.y * scaleY }));
+
+            const topW = Math.hypot(srcPts[1].x - srcPts[0].x, srcPts[1].y - srcPts[0].y);
+            const botW = Math.hypot(srcPts[2].x - srcPts[3].x, srcPts[2].y - srcPts[3].y);
+            const leftH = Math.hypot(srcPts[3].x - srcPts[0].x, srcPts[3].y - srcPts[0].y);
+            const rightH = Math.hypot(srcPts[2].x - srcPts[1].x, srcPts[2].y - srcPts[1].y);
+
+            let dstW = Math.max(40, Math.round(Math.max(topW, botW)));
+            let dstH = Math.max(40, Math.round(Math.max(leftH, rightH)));
+            const maxDim = 1500;
+            if (Math.max(dstW, dstH) > maxDim) {
+              const ratio = maxDim / Math.max(dstW, dstH);
+              dstW = Math.round(dstW * ratio);
+              dstH = Math.round(dstH * ratio);
+            }
+
+            const warpedDataUrl = warpAndFilter(currentImage, srcPts, dstW, dstH, selectedFilter);
+            if (!warpedDataUrl) {
+              BentoCore.toast("No se pudo calcular la perspectiva. Ajusta ligeramente las esquinas.");
+              return;
+            }
+
+            pages.push({
+              id: String(Date.now()) + "-" + Math.random().toString(36).slice(2, 7),
+              dataUrl: warpedDataUrl,
+              width: dstW,
+              height: dstH
+            });
+
+            await persistPagesToIdb();
+            renderPages();
+            checkDniSuggestion();
+            loadNextPendingFile();
+          } finally {
+            isCroppingBusy = false;
+            confirmCropBtn.disabled = false;
+            statusSubtitle.textContent = "Escáner PDF Local · Sin Servidor";
+          }
+        }, 20);
+      };
+
+      function checkDniSuggestion() {
+        if (
+          !dniSuggestDismissed &&
+          pages.length === 2 &&
+          pages[0].width > pages[0].height &&
+          pages[1].width > pages[1].height &&
+          layoutSelect.value !== "dni_2in1"
+        ) {
+          dniSuggestBar.classList.add("active");
+        } else {
+          dniSuggestBar.classList.remove("active");
+        }
+      }
+
+      function warpAndFilter(img, srcPts, dstW, dstH, filterMode) {
+        const dstPts = [
+          { x: 0, y: 0 },
+          { x: dstW, y: 0 },
+          { x: dstW, y: dstH },
+          { x: 0, y: dstH }
+        ];
+        const H = computeHomography(dstPts, srcPts);
+        if (!H) return null;
+
+        const srcCanvas = document.createElement("canvas");
+        srcCanvas.width = img.width;
+        srcCanvas.height = img.height;
+        const sctx = srcCanvas.getContext("2d");
+        sctx.drawImage(img, 0, 0);
+        const srcData = sctx.getImageData(0, 0, img.width, img.height);
+
+        const dstCanvas = document.createElement("canvas");
+        dstCanvas.width = dstW;
+        dstCanvas.height = dstH;
+        const dctx = dstCanvas.getContext("2d");
+        const dstData = dctx.createImageData(dstW, dstH);
+
+        const sBuf = srcData.data;
+        const dBuf = dstData.data;
+        const sw = img.width;
+        const sh = img.height;
+        const lumBuffer = filterMode === "bw" ? new Uint8Array(dstW * dstH) : null;
+
+        for (let y = 0; y < dstH; y++) {
+          for (let x = 0; x < dstW; x++) {
+            const denom = H[6] * x + H[7] * y + 1;
+            const safeDenom = Math.abs(denom) < 1e-6 ? 1e-6 : denom;
+            const sx = Math.round((H[0] * x + H[1] * y + H[2]) / safeDenom);
+            const sy = Math.round((H[3] * x + H[4] * y + H[5]) / safeDenom);
+
+            const pIdx = y * dstW + x;
+            const dIdx = pIdx * 4;
+            if (sx >= 0 && sx < sw && sy >= 0 && sy < sh) {
+              const sIdx = (sy * sw + sx) * 4;
+              let r = sBuf[sIdx];
+              let g = sBuf[sIdx + 1];
+              let b = sBuf[sIdx + 2];
+
+              if (filterMode === "gray") {
+                const lum = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
+                r = g = b = lum;
+              } else if (filterMode === "bw") {
+                lumBuffer[pIdx] = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
+              }
+
+              dBuf[dIdx] = r;
+              dBuf[dIdx + 1] = g;
+              dBuf[dIdx + 2] = b;
+              dBuf[dIdx + 3] = 255;
+            } else {
+              if (lumBuffer) lumBuffer[pIdx] = 255;
+              dBuf[dIdx] = dBuf[dIdx + 1] = dBuf[dIdx + 2] = 255;
+              dBuf[dIdx + 3] = 255;
+            }
+          }
+        }
+
+        if (filterMode === "bw" && lumBuffer) {
+          const integral = new Float64Array((dstW + 1) * (dstH + 1));
+          for (let y = 0; y < dstH; y++) {
+            let rowSum = 0;
+            for (let x = 0; x < dstW; x++) {
+              rowSum += lumBuffer[y * dstW + x];
+              integral[(y + 1) * (dstW + 1) + (x + 1)] = integral[y * (dstW + 1) + (x + 1)] + rowSum;
+            }
+          }
+          const radius = Math.max(12, Math.round(Math.min(dstW, dstH) / 28));
+          for (let y = 0; y < dstH; y++) {
+            const y1 = Math.max(0, y - radius);
+            const y2 = Math.min(dstH - 1, y + radius);
+            for (let x = 0; x < dstW; x++) {
+              const x1 = Math.max(0, x - radius);
+              const x2 = Math.min(dstW - 1, x + radius);
+              const count = (x2 - x1 + 1) * (y2 - y1 + 1);
+              const sum =
+                integral[(y2 + 1) * (dstW + 1) + (x2 + 1)] -
+                integral[y1 * (dstW + 1) + (x2 + 1)] -
+                integral[(y2 + 1) * (dstW + 1) + x1] +
+                integral[y1 * (dstW + 1) + x1];
+              const localMean = sum / count;
+              const curLum = lumBuffer[y * dstW + x];
+              const val = curLum < localMean * 0.86 ? Math.max(0, Math.round(curLum * 0.55)) : 255;
+              const dIdx = (y * dstW + x) * 4;
+              dBuf[dIdx] = dBuf[dIdx + 1] = dBuf[dIdx + 2] = val;
+            }
+          }
+        }
+
+        dctx.putImageData(dstData, 0, 0);
+        return dstCanvas.toDataURL("image/jpeg", 0.9);
+      }
+
+      function computeHomography(src, dst) {
+        const A = [];
+        const B = [];
+        for (let i = 0; i < 4; i++) {
+          const xs = src[i].x, ys = src[i].y;
+          const xd = dst[i].x, yd = dst[i].y;
+          A.push([xs, ys, 1, 0, 0, 0, -xs * xd, -ys * xd]);
+          B.push(xd);
+          A.push([0, 0, 0, xs, ys, 1, -xs * yd, -ys * yd]);
+          B.push(yd);
+        }
+        return solveGaussian(A, B);
+      }
+
+      function solveGaussian(A, B) {
+        const n = B.length;
+        for (let i = 0; i < n; i++) {
+          let maxRow = i;
+          for (let k = i + 1; k < n; k++) {
+            if (Math.abs(A[k][i]) > Math.abs(A[maxRow][i])) maxRow = k;
+          }
+          if (Math.abs(A[maxRow][i]) < 1e-10) return null;
+          [A[i], A[maxRow]] = [A[maxRow], A[i]];
+          [B[i], B[maxRow]] = [B[maxRow], B[i]];
+
+          for (let k = i + 1; k < n; k++) {
+            const factor = A[k][i] / A[i][i];
+            B[k] -= factor * B[i];
+            for (let j = i; j < n; j++) {
+              A[k][j] -= factor * A[i][j];
+            }
+          }
+        }
+        const x = new Array(n).fill(0);
+        for (let i = n - 1; i >= 0; i--) {
+          let sum = 0;
+          for (let j = i + 1; j < n; j++) sum += A[i][j] * x[j];
+          if (Math.abs(A[i][i]) < 1e-10) return null;
+          x[i] = (B[i] - sum) / A[i][i];
+        }
+        return x;
+      }
+
+      // --- Render Cola y Descarga PNG individual ---
+      async function downloadPageAsPng(page, idx) {
+        const img = new Image();
+        await new Promise((resolve, reject) => {
+          img.onload = resolve;
+          img.onerror = reject;
+          img.src = page.dataUrl;
+        });
+        const c = document.createElement("canvas");
+        c.width = img.width;
+        c.height = img.height;
+        const ctx = c.getContext("2d");
+        ctx.drawImage(img, 0, 0);
+        burnWatermarkIntoSlot(ctx, 0, 0, c.width, c.height);
+        c.toBlob((blob) => {
+          if (blob) {
+            const base = (filenameInput.value.trim() || "documento").replace(/\.pdf$/i, "");
+            BentoCore.downloadBlob(blob, `${base}_pag_${String(idx + 1).padStart(2, "0")}.png`);
+          }
+        }, "image/png");
+      }
+
+      function renderPages() {
+        const hasPages = pages.length > 0;
+        pagesCountTitle.textContent = `Páginas en cola (${pages.length})`;
+        downloadPdfBtn.disabled = !hasPages;
+        sharePdfBtn.disabled = !hasPages;
+        clearAllBtn.style.display = hasPages ? "inline-flex" : "none";
+        updatePdfEstimate();
+
+        if (!hasPages) {
+          pagesContainer.innerHTML = `
+            <div class="empty-state">
+              NINGÚN DOCUMENTO EN COLA.<br/>
+              CAPTURA UNA O VARIAS CARAS (EJ. ANVERSO Y REVERSO DEL DNI) PARA GENERAR EL PDF.
+            </div>
+          `;
+          return;
+        }
+
+        const grid = document.createElement("div");
+        grid.className = "pages-grid";
+
+        pages.forEach((p, idx) => {
+          const card = document.createElement("div");
+          card.className = "page-card";
+          card.innerHTML = `
+            <div class="page-thumb-box">
+              <img src="${p.dataUrl}" alt="Página ${idx + 1}" />
+            </div>
+            <div class="page-meta">
+              <span>${String(idx + 1).padStart(2, "0")}</span>
+              <div class="page-controls">
+                <button type="button" class="btn" data-act="left" title="Mover izquierda" ${idx === 0 ? "disabled" : ""}>←</button>
+                <button type="button" class="btn" data-act="right" title="Mover derecha" ${idx === pages.length - 1 ? "disabled" : ""}>→</button>
+                <button type="button" class="btn" data-act="png" title="Descargar imagen PNG">PNG</button>
+                <button type="button" class="btn" data-act="del" title="Eliminar página">✕</button>
+              </div>
+            </div>
+          `;
+
+          card.querySelector('[data-act="left"]').onclick = async () => {
+            [pages[idx - 1], pages[idx]] = [pages[idx], pages[idx - 1]];
+            await persistPagesToIdb();
+            renderPages();
+          };
+          card.querySelector('[data-act="right"]').onclick = async () => {
+            [pages[idx + 1], pages[idx]] = [pages[idx], pages[idx + 1]];
+            await persistPagesToIdb();
+            renderPages();
+          };
+          card.querySelector('[data-act="png"]').onclick = () => {
+            downloadPageAsPng(p, idx).catch(() => BentoCore.toast("No se pudo exportar la imagen PNG."));
+          };
+          card.querySelector('[data-act="del"]').onclick = async () => {
+            pages.splice(idx, 1);
+            await persistPagesToIdb();
+            renderPages();
+            checkDniSuggestion();
+          };
+
+          grid.appendChild(card);
+        });
+
+        pagesContainer.innerHTML = "";
+        pagesContainer.appendChild(grid);
+      }
+
+      clearAllBtn.onclick = async () => {
+        if (!pages.length) return;
+        if (!confirm("¿Vaciar todas las páginas de la cola?")) return;
+        pages = [];
+        dniSuggestBar.classList.remove("active");
+        await persistPagesToIdb();
+        renderPages();
+        BentoCore.toast("Cola vaciada.");
+      };
+
+      function updatePdfEstimate() {
+        if (!pages.length) {
+          pdfSizeEstimate.textContent = "Añade páginas para estimar el tamaño del PDF.";
+          return;
+        }
+        const preset = QUALITY_PRESETS[qualitySelect.value] || QUALITY_PRESETS.balanced;
+        const sheets = layoutSelect.value === "dni_2in1" ? Math.ceil(pages.length / 2) : pages.length;
+        const estKb = sheets * preset.kbPerSheet;
+        const estText = estKb >= 1024 ? `${(estKb / 1024).toFixed(1)} MB` : `~${estKb} KB`;
+        pdfSizeEstimate.textContent = `${sheets} hoja${sheets > 1 ? "s" : ""} A4 · Calidad ${preset.label} · ${estText} aprox.`;
+      }
+
+      // --- Estampado Anti-Edición con {FECHA} ---
+      function resolveWatermarkText() {
+        const raw = wmTextInput.value.trim();
+        if (!raw) return "";
+        const today = new Date().toLocaleDateString("es-ES");
+        return raw.replace(/\{FECHA\}/gi, today);
+      }
+
+      function burnWatermarkIntoSlot(ctx, boxX, boxY, boxW, boxH) {
+        if (!wmEnableCheck.checked) return;
+        const text = resolveWatermarkText();
+        if (!text) return;
+
+        const style = wmStyleSelect.value;
+        const opacity = parseFloat(wmOpacitySelect.value) || 0.42;
 
         ctx.save();
         ctx.beginPath();
-        ctx.arc(loupeX, loupeY, loupeRadius, 0, Math.PI * 2);
+        ctx.rect(boxX, boxY, boxW, boxH);
         ctx.clip();
 
-        ctx.fillStyle = "#111111";
-        ctx.fillRect(loupeX - loupeRadius, loupeY - loupeRadius, loupeRadius * 2, loupeRadius * 2);
+        ctx.fillStyle = `rgba(217, 56, 30, ${opacity})`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
 
-        const scaleX = currentImage.width / cropCanvas.width;
-        const scaleY = currentImage.height / cropCanvas.height;
-        const srcX = pt.x * scaleX;
-        const srcY = pt.y * scaleY;
-        const srcW = (loupeRadius * 2 * scaleX) / zoom;
-        const srcH = (loupeRadius * 2 * scaleY) / zoom;
+        const cx = boxX + boxW / 2;
+        const cy = boxY + boxH / 2;
+        ctx.translate(cx, cy);
+        ctx.rotate((-28 * Math.PI) / 180);
 
-        ctx.drawImage(
-          currentImage,
-          srcX - srcW / 2,
-          srcY - srcH / 2,
-          srcW,
-          srcH,
-          loupeX - loupeRadius,
-          loupeY - loupeRadius,
-          loupeRadius * 2,
-          loupeRadius * 2
-        );
+        if (style === "tiled") {
+          const fontSize = Math.max(18, Math.round(boxW / 22));
+          ctx.font = `800 ${fontSize}px monospace`;
+          const textW = ctx.measureText(text).width;
+          const stepX = Math.max(220, textW + 70);
+          const stepY = fontSize * 3.8;
+          const diag = Math.hypot(boxW, boxH);
 
-        ctx.strokeStyle = "#d9381e";
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(loupeX - 12, loupeY);
-        ctx.lineTo(loupeX + 12, loupeY);
-        ctx.moveTo(loupeX, loupeY - 12);
-        ctx.lineTo(loupeX, loupeY + 12);
-        ctx.stroke();
+          for (let y = -diag; y <= diag; y += stepY) {
+            for (let x = -diag; x <= diag; x += stepX) {
+              ctx.fillText(text, x, y);
+            }
+          }
+        } else {
+          const fontSize = Math.max(24, Math.min(64, Math.round(boxW / (Math.max(4, text.length) * 0.62))));
+          ctx.font = `900 ${fontSize}px sans-serif`;
+          ctx.fillText(text, 0, 0);
+        }
+
         ctx.restore();
-
-        ctx.strokeStyle = "#ffffff";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(loupeX, loupeY, loupeRadius, 0, Math.PI * 2);
-        ctx.stroke();
       }
-    }
 
-    function getPointerPos(e) {
-      const rect = cropCanvas.getBoundingClientRect();
-      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-      return {
-        x: ((clientX - rect.left) / rect.width) * cropCanvas.width,
-        y: ((clientY - rect.top) / rect.height) * cropCanvas.height
-      };
-    }
+      // --- Generador PDF Local ---
+      async function generatePdfFile() {
+        const layout = layoutSelect.value;
+        const preset = QUALITY_PRESETS[qualitySelect.value] || QUALITY_PRESETS.balanced;
+        const rawName = (filenameInput.value.trim() || "documento_seguro").replace(/[\\/:*?"<>|]/g, "_");
+        const fileName = rawName.toLowerCase().endsWith(".pdf") ? rawName : `${rawName}.pdf`;
 
-    function onPointerDown(e) {
-      const pos = getPointerPos(e);
-      let minDist = 42;
-      draggingCorner = -1;
-      corners.forEach((pt, i) => {
-        const d = Math.hypot(pt.x - pos.x, pt.y - pos.y);
-        if (d < minDist) {
-          minDist = d;
-          draggingCorner = i;
-        }
-      });
-      if (draggingCorner !== -1) {
-        e.preventDefault();
-        drawCropper();
-      }
-    }
+        const A4_W = preset.maxW;
+        const A4_H = preset.maxH;
+        const MARGIN = Math.round(A4_W * 0.056);
+        const composedSheets = [];
 
-    function onPointerMove(e) {
-      if (draggingCorner === -1) return;
-      e.preventDefault();
-      const pos = getPointerPos(e);
-      corners[draggingCorner] = {
-        x: Math.max(0, Math.min(cropCanvas.width, pos.x)),
-        y: Math.max(0, Math.min(cropCanvas.height, pos.y))
-      };
-      drawCropper();
-    }
+        if (layout === "dni_2in1") {
+          for (let i = 0; i < pages.length; i += 2) {
+            const sheetCanvas = document.createElement("canvas");
+            sheetCanvas.width = A4_W;
+            sheetCanvas.height = A4_H;
+            const sctx = sheetCanvas.getContext("2d");
+            sctx.fillStyle = "#ffffff";
+            sctx.fillRect(0, 0, A4_W, A4_H);
 
-    function onPointerUp() {
-      if (draggingCorner !== -1) {
-        draggingCorner = -1;
-        drawCropper();
-      }
-    }
+            const slotH = (A4_H - MARGIN * 3) / 2;
+            const slotW = A4_W - MARGIN * 2;
+            const rect1 = await drawImageFit(sctx, pages[i].dataUrl, MARGIN, MARGIN, slotW, slotH);
+            burnWatermarkIntoSlot(sctx, rect1.x, rect1.y, rect1.w, rect1.h);
 
-    cropCanvas.addEventListener("mousedown", onPointerDown);
-    window.addEventListener("mousemove", onPointerMove);
-    window.addEventListener("mouseup", onPointerUp);
+            if (pages[i + 1]) {
+              const rect2 = await drawImageFit(sctx, pages[i + 1].dataUrl, MARGIN, MARGIN * 2 + slotH, slotW, slotH);
+              burnWatermarkIntoSlot(sctx, rect2.x, rect2.y, rect2.w, rect2.h);
+            }
+            composedSheets.push(sheetCanvas.toDataURL("image/jpeg", preset.jpeg));
+          }
+        } else {
+          for (let i = 0; i < pages.length; i++) {
+            const sheetCanvas = document.createElement("canvas");
+            sheetCanvas.width = A4_W;
+            sheetCanvas.height = A4_H;
+            const sctx = sheetCanvas.getContext("2d");
+            sctx.fillStyle = "#ffffff";
+            sctx.fillRect(0, 0, A4_W, A4_H);
 
-    cropCanvas.addEventListener("touchstart", onPointerDown, { passive: false });
-    window.addEventListener("touchmove", onPointerMove, { passive: false });
-    window.addEventListener("touchend", onPointerUp);
-
-    document.getElementById("rotateBtn").onclick = () => {
-      if (!currentImage) return;
-      const off = document.createElement("canvas");
-      off.width = currentImage.height;
-      off.height = currentImage.width;
-      const octx = off.getContext("2d");
-      octx.translate(off.width / 2, off.height / 2);
-      octx.rotate(Math.PI / 2);
-      octx.drawImage(currentImage, -currentImage.width / 2, -currentImage.height / 2);
-
-      const rotated = new Image();
-      rotated.onload = () => {
-        currentImage = rotated;
-        setupCropper(rotated);
-      };
-      rotated.src = off.toDataURL("image/jpeg", 0.95);
-    };
-
-    document.querySelectorAll(".filter-btn").forEach((btn) => {
-      btn.onclick = () => {
-        document.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        selectedFilter = btn.dataset.filter;
-      };
-    });
-
-    document.getElementById("cancelCropBtn").onclick = () => {
-      loadNextPendingFile();
-    };
-
-    // --- Homografía y Procesamiento con Umbralización Adaptativa ---
-    document.getElementById("confirmCropBtn").onclick = () => {
-      if (!currentImage) return;
-      statusSubtitle.textContent = "PROCESANDO ENCUADRE...";
-
-      setTimeout(() => {
-        const scaleX = currentImage.width / cropCanvas.width;
-        const scaleY = currentImage.height / cropCanvas.height;
-
-        const srcPts = corners.map((p) => ({
-          x: p.x * scaleX,
-          y: p.y * scaleY
-        }));
-
-        const topW = Math.hypot(srcPts[1].x - srcPts[0].x, srcPts[1].y - srcPts[0].y);
-        const botW = Math.hypot(srcPts[2].x - srcPts[3].x, srcPts[2].y - srcPts[3].y);
-        const leftH = Math.hypot(srcPts[3].x - srcPts[0].x, srcPts[3].y - srcPts[0].y);
-        const rightH = Math.hypot(srcPts[2].x - srcPts[1].x, srcPts[2].y - srcPts[1].y);
-
-        let dstW = Math.round(Math.max(topW, botW));
-        let dstH = Math.round(Math.max(leftH, rightH));
-
-        const maxDim = 1500;
-        if (Math.max(dstW, dstH) > maxDim) {
-          const ratio = maxDim / Math.max(dstW, dstH);
-          dstW = Math.round(dstW * ratio);
-          dstH = Math.round(dstH * ratio);
+            const rect = await drawImageFit(sctx, pages[i].dataUrl, MARGIN, MARGIN, A4_W - MARGIN * 2, A4_H - MARGIN * 2);
+            burnWatermarkIntoSlot(sctx, rect.x, rect.y, rect.w, rect.h);
+            composedSheets.push(sheetCanvas.toDataURL("image/jpeg", preset.jpeg));
+          }
         }
 
-        const warpedDataUrl = warpAndFilter(currentImage, srcPts, dstW, dstH, selectedFilter);
-        pages.push({
-          id: String(Date.now() + Math.random()),
-          dataUrl: warpedDataUrl,
-          width: dstW,
-          height: dstH
+        const blob = buildPdfFromJpegs(composedSheets, A4_W, A4_H);
+        await saveRecentPdf(fileName, blob, composedSheets.length);
+        return { blob, fileName };
+      }
+
+      function setExportLoading(isLoading) {
+        downloadPdfBtn.disabled = isLoading || pages.length === 0;
+        sharePdfBtn.disabled = isLoading || pages.length === 0;
+        statusSubtitle.textContent = isLoading ? "Generando PDF protegido..." : "Escáner PDF Local · Sin Servidor";
+      }
+
+      downloadPdfBtn.onclick = async () => {
+        if (!pages.length) return;
+        setExportLoading(true);
+        try {
+          const { blob, fileName } = await generatePdfFile();
+          BentoCore.downloadBlob(blob, fileName);
+          BentoCore.toast(`PDF guardado: ${fileName}`);
+        } catch (err) {
+          BentoCore.toast("Error al generar el PDF.");
+        } finally {
+          setExportLoading(false);
+        }
+      };
+
+      sharePdfBtn.onclick = async () => {
+        if (!pages.length) return;
+        setExportLoading(true);
+        try {
+          const { blob, fileName } = await generatePdfFile();
+          await BentoCore.shareFile(blob, fileName, fileName, `Documento adjunto: ${fileName}`);
+        } catch (err) {
+          BentoCore.toast("Error al compartir el PDF.");
+        } finally {
+          setExportLoading(false);
+        }
+      };
+
+      function drawImageFit(ctx, dataUrl, boxX, boxY, boxW, boxH) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(boxW / img.width, boxH / img.height);
+            const w = img.width * scale;
+            const h = img.height * scale;
+            const x = boxX + (boxW - w) / 2;
+            const y = boxY + (boxH - h) / 2;
+            ctx.drawImage(img, x, y, w, h);
+            resolve({ x, y, w, h });
+          };
+          img.onerror = () => reject(new Error("Error leyendo una página en cola."));
+          img.src = dataUrl;
+        });
+      }
+
+      function buildPdfFromJpegs(jpegDataUrls, pxW, pxH) {
+        const ptW = 595.28;
+        const ptH = 841.89;
+        const encoder = new TextEncoder();
+        const chunks = [];
+        const offsets = [0];
+        let byteLength = 0;
+
+        function writeStr(str) {
+          const bytes = encoder.encode(str);
+          chunks.push(bytes);
+          byteLength += bytes.length;
+        }
+
+        function writeBytes(uint8) {
+          chunks.push(uint8);
+          byteLength += uint8.length;
+        }
+
+        writeStr("%PDF-1.4\n");
+
+        const pageCount = jpegDataUrls.length;
+        const pageObjIds = [];
+
+        offsets[1] = byteLength;
+        writeStr("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+
+        let nextId = 3;
+        const pageEntries = jpegDataUrls.map((dataUrl) => {
+          const pageId = nextId++;
+          const contentId = nextId++;
+          const imgId = nextId++;
+          pageObjIds.push(pageId);
+          return { pageId, contentId, imgId, dataUrl };
         });
 
-        // Sugerencia automática DNI 2 en 1 y activación de protección si se añaden 2 capturas apaisadas
-        if (pages.length === 2 && pages[0].width > pages[0].height && pages[1].width > pages[1].height) {
-          document.getElementById("layoutSelect").value = "dni_2in1";
-          document.getElementById("filenameInput").value = "dni_completo";
-          wmEnableCheck.checked = true;
-          wmFieldsBox.classList.add("active");
+        offsets[2] = byteLength;
+        writeStr(`2 0 obj\n<< /Type /Pages /Kids [${pageObjIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pageCount} >>\nendobj\n`);
+
+        for (const entry of pageEntries) {
+          const base64 = entry.dataUrl.split(",")[1];
+          const binStr = atob(base64);
+          const imgBytes = new Uint8Array(binStr.length);
+          for (let i = 0; i < binStr.length; i++) imgBytes[i] = binStr.charCodeAt(i);
+
+          offsets[entry.pageId] = byteLength;
+          writeStr(
+            `${entry.pageId} 0 obj\n` +
+            `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${ptW} ${ptH}] ` +
+            `/Resources << /XObject << /Im0 ${entry.imgId} 0 R >> >> ` +
+            `/Contents ${entry.contentId} 0 R >>\nendobj\n`
+          );
+
+          const streamCmd = `q ${ptW} 0 0 ${ptH} 0 0 cm /Im0 Do Q\n`;
+          offsets[entry.contentId] = byteLength;
+          writeStr(`${entry.contentId} 0 obj\n<< /Length ${streamCmd.length} >>\nstream\n${streamCmd}endstream\nendobj\n`);
+
+          offsets[entry.imgId] = byteLength;
+          writeStr(
+            `${entry.imgId} 0 obj\n` +
+            `<< /Type /XObject /Subtype /Image /Width ${pxW} /Height ${pxH} ` +
+            `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imgBytes.length} >>\nstream\n`
+          );
+          writeBytes(imgBytes);
+          writeStr("\nendstream\nendobj\n");
         }
 
-        statusSubtitle.textContent = "ESCÁNER PDF LOCAL · SIN SERVIDOR";
-        renderPages();
-        loadNextPendingFile();
-      }, 20);
-    };
-
-    function warpAndFilter(img, srcPts, dstW, dstH, filterMode) {
-      const srcCanvas = document.createElement("canvas");
-      srcCanvas.width = img.width;
-      srcCanvas.height = img.height;
-      const sctx = srcCanvas.getContext("2d");
-      sctx.drawImage(img, 0, 0);
-      const srcData = sctx.getImageData(0, 0, img.width, img.height);
-
-      const dstCanvas = document.createElement("canvas");
-      dstCanvas.width = dstW;
-      dstCanvas.height = dstH;
-      const dctx = dstCanvas.getContext("2d");
-      const dstData = dctx.createImageData(dstW, dstH);
-
-      const dstPts = [
-        { x: 0, y: 0 },
-        { x: dstW, y: 0 },
-        { x: dstW, y: dstH },
-        { x: 0, y: dstH }
-      ];
-      const H = computeHomography(dstPts, srcPts);
-
-      const sBuf = srcData.data;
-      const dBuf = dstData.data;
-      const sw = img.width;
-      const sh = img.height;
-
-      // Primero muestrear la imagen deformada
-      const lumBuffer = filterMode === "bw" ? new Uint8Array(dstW * dstH) : null;
-
-      for (let y = 0; y < dstH; y++) {
-        for (let x = 0; x < dstW; x++) {
-          const denom = H[6] * x + H[7] * y + 1;
-          const sx = Math.round((H[0] * x + H[1] * y + H[2]) / denom);
-          const sy = Math.round((H[3] * x + H[4] * y + H[5]) / denom);
-
-          const pIdx = y * dstW + x;
-          const dIdx = pIdx * 4;
-          if (sx >= 0 && sx < sw && sy >= 0 && sy < sh) {
-            const sIdx = (sy * sw + sx) * 4;
-            let r = sBuf[sIdx];
-            let g = sBuf[sIdx + 1];
-            let b = sBuf[sIdx + 2];
-
-            if (filterMode === "gray") {
-              const lum = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
-              r = g = b = lum;
-            } else if (filterMode === "bw") {
-              const lum = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
-              lumBuffer[pIdx] = lum;
-            }
-
-            dBuf[dIdx] = r;
-            dBuf[dIdx + 1] = g;
-            dBuf[dIdx + 2] = b;
-            dBuf[dIdx + 3] = 255;
-          } else {
-            if (lumBuffer) lumBuffer[pIdx] = 255;
-            dBuf[dIdx] = dBuf[dIdx + 1] = dBuf[dIdx + 2] = 255;
-            dBuf[dIdx + 3] = 255;
-          }
+        const xrefStart = byteLength;
+        writeStr(`xref\n0 ${nextId}\n`);
+        writeStr("0000000000 65535 f \n");
+        for (let i = 1; i < nextId; i++) {
+          writeStr(`${String(offsets[i]).padStart(10, "0")} 00000 n \n`);
         }
+        writeStr(`trailer\n<< /Size ${nextId} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`);
+        return new Blob(chunks, { type: "application/pdf" });
       }
 
-      // Umbralización adaptativa local (elimina sombras de mano o flexo en Doc B/N)
-      if (filterMode === "bw" && lumBuffer) {
-        const integral = new Float64Array((dstW + 1) * (dstH + 1));
-        for (let y = 0; y < dstH; y++) {
-          let rowSum = 0;
-          for (let x = 0; x < dstW; x++) {
-            rowSum += lumBuffer[y * dstW + x];
-            integral[(y + 1) * (dstW + 1) + (x + 1)] = integral[y * (dstW + 1) + (x + 1)] + rowSum;
-          }
-        }
-
-        const radius = Math.max(12, Math.round(Math.min(dstW, dstH) / 28));
-        for (let y = 0; y < dstH; y++) {
-          const y1 = Math.max(0, y - radius);
-          const y2 = Math.min(dstH - 1, y + radius);
-          for (let x = 0; x < dstW; x++) {
-            const x1 = Math.max(0, x - radius);
-            const x2 = Math.min(dstW - 1, x + radius);
-            const count = (x2 - x1 + 1) * (y2 - y1 + 1);
-            const sum =
-              integral[(y2 + 1) * (dstW + 1) + (x2 + 1)] -
-              integral[y1 * (dstW + 1) + (x2 + 1)] -
-              integral[(y2 + 1) * (dstW + 1) + x1] +
-              integral[y1 * (dstW + 1) + x1];
-            const localMean = sum / count;
-            const curLum = lumBuffer[y * dstW + x];
-
-            // Si el píxel es significativamente más oscuro que su entorno local, es tinta; si no, blanco limpio
-            const val = curLum < localMean * 0.86 ? Math.max(0, Math.round(curLum * 0.55)) : 255;
-            const dIdx = (y * dstW + x) * 4;
-            dBuf[dIdx] = dBuf[dIdx + 1] = dBuf[dIdx + 2] = val;
-          }
-        }
-      }
-
-      dctx.putImageData(dstData, 0, 0);
-      return dstCanvas.toDataURL("image/jpeg", 0.88);
-    }
-
-    function computeHomography(src, dst) {
-      const A = [];
-      const B = [];
-      for (let i = 0; i < 4; i++) {
-        const xs = src[i].x, ys = src[i].y;
-        const xd = dst[i].x, yd = dst[i].y;
-        A.push([xs, ys, 1, 0, 0, 0, -xs * xd, -ys * xd]);
-        B.push(xd);
-        A.push([0, 0, 0, xs, ys, 1, -xs * yd, -ys * yd]);
-        B.push(yd);
-      }
-      return solveGaussian(A, B);
-    }
-
-    function solveGaussian(A, B) {
-      const n = B.length;
-      for (let i = 0; i < n; i++) {
-        let maxRow = i;
-        for (let k = i + 1; k < n; k++) {
-          if (Math.abs(A[k][i]) > Math.abs(A[maxRow][i])) maxRow = k;
-        }
-        [A[i], A[maxRow]] = [A[maxRow], A[i]];
-        [B[i], B[maxRow]] = [B[maxRow], B[i]];
-
-        for (let k = i + 1; k < n; k++) {
-          const factor = A[k][i] / A[i][i];
-          B[k] -= factor * B[i];
-          for (let j = i; j < n; j++) {
-            A[k][j] -= factor * A[i][j];
-          }
-        }
-      }
-      const x = new Array(n).fill(0);
-      for (let i = n - 1; i >= 0; i--) {
-        let sum = 0;
-        for (let j = i + 1; j < n; j++) sum += A[i][j] * x[j];
-        x[i] = (B[i] - sum) / A[i][i];
-      }
-      return x;
-    }
-
-    // --- Render Cola ---
-    function renderPages() {
-      const hasPages = pages.length > 0;
-      pagesCountTitle.textContent = `Páginas en cola (${pages.length})`;
-      downloadPdfBtn.disabled = !hasPages;
-      shareWhatsappBtn.disabled = !hasPages;
-      shareEmailBtn.disabled = !hasPages;
-      clearAllBtn.style.display = hasPages ? "inline-block" : "none";
-
-      if (!hasPages) {
-        pagesContainer.innerHTML = `
-          <div class="empty-state">
-            NINGÚN DOCUMENTO EN COLA.<br/>
-            CAPTURA UNA O VARIAS CARAS (EJ. ANVERSO Y REVERSO DEL DNI) PARA GENERAR EL PDF.
-          </div>
-        `;
-        return;
-      }
-
-      const grid = document.createElement("div");
-      grid.className = "pages-grid";
-
-      pages.forEach((p, idx) => {
-        const card = document.createElement("div");
-        card.className = "page-card";
-        card.innerHTML = `
-          <div class="page-thumb-box">
-            <img src="${p.dataUrl}" alt="Página ${idx + 1}" />
-          </div>
-          <div class="page-meta">
-            <span>0${idx + 1}</span>
-            <div class="page-controls">
-              <button type="button" class="btn" data-act="left" ${idx === 0 ? "disabled" : ""}>←</button>
-              <button type="button" class="btn" data-act="right" ${idx === pages.length - 1 ? "disabled" : ""}>→</button>
-              <button type="button" class="btn" data-act="del">X</button>
-            </div>
-          </div>
-        `;
-
-        card.querySelector('[data-act="left"]').onclick = () => {
-          [pages[idx - 1], pages[idx]] = [pages[idx], pages[idx - 1]];
-          renderPages();
-        };
-        card.querySelector('[data-act="right"]').onclick = () => {
-          [pages[idx + 1], pages[idx]] = [pages[idx], pages[idx + 1]];
-          renderPages();
-        };
-        card.querySelector('[data-act="del"]').onclick = () => {
-          pages.splice(idx, 1);
-          renderPages();
-        };
-
-        grid.appendChild(card);
-      });
-
-      pagesContainer.innerHTML = "";
-      pagesContainer.appendChild(grid);
-    }
-
-    clearAllBtn.onclick = () => {
-      pages = [];
-      renderPages();
-    };
-
-    // --- Estampar Marca de Agua Anti-Edición directamente en los píxeles del documento ---
-    function burnWatermarkIntoSlot(ctx, boxX, boxY, boxW, boxH) {
-      if (!wmEnableCheck.checked) return;
-      const text = document.getElementById("wmTextInput").value.trim();
-      if (!text) return;
-
-      const style = document.getElementById("wmStyleSelect").value;
-      const opacity = parseFloat(document.getElementById("wmOpacitySelect").value) || 0.42;
-
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(boxX, boxY, boxW, boxH);
-      ctx.clip();
-
-      ctx.fillStyle = `rgba(217, 56, 30, ${opacity})`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-
-      const cx = boxX + boxW / 2;
-      const cy = boxY + boxH / 2;
-      ctx.translate(cx, cy);
-      ctx.rotate((-28 * Math.PI) / 180);
-
-      if (style === "tiled") {
-        const fontSize = Math.max(18, Math.round(boxW / 22));
-        ctx.font = `800 ${fontSize}px monospace`;
-        const textW = ctx.measureText(text).width;
-        const stepX = Math.max(220, textW + 70);
-        const stepY = fontSize * 3.8;
-        const diag = Math.hypot(boxW, boxH);
-
-        for (let y = -diag; y <= diag; y += stepY) {
-          for (let x = -diag; x <= diag; x += stepX) {
-            ctx.fillText(text, x, y);
-          }
-        }
-      } else {
-        const fontSize = Math.max(24, Math.min(64, Math.round(boxW / (text.length * 0.62))));
-        ctx.font = `900 ${fontSize}px sans-serif`;
-        ctx.fillText(text, 0, 0);
-      }
-
-      ctx.restore();
-    }
-
-    // --- Generación del Archivo PDF (100 % rasterizado / aplanado) ---
-    async function generatePdfFile() {
-      const layout = document.getElementById("layoutSelect").value;
-      const rawName = document.getElementById("filenameInput").value.trim() || "documento";
-      const fileName = rawName.endsWith(".pdf") ? rawName : `${rawName}.pdf`;
-
-      const A4_W = 1240;
-      const A4_H = 1754;
-      const MARGIN = 70;
-      const composedSheets = [];
-
-      if (layout === "dni_2in1") {
-        for (let i = 0; i < pages.length; i += 2) {
-          const sheetCanvas = document.createElement("canvas");
-          sheetCanvas.width = A4_W;
-          sheetCanvas.height = A4_H;
-          const sctx = sheetCanvas.getContext("2d");
-          sctx.fillStyle = "#ffffff";
-          sctx.fillRect(0, 0, A4_W, A4_H);
-
-          const slotH = (A4_H - MARGIN * 3) / 2;
-          const slotW = A4_W - MARGIN * 2;
-
-          const rect1 = await drawImageFit(sctx, pages[i].dataUrl, MARGIN, MARGIN, slotW, slotH);
-          burnWatermarkIntoSlot(sctx, rect1.x, rect1.y, rect1.w, rect1.h);
-
-          if (pages[i + 1]) {
-            const rect2 = await drawImageFit(sctx, pages[i + 1].dataUrl, MARGIN, MARGIN * 2 + slotH, slotW, slotH);
-            burnWatermarkIntoSlot(sctx, rect2.x, rect2.y, rect2.w, rect2.h);
-          }
-          composedSheets.push(sheetCanvas.toDataURL("image/jpeg", 0.88));
-        }
-      } else {
-        for (let i = 0; i < pages.length; i++) {
-          const sheetCanvas = document.createElement("canvas");
-          sheetCanvas.width = A4_W;
-          sheetCanvas.height = A4_H;
-          const sctx = sheetCanvas.getContext("2d");
-          sctx.fillStyle = "#ffffff";
-          sctx.fillRect(0, 0, A4_W, A4_H);
-
-          const rect = await drawImageFit(sctx, pages[i].dataUrl, MARGIN, MARGIN, A4_W - MARGIN * 2, A4_H - MARGIN * 2);
-          burnWatermarkIntoSlot(sctx, rect.x, rect.y, rect.w, rect.h);
-          composedSheets.push(sheetCanvas.toDataURL("image/jpeg", 0.88));
-        }
-      }
-
-      const blob = buildPdfFromJpegs(composedSheets, A4_W, A4_H);
-      const file = new File([blob], fileName, { type: "application/pdf" });
-      return { blob, file, fileName };
-    }
-
-    function triggerDownload(blob, fileName) {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = fileName;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 5000);
-    }
-
-    function setExportLoading(isLoading) {
-      downloadPdfBtn.disabled = isLoading;
-      shareWhatsappBtn.disabled = isLoading;
-      shareEmailBtn.disabled = isLoading;
-      statusSubtitle.textContent = isLoading ? "GENERANDO PDF..." : "ESCÁNER PDF LOCAL · SIN SERVIDOR";
-    }
-
-    downloadPdfBtn.onclick = async () => {
-      if (pages.length === 0) return;
-      setExportLoading(true);
-      const { blob, fileName } = await generatePdfFile();
-      triggerDownload(blob, fileName);
-      setExportLoading(false);
-    };
-
-    shareWhatsappBtn.onclick = async () => {
-      if (pages.length === 0) return;
-      setExportLoading(true);
-      const { blob, file, fileName } = await generatePdfFile();
-
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try {
-          await navigator.share({
-            files: [file],
-            title: fileName
-          });
-        } catch (err) {}
-      } else {
-        triggerDownload(blob, fileName);
-        const text = encodeURIComponent(`Adjunto documento: ${fileName}`);
-        window.open(`https://wa.me/?text=${text}`, "_blank", "noopener");
-      }
-      setExportLoading(false);
-    };
-
-    shareEmailBtn.onclick = async () => {
-      if (pages.length === 0) return;
-      setExportLoading(true);
-      const { blob, file, fileName } = await generatePdfFile();
-
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try {
-          await navigator.share({
-            files: [file],
-            title: fileName,
-            text: `Adjunto el documento ${fileName}.`
-          });
-        } catch (err) {}
-      } else {
-        triggerDownload(blob, fileName);
-        const subject = encodeURIComponent(`Documento: ${fileName}`);
-        const body = encodeURIComponent(`Hola,\n\nAdjunto el documento "${fileName}".\n`);
-        window.location.href = `mailto:?subject=${subject}&body=${body}`;
-      }
-      setExportLoading(false);
-    };
-
-    function drawImageFit(ctx, dataUrl, boxX, boxY, boxW, boxH) {
-      return new Promise((resolve) => {
-        const img = new Image();
-        img.onload = () => {
-          const scale = Math.min(boxW / img.width, boxH / img.height);
-          const w = img.width * scale;
-          const h = img.height * scale;
-          const x = boxX + (boxW - w) / 2;
-          const y = boxY + (boxH - h) / 2;
-          ctx.drawImage(img, x, y, w, h);
-          resolve({ x, y, w, h });
-        };
-        img.src = dataUrl;
-      });
-    }
-
-    function buildPdfFromJpegs(jpegDataUrls, pxW, pxH) {
-      const ptW = 595.28;
-      const ptH = 841.89;
-
-      const encoder = new TextEncoder();
-      const chunks = [];
-      const offsets = [0];
-      let byteLength = 0;
-
-      function writeStr(str) {
-        const bytes = encoder.encode(str);
-        chunks.push(bytes);
-        byteLength += bytes.length;
-      }
-
-      function writeBytes(uint8) {
-        chunks.push(uint8);
-        byteLength += uint8.length;
-      }
-
-      writeStr("%PDF-1.4\n");
-
-      const pageCount = jpegDataUrls.length;
-      const pageObjIds = [];
-
-      offsets[1] = byteLength;
-      writeStr("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
-
-      let nextId = 3;
-      const pageEntries = jpegDataUrls.map((dataUrl) => {
-        const pageId = nextId++;
-        const contentId = nextId++;
-        const imgId = nextId++;
-        pageObjIds.push(pageId);
-        return { pageId, contentId, imgId, dataUrl };
-      });
-
-      offsets[2] = byteLength;
-      writeStr(`2 0 obj\n<< /Type /Pages /Kids [${pageObjIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pageCount} >>\nendobj\n`);
-
-      for (const entry of pageEntries) {
-        const base64 = entry.dataUrl.split(",")[1];
-        const binStr = atob(base64);
-        const imgBytes = new Uint8Array(binStr.length);
-        for (let i = 0; i < binStr.length; i++) imgBytes[i] = binStr.charCodeAt(i);
-
-        offsets[entry.pageId] = byteLength;
-        writeStr(
-          `${entry.pageId} 0 obj\n` +
-          `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${ptW} ${ptH}] ` +
-          `/Resources << /XObject << /Im0 ${entry.imgId} 0 R >> >> ` +
-          `/Contents ${entry.contentId} 0 R >>\nendobj\n`
-        );
-
-        const streamCmd = `q ${ptW} 0 0 ${ptH} 0 0 cm /Im0 Do Q\n`;
-        offsets[entry.contentId] = byteLength;
-        writeStr(
-          `${entry.contentId} 0 obj\n<< /Length ${streamCmd.length} >>\nstream\n${streamCmd}endstream\nendobj\n`
-        );
-
-        offsets[entry.imgId] = byteLength;
-        writeStr(
-          `${entry.imgId} 0 obj\n` +
-          `<< /Type /XObject /Subtype /Image /Width ${pxW} /Height ${pxH} ` +
-          `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imgBytes.length} >>\n` +
-          `stream\n`
-        );
-        writeBytes(imgBytes);
-        writeStr("\nendstream\nendobj\n");
-      }
-
-      const xrefStart = byteLength;
-      writeStr(`xref\n0 ${nextId}\n`);
-      writeStr("0000000000 65535 f \n");
-      for (let i = 1; i < nextId; i++) {
-        writeStr(`${String(offsets[i]).padStart(10, "0")} 00000 n \n`);
-      }
-
-      writeStr(
-        `trailer\n<< /Size ${nextId} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`
-      );
-
-      return new Blob(chunks, { type: "application/pdf" });
-    }
+      loadPrefs();
+      loadFromIdb();
+      registerServiceWorker();
+    })();
   </script>
 </body>
 </html>
