@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "bento-gps-";
-const CACHE_NAME = "bento-gps-v10";
+const CACHE_NAME = "bento-gps-v11";
 
 const LOCAL_ASSETS = [
   "./",
@@ -13,8 +13,8 @@ const LOCAL_ASSETS = [
 ];
 
 const CDN_LIBS = [
-  "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.css",
-  "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.js",
+  "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
+  "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
   "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js",
   "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css",
   "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"

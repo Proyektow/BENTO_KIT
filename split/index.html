@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f5f5f3" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Bento Split" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>Bento Split · Reparto de Gastos en Grupo</title>
+  <link rel="stylesheet" href="../shared/bento-core.css" />
+  <script src="../shared/bento-core.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100dvh;
+      padding: 12px 10px calc(26px + env(safe-area-inset-bottom));
+      line-height: 1.4;
+    }
+
+    .app {
+      max-width: 860px;
+      margin: 0 auto;
+      display: grid;
+      gap: 12px;
+    }
+
+    header.app-header {
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 11px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .brand h1 {
+      font-size: 1.05rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .brand h1 span { color: var(--accent); }
+
+    .brand .sub {
+      font-family: var(--mono);
+      font-size: 0.64rem;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-title {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .tab-btn {
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
+      color: var(--ink);
+      min-height: 44px;
+      padding: 8px;
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--ink);
+      color: var(--surface);
+    }
+
+    .panel { display: none; gap: 12px; flex-direction: column; }
+    .panel.active { display: flex; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .field label {
+      font-family: var(--mono);
+      font-size: 0.64rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    .member-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 5px 9px;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      min-height: 36px;
+    }
+
+    .member-del {
+      border: none;
+      background: transparent;
+      color: var(--accent);
+      font-weight: 900;
+      cursor: pointer;
+      padding: 0 3px;
+    }
+
+    .split-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 8px;
+    }
+
+    .split-row {
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 7px 9px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+    }
+
+    .item-row {
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pos { color: var(--ok); font-weight: 800; }
+    .neg { color: var(--accent); font-weight: 800; }
+
+    .transfer-card {
+      background: var(--surface-2);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 11px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    @media (max-width: 640px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="app-header">
+      <div class="brand">
+        <h1><span>BENTO</span> SPLIT</h1>
+        <div class="sub">Gastos Compartidos · Liquidación Mínima · 100 % Local</div>
+      </div>
+    </header>
+
+    <!-- Selector de Grupo y Participantes -->
+    <section class="card">
+      <div class="card-head">
+        <span class="card-title" id="groupSummaryTitle">Grupo activo</span>
+        <button type="button" class="bk-btn" id="btnToggleNewGroup">+ Nuevo grupo</button>
+      </div>
+
+      <div class="row">
+        <select id="groupSelect" style="flex:2; min-width:170px;" aria-label="Grupo activo"></select>
+        <select id="groupCurrencySelect" style="width:92px;" aria-label="Moneda del grupo">
+          <option value="€">EUR (€)</option>
+          <option value="$">USD ($)</option>
+          <option value="£">GBP (£)</option>
+          <option value="CHF">CHF</option>
+        </select>
+      </div>
+
+      <div id="newGroupPanel" style="display:none; padding-top:8px; border-top:1px dashed var(--border); gap:8px;" class="row">
+        <input type="text" id="newGroupNameInput" placeholder="Nombre del grupo (ej. Cena, Casa Rural...)" style="flex:2; min-width:170px;" />
+        <input type="text" id="newGroupMembersInput" placeholder="Participantes separados por coma (Ana, Luis, Marta)" style="flex:2; min-width:190px;" />
+        <button type="button" class="bk-btn bk-btn-accent" id="btnCreateGroup">Crear grupo</button>
+      </div>
+
+      <div class="row" style="justify-content:space-between;">
+        <div class="row" id="membersChipsRow" style="flex:2;"></div>
+        <div class="row">
+          <input type="text" id="addMemberInput" placeholder="Nueva persona..." style="width:140px; min-height:38px;" />
+          <button type="button" class="bk-btn" id="btnAddMember">+ Persona</button>
+        </div>
+      </div>
+    </section>
+
+    <nav class="tabs">
+      <button type="button" class="tab-btn active" data-tab="tab-expenses">01 · Gastos</button>
+      <button type="button" class="tab-btn" data-tab="tab-settle">02 · Saldos y Pagos</button>
+    </nav>
+
+    <!-- 01 · NUEVO GASTO Y LISTA DE GASTOS -->
+    <section class="panel active" id="tab-expenses">
+      <div class="card" id="card-add-expense">
+        <div class="card-head">
+          <span class="card-title">Añadir Gasto Compartido</span>
+        </div>
+
+        <div class="grid-3">
+          <div class="field">
+            <label for="expTitleInput">Concepto *</label>
+            <input type="text" id="expTitleInput" placeholder="Ej: Supermercado, Gasolina, Cena..." />
+          </div>
+          <div class="field">
+            <label for="expAmountInput">Importe *</label>
+            <input type="number" id="expAmountInput" step="0.01" min="0.01" placeholder="45.00" />
+          </div>
+          <div class="field">
+            <label for="expPayerSelect">Pagado por</label>
+            <select id="expPayerSelect"></select>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="field">
+            <label for="expCategorySelect">Categoría</label>
+            <select id="expCategorySelect">
+              <option value="Comida">Comida</option>
+              <option value="Alojamiento">Alojamiento</option>
+              <option value="Transporte">Transporte</option>
+              <option value="Entradas">Entradas / Ocio</option>
+              <option value="Compras">Compras</option>
+              <option value="Otros">Otros</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="expDateInput">Fecha</label>
+            <input type="date" id="expDateInput" />
+          </div>
+          <div class="field">
+            <label for="expSplitModeSelect">Modo de reparto</label>
+            <select id="expSplitModeSelect">
+              <option value="equal">A partes iguales</option>
+              <option value="exact">Importes exactos</option>
+              <option value="shares">Por participaciones</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="split-grid" id="splitInputsGrid"></div>
+
+        <button type="button" class="bk-btn bk-btn-accent" id="btnAddExpense">Guardar Gasto</button>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title" id="expensesCountTitle">Historial de Gastos (0)</span>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:8px;" id="expensesList"></div>
+      </div>
+    </section>
+
+    <!-- 02 · BALANCES Y LIQUIDACIÓN MÍNIMA -->
+    <section class="panel" id="tab-settle">
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">Balances Netos por Persona</span>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:8px;" id="balancesList"></div>
+      </div>
+
+      <div class="card" id="card-settlement">
+        <div class="card-head">
+          <span class="card-title">Transferencias Mínimas para Saldar</span>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:8px;" id="transfersList"></div>
+        <button type="button" class="bk-btn bk-btn-ok" id="btnCopyWhatsapp">Copiar resumen para WhatsApp</button>
+      </div>
+    </section>
+
+    <span hidden aria-hidden="true">
+      <input type="file" id="importSplitJsonInput" accept="application/json" />
+    </span>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const STORAGE_KEY = "bentosplit_groups_v1";
+
+      function todayStr() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      }
+
+      let state = BentoCore.storage.getJson(STORAGE_KEY, null);
+      if (!state || !Array.isArray(state.groups) || !state.groups.length) {
+        state = {
+          activeGroupId: "grp_default",
+          groups: [
+            {
+              id: "grp_default",
+              name: "Escapada Fin de Semana",
+              currency: "€",
+              members: ["Ana", "Carlos", "Lucía"],
+              expenses: [],
+              settlements: []
+            }
+          ]
+        };
+      }
+
+      function saveState() {
+        BentoCore.storage.setJson(STORAGE_KEY, state);
+      }
+
+      function getActiveGroup() {
+        let g = state.groups.find((x) => x.id === state.activeGroupId);
+        if (!g) {
+          g = state.groups[0];
+          state.activeGroupId = g.id;
+        }
+        if (!Array.isArray(g.expenses)) g.expenses = [];
+        if (!Array.isArray(g.settlements)) g.settlements = [];
+        return g;
+      }
+
+      function fmtMoney(cents, cur) {
+        const val = (cents / 100).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        return `${val} ${cur}`;
+      }
+
+      // --- Cálculo exacto en céntimos por gasto ---
+      function getExpenseSharesCents(exp, members) {
+        const totalCents = Math.round((Number(exp.amount) || 0) * 100);
+        const shares = {};
+        members.forEach((m) => { shares[m] = 0; });
+
+        if (exp.splitMode === "exact" && exp.exactMap) {
+          members.forEach((m) => {
+            shares[m] = Math.round((Number(exp.exactMap[m]) || 0) * 100);
+          });
+          return shares;
+        }
+
+        if (exp.splitMode === "shares" && exp.weightsMap) {
+          const weights = members.map((m) => Math.max(0, Number(exp.weightsMap[m]) || 0));
+          const sumW = weights.reduce((a, b) => a + b, 0) || 1;
+          let allocated = 0;
+          const active = members.filter((_, i) => weights[i] > 0);
+          members.forEach((m, i) => {
+            if (weights[i] > 0) {
+              const part = Math.floor((totalCents * weights[i]) / sumW);
+              shares[m] = part;
+              allocated += part;
+            }
+          });
+          let rem = totalCents - allocated;
+          for (let i = 0; rem > 0 && active.length; i = (i + 1) % active.length) {
+            shares[active[i]] += 1;
+            rem--;
+          }
+          return shares;
+        }
+
+        const included = (exp.participants && exp.participants.length)
+          ? exp.participants.filter((m) => members.includes(m))
+          : members;
+        const target = included.length ? included : members;
+        if (!target.length) return shares;
+        const base = Math.floor(totalCents / target.length);
+        let rem = totalCents - base * target.length;
+        target.forEach((m) => {
+          shares[m] = base + (rem > 0 ? 1 : 0);
+          if (rem > 0) rem--;
+        });
+        return shares;
+      }
+
+      function computeBalancesAndTransfers(group) {
+        const paid = {};
+        const owed = {};
+        const net = {};
+        group.members.forEach((m) => {
+          paid[m] = 0;
+          owed[m] = 0;
+          net[m] = 0;
+        });
+
+        let totalGroupCents = 0;
+        group.expenses.forEach((exp) => {
+          const totalCents = Math.round((Number(exp.amount) || 0) * 100);
+          totalGroupCents += totalCents;
+          if (paid[exp.payer] === undefined) { paid[exp.payer] = 0; owed[exp.payer] = 0; net[exp.payer] = 0; }
+          paid[exp.payer] += totalCents;
+          net[exp.payer] += totalCents;
+
+          const sh = getExpenseSharesCents(exp, group.members);
+          Object.keys(sh).forEach((m) => {
+            owed[m] = (owed[m] || 0) + sh[m];
+            net[m] = (net[m] || 0) - sh[m];
+          });
+        });
+
+        group.settlements.forEach((st) => {
+          const c = Math.round((Number(st.amount) || 0) * 100);
+          if (net[st.from] !== undefined) net[st.from] += c;
+          if (net[st.to] !== undefined) net[st.to] -= c;
+        });
+
+        const debtors = [];
+        const creditors = [];
+        Object.keys(net).forEach((m) => {
+          if (net[m] < -1) debtors.push({ name: m, cents: -net[m] });
+          else if (net[m] > 1) creditors.push({ name: m, cents: net[m] });
+        });
+
+        const transfers = [];
+        while (debtors.length && creditors.length) {
+          debtors.sort((a, b) => b.cents - a.cents);
+          creditors.sort((a, b) => b.cents - a.cents);
+          const d = debtors[0];
+          const c = creditors[0];
+          const amountCents = Math.min(d.cents, c.cents);
+          if (amountCents <= 0) break;
+          transfers.push({ from: d.name, to: c.name, amountCents });
+          d.cents -= amountCents;
+          c.cents -= amountCents;
+          if (d.cents <= 0) debtors.shift();
+          if (c.cents <= 0) creditors.shift();
+        }
+
+        return { totalGroupCents, paid, owed, net, transfers };
+      }
+
+      // --- Tabs ---
+      function switchTab(tabId) {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tabId));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === tabId));
+      }
+
+      document.querySelectorAll(".tab-btn").forEach((b) => {
+        b.onclick = () => switchTab(b.dataset.tab);
+      });
+
+      // --- Render UI ---
+      const groupSelect = document.getElementById("groupSelect");
+      const groupCurrencySelect = document.getElementById("groupCurrencySelect");
+      const expPayerSelect = document.getElementById("expPayerSelect");
+      const expSplitModeSelect = document.getElementById("expSplitModeSelect");
+      document.getElementById("expDateInput").value = todayStr();
+
+      function renderSplitInputs() {
+        const g = getActiveGroup();
+        const mode = expSplitModeSelect.value;
+        const grid = document.getElementById("splitInputsGrid");
+        grid.innerHTML = "";
+        g.members.forEach((m) => {
+          const div = document.createElement("div");
+          div.className = "split-row";
+          if (mode === "equal") {
+            div.innerHTML = `
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                <input type="checkbox" class="split-eq-cb" data-member="${BentoCore.escapeHtml(m)}" checked />
+                <span>${BentoCore.escapeHtml(m)}</span>
+              </label>
+              <span>Igual</span>
+            `;
+          } else if (mode === "exact") {
+            div.innerHTML = `
+              <span>${BentoCore.escapeHtml(m)}</span>
+              <input type="number" step="0.01" min="0" value="0" class="split-exact-inp" data-member="${BentoCore.escapeHtml(m)}" style="width:82px;min-height:34px;padding:4px 6px;" />
+            `;
+          } else {
+            div.innerHTML = `
+              <span>${BentoCore.escapeHtml(m)}</span>
+              <input type="number" step="0.5" min="0" value="1" class="split-share-inp" data-member="${BentoCore.escapeHtml(m)}" style="width:68px;min-height:34px;padding:4px 6px;" />
+            `;
+          }
+          grid.appendChild(div);
+        });
+      }
+
+      function renderAll() {
+        const g = getActiveGroup();
+        const { totalGroupCents, paid, owed, net, transfers } = computeBalancesAndTransfers(g);
+
+        document.getElementById("groupSummaryTitle").textContent =
+          `${g.name} · Total: ${fmtMoney(totalGroupCents, g.currency)} (${g.expenses.length} gastos)`;
+
+        groupSelect.innerHTML = state.groups
+          .map((grp) => `<option value="${grp.id}" ${grp.id === g.id ? "selected" : ""}>${BentoCore.escapeHtml(grp.name)} (${grp.members.length})</option>`)
+          .join("");
+        groupCurrencySelect.value = g.currency || "€";
+
+        // Participantes
+        const chipsRow = document.getElementById("membersChipsRow");
+        chipsRow.innerHTML = "";
+        g.members.forEach((m) => {
+          const chip = document.createElement("span");
+          chip.className = "member-chip";
+          chip.innerHTML = `${BentoCore.escapeHtml(m)} <button type="button" class="member-del" title="Quitar">✕</button>`;
+          chip.querySelector(".member-del").onclick = () => {
+            if (g.members.length <= 2) return BentoCore.toast("Mínimo 2 participantes en un grupo.");
+            const used = g.expenses.some((e) => e.payer === m || (e.participants || []).includes(m));
+            if (used) return BentoCore.toast(`${m} tiene gastos asociados y no se puede borrar.`);
+            g.members = g.members.filter((x) => x !== m);
+            saveState();
+            renderAll();
+          };
+          chipsRow.appendChild(chip);
+        });
+
+        // Selector pagador + reparto
+        const prevPayer = expPayerSelect.value;
+        expPayerSelect.innerHTML = g.members.map((m) => `<option value="${BentoCore.escapeHtml(m)}">${BentoCore.escapeHtml(m)}</option>`).join("");
+        if (g.members.includes(prevPayer)) expPayerSelect.value = prevPayer;
+        renderSplitInputs();
+
+        // Gastos
+        document.getElementById("expensesCountTitle").textContent = `Historial de Gastos (${g.expenses.length})`;
+        const expList = document.getElementById("expensesList");
+        expList.innerHTML = "";
+        if (!g.expenses.length) {
+          expList.innerHTML = `<div style="font-family:var(--mono);font-size:0.72rem;color:var(--muted);">Aún no hay gastos en este grupo.</div>`;
+        } else {
+          g.expenses.forEach((exp) => {
+            const row = document.createElement("div");
+            row.className = "item-row";
+            const modeLbl = exp.splitMode === "exact" ? "Exacto" : exp.splitMode === "shares" ? "Partes" : "Igual";
+            row.innerHTML = `
+              <div>
+                <div style="font-weight:800;font-size:0.86rem;">${BentoCore.escapeHtml(exp.title)} <span class="bk-badge">${BentoCore.escapeHtml(exp.category)}</span></div>
+                <div style="font-family:var(--mono);font-size:0.68rem;color:var(--muted);">Pagó <strong>${BentoCore.escapeHtml(exp.payer)}</strong> · ${exp.date} · ${modeLbl}</div>
+              </div>
+              <div class="row">
+                <strong style="font-family:var(--mono);font-size:0.9rem;">${fmtMoney(Math.round(exp.amount * 100), g.currency)}</strong>
+                <button type="button" class="bk-btn" data-del="${exp.id}" style="min-height:36px;padding:4px 9px;">✕</button>
+              </div>
+            `;
+            row.querySelector("[data-del]").onclick = () => {
+              g.expenses = g.expenses.filter((x) => x.id !== exp.id);
+              saveState();
+              renderAll();
+            };
+            expList.appendChild(row);
+          });
+        }
+
+        // Balances
+        const balEl = document.getElementById("balancesList");
+        balEl.innerHTML = "";
+        g.members.forEach((m) => {
+          const n = net[m] || 0;
+          const cls = n >= 0 ? "pos" : "neg";
+          const sign = n > 0 ? "+" : "";
+          const row = document.createElement("div");
+          row.className = "item-row";
+          row.innerHTML = `
+            <div>
+              <strong>${BentoCore.escapeHtml(m)}</strong>
+              <div style="font-family:var(--mono);font-size:0.66rem;color:var(--muted);">Pagó ${fmtMoney(paid[m] || 0, g.currency)} · Corresponde ${fmtMoney(owed[m] || 0, g.currency)}</div>
+            </div>
+            <span class="${cls}" style="font-family:var(--mono);font-size:0.86rem;">${sign}${fmtMoney(n, g.currency)}</span>
+          `;
+          balEl.appendChild(row);
+        });
+
+        // Transferencias Mínimas
+        const trEl = document.getElementById("transfersList");
+        trEl.innerHTML = "";
+        if (!transfers.length) {
+          trEl.innerHTML = `<div style="font-family:var(--mono);font-size:0.74rem;color:var(--ok);font-weight:700;">Todas las cuentas están saldadas a 0.</div>`;
+        } else {
+          transfers.forEach((t) => {
+            const card = document.createElement("div");
+            card.className = "transfer-card";
+            card.innerHTML = `
+              <div style="font-family:var(--mono);font-size:0.8rem;">
+                <strong>${BentoCore.escapeHtml(t.from)}</strong> → <strong>${BentoCore.escapeHtml(t.to)}</strong>:
+                <span class="neg">${fmtMoney(t.amountCents, g.currency)}</span>
+              </div>
+              <button type="button" class="bk-btn bk-btn-ok" style="min-height:38px;padding:6px 10px;">Marcar pagado</button>
+            `;
+            card.querySelector("button").onclick = () => {
+              g.settlements.push({
+                id: "SET-" + Date.now(),
+                from: t.from,
+                to: t.to,
+                amount: Number((t.amountCents / 100).toFixed(2)),
+                date: todayStr()
+              });
+              saveState();
+              renderAll();
+              BentoCore.toast(`Pago registrado: ${t.from} → ${t.to}`);
+            };
+            trEl.appendChild(card);
+          });
+        }
+      }
+
+      // --- Eventos ---
+      groupSelect.onchange = () => {
+        state.activeGroupId = groupSelect.value;
+        saveState();
+        renderAll();
+      };
+
+      groupCurrencySelect.onchange = () => {
+        const g = getActiveGroup();
+        g.currency = groupCurrencySelect.value;
+        saveState();
+        renderAll();
+      };
+
+      document.getElementById("btnToggleNewGroup").onclick = () => {
+        const p = document.getElementById("newGroupPanel");
+        p.style.display = p.style.display === "none" ? "flex" : "none";
+      };
+
+      document.getElementById("btnCreateGroup").onclick = () => {
+        const name = document.getElementById("newGroupNameInput").value.trim();
+        const rawMembers = document.getElementById("newGroupMembersInput").value
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean);
+        const uniqueMembers = [...new Set(rawMembers)];
+        if (!name || uniqueMembers.length < 2) {
+          return BentoCore.toast("Indica nombre del grupo y al menos 2 personas separadas por comas.");
+        }
+        const id = "grp_" + Date.now();
+        state.groups.unshift({
+          id,
+          name,
+          currency: groupCurrencySelect.value || "€",
+          members: uniqueMembers,
+          expenses: [],
+          settlements: []
+        });
+        state.activeGroupId = id;
+        saveState();
+        document.getElementById("newGroupNameInput").value = "";
+        document.getElementById("newGroupMembersInput").value = "";
+        document.getElementById("newGroupPanel").style.display = "none";
+        renderAll();
+        BentoCore.toast(`Grupo "${name}" creado.`);
+      };
+
+      document.getElementById("btnAddMember").onclick = () => {
+        const name = document.getElementById("addMemberInput").value.trim();
+        const g = getActiveGroup();
+        if (!name) return BentoCore.toast("Escribe el nombre de la persona.");
+        if (g.members.includes(name)) return BentoCore.toast("Esa persona ya está en el grupo.");
+        g.members.push(name);
+        saveState();
+        document.getElementById("addMemberInput").value = "";
+        renderAll();
+      };
+
+      expSplitModeSelect.onchange = renderSplitInputs;
+
+      document.getElementById("btnAddExpense").onclick = () => {
+        const g = getActiveGroup();
+        const title = document.getElementById("expTitleInput").value.trim();
+        const amount = parseFloat(document.getElementById("expAmountInput").value);
+        const payer = expPayerSelect.value || g.members[0];
+        const category = document.getElementById("expCategorySelect").value;
+        const date = document.getElementById("expDateInput").value || todayStr();
+        const splitMode = expSplitModeSelect.value;
+
+        if (!title || !Number.isFinite(amount) || amount <= 0) {
+          return BentoCore.toast("Indica un concepto y un importe mayor a 0.");
+        }
+
+        const record = {
+          id: "EXP-" + Date.now(),
+          title,
+          amount: Number(amount.toFixed(2)),
+          payer,
+          category,
+          date,
+          splitMode
+        };
+
+        if (splitMode === "equal") {
+          const picked = Array.from(document.querySelectorAll(".split-eq-cb"))
+            .filter((cb) => cb.checked)
+            .map((cb) => cb.dataset.member);
+          if (!picked.length) return BentoCore.toast("Selecciona al menos 1 participante.");
+          record.participants = picked;
+        } else if (splitMode === "exact") {
+          const exactMap = {};
+          let sum = 0;
+          document.querySelectorAll(".split-exact-inp").forEach((inp) => {
+            const val = Math.max(0, parseFloat(inp.value) || 0);
+            exactMap[inp.dataset.member] = val;
+            sum += val;
+          });
+          if (Math.abs(sum - amount) > 0.02) {
+            return BentoCore.toast(`Los importes (${sum.toFixed(2)}) deben sumar ${amount.toFixed(2)} ${g.currency}.`);
+          }
+          record.exactMap = exactMap;
+        } else {
+          const weightsMap = {};
+          let sumW = 0;
+          document.querySelectorAll(".split-share-inp").forEach((inp) => {
+            const w = Math.max(0, parseFloat(inp.value) || 0);
+            weightsMap[inp.dataset.member] = w;
+            sumW += w;
+          });
+          if (sumW <= 0) return BentoCore.toast("Asigna al menos 1 participación.");
+          record.weightsMap = weightsMap;
+        }
+
+        g.expenses.unshift(record);
+        saveState();
+        document.getElementById("expTitleInput").value = "";
+        document.getElementById("expAmountInput").value = "";
+        renderAll();
+        BentoCore.toast(`Gasto "${title}" añadido.`);
+      };
+
+      function buildWhatsappSummary() {
+        const g = getActiveGroup();
+        const { totalGroupCents, transfers } = computeBalancesAndTransfers(g);
+        const lines = [
+          `*${g.name}* (${g.expenses.length} gastos · Total ${fmtMoney(totalGroupCents, g.currency)})`,
+          ""
+        ];
+        if (!transfers.length) {
+          lines.push("Todas las cuentas están saldadas.");
+        } else {
+          lines.push("*Liquidación recomendada (transferencias mínimas):*");
+          transfers.forEach((t) => {
+            lines.push(`• ${t.from} → ${t.to}: ${fmtMoney(t.amountCents, g.currency)}`);
+          });
+        }
+        return lines.join("\n");
+      }
+
+      document.getElementById("btnCopyWhatsapp").onclick = () => {
+        BentoCore.copyText(buildWhatsappSummary(), "Resumen copiado para WhatsApp.");
+      };
+
+      document.getElementById("importSplitJsonInput").onchange = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+          const data = JSON.parse(await file.text());
+          if (!data || !data.name || !Array.isArray(data.members)) throw new Error("Formato inválido");
+          data.id = "grp_" + Date.now();
+          state.groups.unshift(data);
+          state.activeGroupId = data.id;
+          saveState();
+          renderAll();
+          BentoCore.toast(`Grupo "${data.name}" importado.`);
+        } catch (err) {
+          BentoCore.toast("No se pudo importar el grupo JSON.");
+        }
+        e.target.value = "";
+      };
+
+      BentoCore.mountAppBar({
+        appId: "split",
+        appName: "Bento Split",
+        extraActions: [
+          { label: "Compartir resumen", onClick: () => BentoCore.shareText(getActiveGroup().name, buildWhatsappSummary()) },
+          {
+            label: "Exportar grupo (JSON)",
+            onClick: () => {
+              const g = getActiveGroup();
+              const blob = new Blob([JSON.stringify(g, null, 2)], { type: "application/json" });
+              BentoCore.downloadBlob(blob, `${g.name.replace(/\s+/g, "_")}.json`);
+            }
+          },
+          { label: "Importar grupo (JSON)", onClick: () => document.getElementById("importSplitJsonInput").click() },
+          {
+            label: "Eliminar grupo actual",
+            danger: true,
+            onClick: () => {
+              if (state.groups.length <= 1) return BentoCore.toast("Debe quedar al menos 1 grupo activo.");
+              const g = getActiveGroup();
+              if (!confirm(`¿Eliminar el grupo "${g.name}"?`)) return;
+              state.groups = state.groups.filter((x) => x.id !== g.id);
+              state.activeGroupId = state.groups[0].id;
+              saveState();
+              renderAll();
+              BentoCore.toast("Grupo eliminado.");
+            }
+          }
+        ]
+      });
+
+      const action = BentoCore.getActionParam();
+      if (action === "settle") {
+        switchTab("tab-settle");
+      } else if (action === "new") {
+        switchTab("tab-expenses");
+        setTimeout(() => document.getElementById("expTitleInput")?.focus(), 80);
+      }
+
+      renderAll();
+
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

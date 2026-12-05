@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#111111" />
+  <meta name="theme-color" content="#f5f5f3" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Bento Claves" />
   <title>Bento Claves · Bóveda Privada Cifrada AES-256</title>
@@ -335,7 +335,6 @@
   <div class="app">
     <header class="app-header">
       <div class="brand">
-        <img class="brand-icon" src="./icon.svg" alt="Bento Claves" />
         <div>
           <h1>Bento Claves</h1>
           <div class="status-line">
@@ -383,16 +382,14 @@
     <!-- PANTALLA 2: BÓVEDA ABIERTA -->
     <main id="unlockedView" style="display:none;" class="stack">
       <div class="vault-top-bar">
-        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-          <button type="button" class="btn btn-primary btn-sm" id="btnToggleNewForm">+ Nueva clave</button>
-          <button type="button" class="btn btn-sm" id="btnToggleAudit">Auditoría seguridad</button>
-          <button type="button" class="btn btn-sm" id="btnToggleSettings">Ajustes y Clave Maestra</button>
-        </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-sm" id="btnExportEncrypted">Exportar (.json)</button>
-          <button type="button" class="btn btn-sm" id="btnShareEncrypted">Compartir copia</button>
-          <button type="button" class="btn btn-accent btn-sm" id="btnLockVault">Bloquear ahora</button>
-        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="btnToggleNewForm">+ Nueva clave</button>
+        <button type="button" class="btn btn-accent btn-sm" id="btnLockVault">Bloquear ahora</button>
+        <span hidden aria-hidden="true">
+          <button type="button" id="btnToggleAudit">Auditoría seguridad</button>
+          <button type="button" id="btnToggleSettings">Ajustes y Clave Maestra</button>
+          <button type="button" id="btnExportEncrypted">Exportar (.json)</button>
+          <button type="button" id="btnShareEncrypted">Compartir copia</button>
+        </span>
       </div>
 
       <!-- Banner Auditoría -->
@@ -612,6 +609,13 @@
       BentoCore.mountAppBar({
         appId: "claves",
         appName: "Bento Claves",
+        extraActions: [
+          { label: "Auditoría de seguridad", onClick: () => { if (!cryptoKey) return BentoCore.toast("Desbloquea la bóveda primero."); document.getElementById("btnToggleAudit").click(); } },
+          { label: "Ajustes y clave maestra", onClick: () => { if (!cryptoKey) return BentoCore.toast("Desbloquea la bóveda primero."); document.getElementById("btnToggleSettings").click(); } },
+          { label: "Exportar copia cifrada (.json)", onClick: () => { if (!cryptoKey) return BentoCore.toast("Desbloquea la bóveda primero."); document.getElementById("btnExportEncrypted").click(); } },
+          { label: "Compartir copia cifrada", onClick: () => { if (!cryptoKey) return BentoCore.toast("Desbloquea la bóveda primero."); document.getElementById("btnShareEncrypted").click(); } },
+          { label: "Restaurar bóveda (.json)", onClick: () => document.getElementById("importVaultInput").click() }
+        ],
         onBack: () => {
           if (entryFormCard.style.display !== "none") {
             entryFormCard.style.display = "none";

@@ -689,11 +689,82 @@
 
     .toast.show { display: block; }
 
+    .nutri-rings-row {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      margin: 4px 0 6px;
+    }
+
+    .nutri-ring-card {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 8px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 4px;
+    }
+
+    .nutri-ring-svg {
+      width: 58px;
+      height: 58px;
+      display: block;
+    }
+
+    .nutri-ring-lbl {
+      font-family: var(--mono);
+      font-size: 0.62rem;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .nutri-ring-sub {
+      font-family: var(--mono);
+      font-size: 0.58rem;
+      color: var(--muted);
+    }
+
+    .fav-meals-wrap {
+      background: var(--surface-2);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius);
+      padding: 9px 10px;
+    }
+
+    .fav-meal-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 5px 8px;
+      font-family: var(--mono);
+      font-size: 0.66rem;
+      font-weight: 700;
+      min-height: 36px;
+      cursor: pointer;
+    }
+
+    .fav-meal-del {
+      border: none;
+      background: transparent;
+      color: var(--accent);
+      font-weight: 900;
+      cursor: pointer;
+      padding: 0 3px;
+      font-size: 0.72rem;
+    }
+
     @media (max-width: 640px) {
       .tabs { grid-template-columns: repeat(3, 1fr); }
       .pref-grid { grid-template-columns: 1fr; }
       .price-grid { grid-template-columns: 1fr; }
       .macro-grid { grid-template-columns: 1fr; }
+      .nutri-rings-row { grid-template-columns: repeat(2, 1fr); }
     }
   </style>
 </head>
@@ -1065,6 +1136,8 @@
           </div>
         </div>
 
+        <div class="nutri-rings-row" id="nutriRingsRow"></div>
+
         <div class="macro-grid">
           <div class="macro-box">
             <div class="macro-head"><span>Calorías</span><span id="lblKcal">0 / 2200 kcal</span></div>
@@ -1096,6 +1169,14 @@
             <button type="button" class="btn btn-ok" data-water="500">+500 ml (Botella)</button>
             <button type="button" class="btn" data-water="-250">-250 ml</button>
           </div>
+        </div>
+
+        <!-- Favoritas 1 toque -->
+        <div class="fav-meals-wrap" id="favMealsWrap">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+            <span style="font-family:var(--mono); font-size:0.64rem; font-weight:800; text-transform:uppercase;">★ Comidas favoritas (añadir en 1 toque)</span>
+          </div>
+          <div class="row" id="favMealsRow" style="margin-top:6px;"></div>
         </div>
 
         <!-- Catálogo local rápido + Entrada manual -->
@@ -1163,17 +1244,32 @@
           <button type="button" class="btn btn-accent" id="btnSaveRecipe">Guardar Receta</button>
         </div>
 
+        <div class="row" id="recipeFilterRow">
+          <button type="button" class="bk-chip active" data-rec-filter="ALL">Todas</button>
+          <button type="button" class="bk-chip" data-rec-filter="Sin huevo">Sin huevo</button>
+          <button type="button" class="bk-chip" data-rec-filter="Sin gluten">Sin gluten</button>
+          <button type="button" class="bk-chip" data-rec-filter="Vegana">Vegana</button>
+          <button type="button" class="bk-chip" data-rec-filter="Alta proteína">Alta proteína</button>
+        </div>
         <div class="alt-list" id="recipesList"></div>
       </div>
 
       <!-- Evolución de Peso y Medidas Corporales -->
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <span class="section-tag">Peso y Medidas Corporales</span>
-          <select id="bodyChartMetric" style="width:auto; padding:5px 8px; font-size:0.64rem;">
-            <option value="weight">Gráfica: Peso (kg)</option>
-            <option value="waist">Gráfica: Cintura (cm)</option>
-          </select>
+          <span class="section-tag">Peso, Medidas y Calorías</span>
+          <div class="row">
+            <select id="bodyChartMetric" style="width:auto; padding:5px 8px; font-size:0.64rem;">
+              <option value="weight">Peso (kg)</option>
+              <option value="calories">Calorías (kcal)</option>
+              <option value="waist">Cintura (cm)</option>
+            </select>
+            <select id="bodyChartRange" style="width:auto; padding:5px 8px; font-size:0.64rem;">
+              <option value="7">7 días</option>
+              <option value="30" selected>30 días</option>
+              <option value="all">Todo</option>
+            </select>
+          </div>
         </div>
 
         <div class="row">
@@ -1192,11 +1288,11 @@
 
         <div class="alt-list" id="bodyLogsList"></div>
 
-        <div class="row">
-          <button type="button" class="btn btn-accent" id="btnExportDiaryCsv">Exportar Diario CSV</button>
-          <button type="button" class="btn" id="btnExportBodyCsv">Exportar Medidas CSV</button>
-          <button type="button" class="btn btn-ok" id="btnExportNutriJson">Respaldo JSON</button>
-        </div>
+        <span hidden aria-hidden="true">
+          <button type="button" id="btnExportDiaryCsv">Exportar Diario CSV</button>
+          <button type="button" id="btnExportBodyCsv">Exportar Medidas CSV</button>
+          <button type="button" id="btnExportNutriJson">Respaldo JSON</button>
+        </span>
       </div>
     </section>
   </div>
@@ -2932,6 +3028,70 @@
       notify("Objetivos diarios actualizados.");
     };
 
+    let favMeals = BentoCore.storage.getJson("bentonutri_favmeals_v1", []);
+    let activeRecipeTag = "ALL";
+
+    function saveFavMeals() {
+      BentoCore.storage.setJson("bentonutri_favmeals_v1", favMeals);
+    }
+
+    function renderFavMeals() {
+      const row = document.getElementById("favMealsRow");
+      if (!row) return;
+      row.innerHTML = "";
+      if (!favMeals.length) {
+        row.innerHTML = `<span class="desc-text">Pulsa ★ en cualquier comida de tu diario para añadirla aquí en 1 toque.</span>`;
+        return;
+      }
+      favMeals.forEach((fav) => {
+        const chip = document.createElement("div");
+        chip.className = "fav-meal-chip";
+        chip.innerHTML = `
+          <span class="fav-meal-add">★ ${escapeHtml(fav.name)} · ${Math.round(fav.kcal)} kcal</span>
+          <button type="button" class="fav-meal-del" aria-label="Quitar favorita" title="Quitar favorita">✕</button>
+        `;
+        chip.querySelector(".fav-meal-add").onclick = () => {
+          addDiaryItem({
+            name: fav.name,
+            grams: fav.grams || 100,
+            kcal: fav.kcal,
+            protein: fav.protein,
+            carbs: fav.carbs,
+            fat: fav.fat
+          });
+          notify(`Añadida favorita: ${fav.name}`);
+        };
+        chip.querySelector(".fav-meal-del").onclick = (ev) => {
+          ev.stopPropagation();
+          favMeals = favMeals.filter((x) => x.id !== fav.id);
+          saveFavMeals();
+          renderFavMeals();
+        };
+        row.appendChild(chip);
+      });
+    }
+
+    function buildNutriRingCard(title, val, goal, unit, color) {
+      const pctRaw = goal > 0 ? Math.round((val / goal) * 100) : 0;
+      const pctClamp = Math.min(100, Math.max(0, pctRaw));
+      const r = 22;
+      const circ = 2 * Math.PI * r;
+      const dashOffset = circ * (1 - pctClamp / 100);
+      return `
+        <div class="nutri-ring-card">
+          <svg class="nutri-ring-svg" viewBox="0 0 58 58" aria-label="${title} ${pctRaw}%">
+            <circle cx="29" cy="29" r="${r}" fill="none" stroke="#e5e5df" stroke-width="5.5" />
+            <circle cx="29" cy="29" r="${r}" fill="none" stroke="${color}" stroke-width="5.5"
+              stroke-linecap="round" stroke-dasharray="${circ.toFixed(2)}" stroke-dashoffset="${dashOffset.toFixed(2)}"
+              transform="rotate(-90 29 29)" />
+            <text x="29" y="33" text-anchor="middle" fill="#111111" font-family="monospace" font-weight="800" font-size="11">${pctRaw}%</text>
+          </svg>
+          <div class="nutri-ring-lbl">${title}</div>
+          <div class="nutri-ring-sub">${Math.round(val)}/${goal} ${unit}</div>
+        </div>
+      `;
+    }
+
     function renderDiary() {
       const dKey = diaryDateInput.value || todayKey();
       const day = getDayLog(dKey);
@@ -2962,32 +3122,72 @@
       setBar("lblFat", "barFat", totals.fat, nutriGoals.fat, "g", 1);
       setBar("lblWater", "barWater", day.waterMl || 0, nutriGoals.waterMl, "ml", 0);
 
+      const ringsRow = document.getElementById("nutriRingsRow");
+      if (ringsRow) {
+        ringsRow.innerHTML = [
+          buildNutriRingCard("Calorías", totals.kcal, nutriGoals.kcal, "kcal", totals.kcal > nutriGoals.kcal ? "#e85d1a" : "#1b7a3d"),
+          buildNutriRingCard("Proteína", totals.protein, nutriGoals.protein, "g", "#1b7a3d"),
+          buildNutriRingCard("Hidratos", totals.carbs, nutriGoals.carbs, "g", "#111111"),
+          buildNutriRingCard("Grasas", totals.fat, nutriGoals.fat, "g", totals.fat > nutriGoals.fat ? "#e85d1a" : "#565650"),
+          buildNutriRingCard("Agua", day.waterMl || 0, nutriGoals.waterMl, "ml", "#1d6fa5")
+        ].join("");
+      }
+
+      renderFavMeals();
+
       const listEl = document.getElementById("diaryEntriesList");
       listEl.innerHTML = "";
       if (!day.items.length) {
         listEl.innerHTML = `<div class="desc-text">Sin comidas registradas en ${dKey}.</div>`;
-        return;
+      } else {
+        day.items.forEach((it) => {
+          const isFav = favMeals.some((f) => f.name === it.name);
+          const div = document.createElement("div");
+          div.className = "alt-item";
+          div.innerHTML = `
+            <div class="alt-left">
+              <div>
+                <div style="font-weight:800; font-size:0.82rem;">${escapeHtml(it.name)}</div>
+                <div class="desc-text">${Math.round(it.kcal)} kcal · P ${it.protein}g · C ${it.carbs}g · G ${it.fat}g</div>
+              </div>
+            </div>
+            <div class="row">
+              <button type="button" class="btn" data-fav="${it.id}" title="Guardar en favoritas" style="padding:5px 8px; font-size:0.66rem;">${isFav ? "★" : "☆"}</button>
+              <button type="button" class="btn" data-del="${it.id}" style="padding:5px 8px; font-size:0.6rem;">✕</button>
+            </div>
+          `;
+          div.querySelector("[data-fav]").onclick = () => {
+            const exists = favMeals.some((f) => f.name === it.name);
+            if (exists) {
+              favMeals = favMeals.filter((f) => f.name !== it.name);
+              notify("Eliminada de favoritas.");
+            } else {
+              favMeals.unshift({
+                id: "FAV-" + Date.now(),
+                name: it.name,
+                grams: it.grams || 100,
+                kcal: it.kcal || 0,
+                protein: it.protein || 0,
+                carbs: it.carbs || 0,
+                fat: it.fat || 0
+              });
+              notify(`★ Guardada en favoritas: ${it.name}`);
+            }
+            saveFavMeals();
+            renderDiary();
+          };
+          div.querySelector("[data-del]").onclick = () => {
+            day.items = day.items.filter((x) => x.id !== it.id);
+            saveDiary();
+            renderDiary();
+          };
+          listEl.appendChild(div);
+        });
       }
 
-      day.items.forEach((it) => {
-        const div = document.createElement("div");
-        div.className = "alt-item";
-        div.innerHTML = `
-          <div class="alt-left">
-            <div>
-              <div style="font-weight:800; font-size:0.82rem;">${escapeHtml(it.name)}</div>
-              <div class="desc-text">${Math.round(it.kcal)} kcal · P ${it.protein}g · C ${it.carbs}g · G ${it.fat}g</div>
-            </div>
-          </div>
-          <button type="button" class="btn" data-del="${it.id}" style="padding:5px 8px; font-size:0.6rem;">✕</button>
-        `;
-        div.querySelector("[data-del]").onclick = () => {
-          day.items = day.items.filter((x) => x.id !== it.id);
-          saveDiary();
-          renderDiary();
-        };
-        listEl.appendChild(div);
-      });
+      if (document.getElementById("bodyChartMetric")?.value === "calories") {
+        renderBodyLogs();
+      }
     }
 
     // Recetas propias
@@ -3068,14 +3268,23 @@
       };
     }
 
+    document.querySelectorAll("[data-rec-filter]").forEach((btn) => {
+      btn.onclick = () => {
+        activeRecipeTag = btn.dataset.recFilter || "ALL";
+        document.querySelectorAll("[data-rec-filter]").forEach((b) => b.classList.toggle("active", b === btn));
+        renderRecipes();
+      };
+    });
+
     function renderRecipes() {
       const el = document.getElementById("recipesList");
       el.innerHTML = "";
-      if (!recipes.length) {
-        el.innerHTML = `<div class="desc-text">Aún no has guardado recetas propias.</div>`;
+      const filtered = activeRecipeTag === "ALL" ? recipes : recipes.filter((r) => r.tag === activeRecipeTag);
+      if (!filtered.length) {
+        el.innerHTML = `<div class="desc-text">${recipes.length ? "Sin recetas para este filtro." : "Aún no has guardado recetas propias."}</div>`;
         return;
       }
-      recipes.forEach((rec) => {
+      filtered.forEach((rec) => {
         const per = calcRecipePerServing(rec);
         const div = document.createElement("div");
         div.className = "alt-item";
@@ -3111,7 +3320,7 @@
       });
     }
 
-    // Peso y Medidas Corporales + Gráfica SVG nativa
+    // Peso, Medidas Corporales y Calorías + Gráfica SVG Light
     document.getElementById("btnAddBodyLog").onclick = () => {
       const date = bodyDateInput.value || todayKey();
       const weight = parseFloat(document.getElementById("bodyWeight").value) || null;
@@ -3132,29 +3341,47 @@
     };
 
     document.getElementById("bodyChartMetric").onchange = renderBodyLogs;
-    BentoCore.onThemeChange(renderBodyLogs);
+    document.getElementById("bodyChartRange").onchange = renderBodyLogs;
+
+    function filterPointsByRange(points, rangeVal) {
+      if (rangeVal === "all" || !points.length) return points;
+      const days = Number(rangeVal) || 30;
+      const cutoff = new Date();
+      cutoff.setDate(cutoff.getDate() - (days - 1));
+      const cutKey = `${cutoff.getFullYear()}-${String(cutoff.getMonth() + 1).padStart(2, "0")}-${String(cutoff.getDate()).padStart(2, "0")}`;
+      const subset = points.filter((p) => p.date >= cutKey);
+      return subset.length ? subset : points.slice(-days);
+    }
 
     function renderBodyLogs() {
       const metric = document.getElementById("bodyChartMetric").value;
-      const unit = metric === "weight" ? "kg" : "cm";
+      const rangeVal = document.getElementById("bodyChartRange")?.value || "30";
+      const unit = metric === "weight" ? "kg" : metric === "calories" ? "kcal" : "cm";
       const svg = document.getElementById("bodySvgChart");
       const summary = document.getElementById("bodyDeltaSummary");
       const list = document.getElementById("bodyLogsList");
 
-      const valid = bodyLogs.filter((b) => typeof b[metric] === "number" && b[metric] > 0);
-      const styles = getComputedStyle(document.documentElement);
-      const strokeCol = styles.getPropertyValue("--accent").trim() || "#d9461a";
-      const inkCol = styles.getPropertyValue("--ink").trim() || "#111111";
-      const mutedCol = styles.getPropertyValue("--muted").trim() || "#565650";
+      const rawSeries = metric === "calories"
+        ? Object.keys(nutriDiary).sort().map((date) => {
+            const total = (nutriDiary[date].items || []).reduce((acc, it) => acc + (Number(it.kcal) || 0), 0);
+            return { date, calories: total };
+          }).filter((p) => p.calories > 0)
+        : bodyLogs.filter((b) => typeof b[metric] === "number" && b[metric] > 0);
+
+      const valid = filterPointsByRange(rawSeries, rangeVal);
+      const strokeCol = metric === "calories" ? "#1b7a3d" : "#e85d1a";
+      const inkCol = "#111111";
+      const mutedCol = "#565650";
+      const gridCol = "#d6d6ce";
 
       if (valid.length < 2) {
-        svg.innerHTML = `<text x="16" y="70" fill="${mutedCol}" font-family="monospace" font-size="12">Registra al menos 2 fechas para ver la evolución.</text>`;
-        summary.textContent = valid.length === 1 ? `Último dato: ${valid[0][metric]} ${unit} (${valid[0].date})` : "Sin registros todavía.";
+        svg.innerHTML = `<line x1="16" y1="108" x2="404" y2="108" stroke="${gridCol}" stroke-width="1" /><text x="16" y="70" fill="${mutedCol}" font-family="monospace" font-size="12">Registra al menos 2 fechas para ver la evolución.</text>`;
+        summary.textContent = valid.length === 1 ? `Último dato: ${Math.round(valid[0][metric])} ${unit} (${valid[0].date})` : "Sin registros todavía.";
       } else {
         const vals = valid.map((v) => v[metric]);
         const minV = Math.min(...vals);
         const maxV = Math.max(...vals);
-        const span = Math.max(0.5, maxV - minV);
+        const span = Math.max(metric === "calories" ? 50 : 0.5, maxV - minV);
         const padX = 24;
         const padY = 20;
         const w = 420 - padX * 2;
@@ -3166,20 +3393,24 @@
           return { x, y, val: item[metric], date: item.date };
         });
 
+        const gridLines = [0.25, 0.5, 0.75]
+          .map((f) => `<line x1="${padX}" y1="${(padY + h * f).toFixed(1)}" x2="${420 - padX}" y2="${(padY + h * f).toFixed(1)}" stroke="${gridCol}" stroke-dasharray="3 3" stroke-width="1" />`)
+          .join("");
         const poly = pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
         const circles = pts
-          .map((p) => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="${inkCol}" stroke="${strokeCol}" stroke-width="2" />`)
+          .map((p) => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="#ffffff" stroke="${strokeCol}" stroke-width="2.2" />`)
           .join("");
+        const dec = metric === "calories" ? 0 : 1;
         const labels = `
-          <text x="6" y="14" fill="${mutedCol}" font-family="monospace" font-size="10">Máx ${maxV.toFixed(1)} ${unit}</text>
-          <text x="6" y="124" fill="${mutedCol}" font-family="monospace" font-size="10">Mín ${minV.toFixed(1)} ${unit}</text>
-          <text x="330" y="14" fill="${inkCol}" font-family="monospace" font-weight="bold" font-size="11">${pts[pts.length - 1].val.toFixed(1)} ${unit}</text>
+          <text x="6" y="14" fill="${mutedCol}" font-family="monospace" font-size="10">Máx ${maxV.toFixed(dec)} ${unit}</text>
+          <text x="6" y="124" fill="${mutedCol}" font-family="monospace" font-size="10">Mín ${minV.toFixed(dec)} ${unit}</text>
+          <text x="322" y="14" fill="${inkCol}" font-family="monospace" font-weight="bold" font-size="11">${pts[pts.length - 1].val.toFixed(dec)} ${unit}</text>
         `;
-        svg.innerHTML = `<polyline fill="none" stroke="${strokeCol}" stroke-width="2.5" points="${poly}" />${circles}${labels}`;
+        svg.innerHTML = `${gridLines}<polyline fill="none" stroke="${strokeCol}" stroke-width="2.5" points="${poly}" />${circles}${labels}`;
 
         const diff = pts[pts.length - 1].val - pts[0].val;
         const sign = diff > 0 ? "+" : "";
-        summary.textContent = `Evolución (${valid[0].date} → ${valid[valid.length - 1].date}): ${sign}${diff.toFixed(1)} ${unit}`;
+        summary.textContent = `Evolución (${valid[0].date} → ${valid[valid.length - 1].date}): ${sign}${diff.toFixed(dec)} ${unit}`;
       }
 
       list.innerHTML = "";
@@ -3247,6 +3478,11 @@
     BentoCore.mountAppBar({
       appId: "nutri",
       appName: "Bento Nutri",
+      extraActions: [
+        { label: "Exportar diario (CSV)", onClick: () => document.getElementById("btnExportDiaryCsv").click() },
+        { label: "Exportar medidas (CSV)", onClick: () => document.getElementById("btnExportBodyCsv").click() },
+        { label: "Copia de seguridad Nutri (JSON)", onClick: () => document.getElementById("btnExportNutriJson").click() }
+      ],
       onBack: () => {
         if (document.getElementById("scannerBox").classList.contains("active")) {
           stopScanner();
@@ -3255,6 +3491,11 @@
         return false;
       }
     });
+
+    const nutriAction = BentoCore.getActionParam();
+    if (["diary", "prefs", "pantry", "lists", "ocr"].includes(nutriAction)) {
+      document.querySelector(`.tab-btn[data-tab="tab-${nutriAction}"]`)?.click();
+    }
 
     renderDiaryAll();
 

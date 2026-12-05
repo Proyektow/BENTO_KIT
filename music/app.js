@@ -2,12 +2,14 @@ const DB_NAME = "BentoMusicDB_v1";
 const STORE_NAME = "tracks";
 const SETTINGS_KEY = "bentomusic_settings_v1";
 const STREAM_LINKS_KEY = "bentomusic_streams_v1";
+const SEARCH_HIST_KEY = "bentomusic_search_hist_v1";
 
 let dynamicInstances = [
   "https://inv.nadeko.net",
   "https://invidious.nerdvpn.de",
   "https://pipedapi.kavin.rocks",
-  "https://pipedapi.adminforge.de"
+  "https://pipedapi.adminforge.de",
+  "https://vid.puffyan.us"
 ];
 let instancesRefreshed = false;
 
@@ -18,6 +20,9 @@ audio.setAttribute("playsinline", "");
 let savedTracks = [];
 let externalTracks = [];
 let streamLinks = BentoCore.storage.getJson(STREAM_LINKS_KEY, []);
+let searchHistory = BentoCore.storage.getJson(SEARCH_HIST_KEY, []);
+if (!Array.isArray(searchHistory)) searchHistory = [];
+
 let tracks = [];
 let queue = [];
 let onlineQueue = [];
@@ -31,10 +36,10 @@ let ytTimer = null;
 let activeMode = "local"; // "local" | "online-audio" | "yt-fallback" | "spotify"
 
 let settings = BentoCore.storage.getJson(SETTINGS_KEY, {});
+const initialLoopMode = settings.loopMode || (settings.loop ? "one" : "none");
 settings = {
-  theme: BentoCore.getTheme(),
-  rate: settings.rate || 1,
-  loop: !!settings.loop,
+  rate: Number(settings.rate) || 1,
+  loopMode: ["none", "one", "all"].includes(initialLoopMode) ? initialLoopMode : "none",
   shuffle: !!settings.shuffle
 };
 
@@ -48,19 +53,23 @@ let currentScreen = {
   items: [],
   cursor: 0
 };
-let isNowPlayingScreen = false;
-let isInlineInputOpen = false;
+let activeScreenMode = "menu"; // "menu" | "nowplaying" | "search" | "inline"
 let inlinePromptCallback = null;
+let searchCategoryFilter = "all"; // "all" | "songs" | "albums" | "free"
+let lastSearchResults = [];
 
 const headerTitleEl = document.getElementById("screenHeaderTitle");
 const statusRightEl = document.getElementById("screenStatusRight");
 const menuViewEl = document.getElementById("menuView");
 const menuListEl = document.getElementById("menuList");
 const nowPlayingViewEl = document.getElementById("nowPlayingView");
+const searchViewEl = document.getElementById("searchView");
 const inlineInputViewEl = document.getElementById("inlineInputView");
 const inlinePromptTitleEl = document.getElementById("inlinePromptTitle");
 const inlinePromptMainEl = document.getElementById("inlinePromptMain");
 const inlinePromptExtraEl = document.getElementById("inlinePromptExtra");
+const lcdSearchInput = document.getElementById("lcdSearchInput");
+const lcdSearchResultsEl = document.getElementById("lcdSearchResults");
 const ctxLeftEl = document.getElementById("ctxLeft");
 const ctxRightEl = document.getElementById("ctxRight");
 
@@ -71,6 +80,12 @@ usbPicker.setAttribute("directory", "");
 usbPicker.multiple = true;
 usbPicker.hidden = true;
 document.body.appendChild(usbPicker);
+
+function hapticTick() {
+  try {
+    if (navigator.vibrate) navigator.vibrate(8);
+  } catch (e) {}
+}
 
 function notify(text) {
   const el = document.getElementById("toast");
@@ -88,10 +103,12 @@ function saveStreamLinks() {
   BentoCore.storage.setJson(STREAM_LINKS_KEY, streamLinks);
 }
 
-BentoCore.onThemeChange((theme) => {
-  settings.theme = theme;
-  saveSettings();
-});
+function saveSearchHistory(term) {
+  const clean = term.trim();
+  if (!clean) return;
+  searchHistory = [clean, ...searchHistory.filter((x) => x.toLowerCase() !== clean.toLowerCase())].slice(0, 10);
+  BentoCore.storage.setJson(SEARCH_HIST_KEY, searchHistory);
+}
 
 function syncCombinedTracks() {
   tracks = [...externalTracks, ...savedTracks].sort((a, b) =>
@@ -101,7 +118,7 @@ function syncCombinedTracks() {
 }
 
 // =========================================================================
-// MEDIASESSION API REFORZADA (PANTALLA BLOQUEADA ANDROID + iOS)
+// MEDIASESSION API (REPRODUCCIÓN EN SEGUNDO PLANO Y PANTALLA BLOQUEADA)
 // =========================================================================
 function updateMediaSession(title, artist, album = "Bento Music") {
   if (!("mediaSession" in navigator)) return;
@@ -109,7 +126,7 @@ function updateMediaSession(title, artist, album = "Bento Music") {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: title || "Bento Music",
       artist: artist || "Audio local",
-      album: album,
+      album,
       artwork: [
         { src: "./icon-192.png", sizes: "192x192", type: "image/png" },
         { src: "./icon-512.png", sizes: "512x512", type: "image/png" }
@@ -159,10 +176,300 @@ function updateMediaSessionPosition() {
 }
 
 // =========================================================================
-// PANEL DE ENTRADA INTEGRADO EN PANTALLA (SIN PROMPT BLOQUEANTE)
+// MOTOR DE BÚSQUEDA MUSICAL PARALELO + HISTORIAL LCD
 // =========================================================================
-function openInlinePrompt({ title, placeholder, extraPlaceholder = "", confirmLabel = "Buscar", onConfirm }) {
-  isInlineInputOpen = true;
+async function refreshLiveInstances() {
+  if (instancesRefreshed) return;
+  instancesRefreshed = true;
+  try {
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(), 2200);
+    const res = await fetch("https://api.invidious.io/instances.json?sort_by=health", { signal: controller.signal });
+    if (!res.ok) return;
+    const list = await res.json();
+    const healthy = list
+      .filter((entry) => Array.isArray(entry) && entry[1] && entry[1].api === true && entry[1].type === "https")
+      .map((entry) => entry[1].uri)
+      .slice(0, 5);
+    if (healthy.length) {
+      dynamicInstances = [...new Set([...healthy, ...dynamicInstances])];
+    }
+  } catch (e) {}
+}
+
+function fetchRaceYtCatalog(query) {
+  const encoded = encodeURIComponent(query);
+  const candidates = dynamicInstances.slice(0, 5).map(async (base) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 2800);
+    try {
+      const isPiped = base.includes("piped");
+      const endpoint = isPiped
+        ? `${base}/search?q=${encoded}&filter=music_songs`
+        : `${base}/api/v1/search?q=${encoded}&type=video`;
+      const res = await fetch(endpoint, { signal: controller.signal });
+      clearTimeout(timer);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      const rawItems = isPiped ? (data.items || []) : (Array.isArray(data) ? data : []);
+      const normalized = rawItems
+        .map((it) => {
+          if (isPiped) {
+            const match = (it.url || "").match(/v=([a-zA-Z0-9_-]{11})/);
+            if (!match) return null;
+            return {
+              source: "yt",
+              videoId: match[1],
+              title: it.title || "Sin título",
+              author: it.uploaderName || "En línea",
+              duration: it.duration || 0
+            };
+          }
+          if (!it.videoId) return null;
+          return {
+            source: "yt",
+            videoId: it.videoId,
+            title: it.title || "Sin título",
+            author: it.author || "En línea",
+            duration: it.lengthSeconds || 0
+          };
+        })
+        .filter(Boolean)
+        .slice(0, 18);
+      if (!normalized.length) throw new Error("Vacío");
+      return normalized;
+    } catch (e) {
+      clearTimeout(timer);
+      throw e;
+    }
+  });
+  return Promise.any(candidates).catch(() => []);
+}
+
+async function fetchAudiusCatalog(query) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 2800);
+  try {
+    const res = await fetch(
+      `https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(query)}&limit=10`,
+      { signal: controller.signal }
+    );
+    clearTimeout(timer);
+    if (!res.ok) return [];
+    const audData = await res.json();
+    return (audData.data || []).map((t) => ({
+      source: "audius",
+      videoId: `aud-${t.id}`,
+      streamUrl: `https://discoveryprovider.audius.co/v1/tracks/${t.id}/stream`,
+      title: t.title || "Sin título",
+      author: (t.user && t.user.name) || "Audius",
+      duration: t.duration || 0
+    }));
+  } catch (e) {
+    clearTimeout(timer);
+    return [];
+  }
+}
+
+async function searchOnlineCatalog(query, filter) {
+  refreshLiveInstances(); // no bloquea la primera búsqueda
+  const q = filter === "albums" && !/album|sesion|mix/i.test(query) ? `${query} album completo` : query;
+  const [ytList, audList] = await Promise.all([
+    filter === "free" ? Promise.resolve([]) : fetchRaceYtCatalog(q),
+    fetchAudiusCatalog(query)
+  ]);
+
+  let combined = filter === "free" ? audList : [...ytList, ...audList];
+  if (filter === "songs") {
+    combined = combined.filter((x) => !x.duration || x.duration <= 660);
+  } else if (filter === "albums") {
+    const longOnes = combined.filter((x) => x.duration >= 600);
+    if (longOnes.length) combined = longOnes;
+  }
+  return combined;
+}
+
+async function resolveDirectAudioStream(item) {
+  if (item.source === "audius" && item.streamUrl) return item.streamUrl;
+  const attempts = dynamicInstances.slice(0, 5).map(async (base) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3000);
+    try {
+      const isPiped = base.includes("piped");
+      const endpoint = isPiped ? `${base}/streams/${item.videoId}` : `${base}/api/v1/videos/${item.videoId}`;
+      const res = await fetch(endpoint, { signal: controller.signal });
+      clearTimeout(timer);
+      if (!res.ok) throw new Error("Fail");
+      const data = await res.json();
+      if (isPiped && Array.isArray(data.audioStreams) && data.audioStreams.length) {
+        const m4a = data.audioStreams.find((s) => (s.mimeType || "").includes("mp4"));
+        const chosen = m4a || data.audioStreams[0];
+        if (chosen && chosen.url) return chosen.url;
+      } else if (!isPiped && Array.isArray(data.adaptiveFormats) && data.adaptiveFormats.length) {
+        const audioOnly = data.adaptiveFormats.filter((f) => (f.type || "").startsWith("audio/"));
+        const m4a = audioOnly.find((f) => (f.type || "").includes("mp4"));
+        const chosen = m4a || audioOnly[0];
+        if (chosen && chosen.url) return chosen.url;
+      }
+      throw new Error("Sin stream");
+    } catch (e) {
+      clearTimeout(timer);
+      throw e;
+    }
+  });
+  return Promise.any(attempts).catch(() => null);
+}
+
+function openLcdSearch(prefill = "") {
+  activeScreenMode = "search";
+  renderScreen();
+  if (prefill) {
+    lcdSearchInput.value = prefill;
+    runLcdSearch();
+  } else {
+    renderLcdSearchList();
+    setTimeout(() => lcdSearchInput.focus(), 40);
+  }
+}
+
+function renderLcdSearchList(loadingMsg = "") {
+  lcdSearchResultsEl.innerHTML = "";
+  const frag = document.createDocumentFragment();
+
+  if (loadingMsg) {
+    const div = document.createElement("div");
+    div.style.cssText = "padding:12px 6px;font-family:var(--mono);font-size:0.68rem;color:var(--ok);";
+    div.textContent = loadingMsg;
+    lcdSearchResultsEl.appendChild(div);
+    return;
+  }
+
+  if (lastSearchResults.length) {
+    lastSearchResults.forEach((r) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "lcd-res-item";
+      const durText = r.duration > 0 ? formatTime(r.duration) : "ESCUCHAR";
+      const srcBadge = r.source === "audius" ? "LIBRE" : durText;
+      btn.innerHTML = `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(r.title)}</span><span class="lcd-res-meta">${escapeHtml(srcBadge)}</span>`;
+      btn.onclick = () => {
+        onlineQueue = [...lastSearchResults];
+        playOnlineVideoResult(r);
+      };
+      frag.appendChild(btn);
+    });
+    lcdSearchResultsEl.appendChild(frag);
+    return;
+  }
+
+  if (searchHistory.length) {
+    const hdr = document.createElement("div");
+    hdr.style.cssText = "padding:5px 4px;font-family:var(--mono);font-size:0.56rem;color:var(--muted);text-transform:uppercase;";
+    hdr.textContent = "Búsquedas recientes";
+    frag.appendChild(hdr);
+
+    searchHistory.forEach((term) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "lcd-res-item";
+      btn.innerHTML = `<span>${escapeHtml(term)}</span><span class="lcd-res-meta">REP.</span>`;
+      btn.onclick = () => {
+        lcdSearchInput.value = term;
+        runLcdSearch();
+      };
+      frag.appendChild(btn);
+    });
+  } else {
+    const emp = document.createElement("div");
+    emp.style.cssText = "padding:14px 6px;font-family:var(--mono);font-size:0.66rem;color:var(--muted);";
+    emp.textContent = "Escribe un artista, canción o disco y pulsa Buscar. Se reproducirá en cola continua.";
+    frag.appendChild(emp);
+  }
+  lcdSearchResultsEl.appendChild(frag);
+}
+
+async function runLcdSearch() {
+  const term = lcdSearchInput.value.trim();
+  if (!term) {
+    lastSearchResults = [];
+    renderLcdSearchList();
+    return;
+  }
+
+  // Coincidencias locales instantáneas si no hay red
+  const qLower = term.toLowerCase();
+  const localHits = tracks.filter(
+    (t) => t.title.toLowerCase().includes(qLower) || (t.folder && t.folder.toLowerCase().includes(qLower))
+  );
+
+  if (!navigator.onLine) {
+    if (localHits.length) {
+      lcdSearchResultsEl.innerHTML = "";
+      localHits.forEach((tr) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "lcd-res-item";
+        btn.innerHTML = `<span>${escapeHtml(tr.title)}</span><span class="lcd-res-meta">LOCAL</span>`;
+        btn.onclick = () => playFromList(localHits, tr.id);
+        lcdSearchResultsEl.appendChild(btn);
+      });
+    } else {
+      renderLcdSearchList("Sin conexión a internet. Prueba con tus pistas locales o pendrive.");
+    }
+    return;
+  }
+
+  saveSearchHistory(term);
+  renderLcdSearchList(`Buscando "${term}" en paralelo...`);
+  const res = await searchOnlineCatalog(term, searchCategoryFilter);
+
+  if (!res.length && !localHits.length) {
+    lcdSearchResultsEl.innerHTML = "";
+    const msg = document.createElement("div");
+    msg.style.cssText = "padding:10px 6px;font-family:var(--mono);font-size:0.66rem;color:var(--muted);display:grid;gap:6px;";
+    msg.innerHTML = `<span>Sin resultados directos de red para "${escapeHtml(term)}".</span>`;
+    const spBtn = document.createElement("button");
+    spBtn.type = "button";
+    spBtn.className = "lcd-res-item";
+    spBtn.innerHTML = `<span>Abrir "${escapeHtml(term)}" en Spotify</span><span class="lcd-res-meta">EXT</span>`;
+    spBtn.onclick = () => openInSpotify(term);
+    msg.appendChild(spBtn);
+    lcdSearchResultsEl.appendChild(msg);
+    return;
+  }
+
+  lastSearchResults = res;
+  renderLcdSearchList();
+}
+
+document.getElementById("lcdSearchBtn").onclick = () => {
+  hapticTick();
+  runLcdSearch();
+};
+lcdSearchInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    runLcdSearch();
+  } else if (e.key === "Escape") {
+    activeScreenMode = "menu";
+    renderScreen();
+  }
+});
+
+document.querySelectorAll("#lcdSearchCats .lcd-cat").forEach((chip) => {
+  chip.onclick = () => {
+    document.querySelectorAll("#lcdSearchCats .lcd-cat").forEach((c) => c.classList.remove("active"));
+    chip.classList.add("active");
+    searchCategoryFilter = chip.dataset.scat;
+    if (lcdSearchInput.value.trim()) runLcdSearch();
+  };
+});
+
+// =========================================================================
+// PANEL EN LINEA PARA PEGAR URL
+// =========================================================================
+function openInlinePrompt({ title, placeholder, extraPlaceholder = "", confirmLabel = "Aceptar", onConfirm }) {
+  activeScreenMode = "inline";
   inlinePromptCallback = onConfirm;
   inlinePromptTitleEl.textContent = title;
   inlinePromptMainEl.value = "";
@@ -181,7 +488,7 @@ function openInlinePrompt({ title, placeholder, extraPlaceholder = "", confirmLa
 }
 
 function closeInlinePrompt() {
-  isInlineInputOpen = false;
+  activeScreenMode = "menu";
   inlinePromptCallback = null;
   renderScreen();
 }
@@ -199,17 +506,8 @@ document.getElementById("inlinePromptConfirm").onclick = () => {
   if (typeof cb === "function") cb(val, extra);
 };
 
-inlinePromptMainEl.addEventListener("keydown", (e) => {
-  if (e.key === "Enter") document.getElementById("inlinePromptConfirm").click();
-  else if (e.key === "Escape") closeInlinePrompt();
-});
-inlinePromptExtraEl.addEventListener("keydown", (e) => {
-  if (e.key === "Enter") document.getElementById("inlinePromptConfirm").click();
-  else if (e.key === "Escape") closeInlinePrompt();
-});
-
 // =========================================================================
-// MOTOR DE RESPALDO YOUTUBE IFRAME
+// RESPALDO YOUTUBE IFRAME (SOLO SI EL FLUJO DIRECTO NO RESPONDE)
 // =========================================================================
 function ensureYtApi() {
   if (window.YT && window.YT.Player) {
@@ -243,11 +541,11 @@ function initYtPlayer() {
           stopYtProgressLoop();
           renderScreen();
         } else if (e.data === YT.PlayerState.ENDED) {
-          if (settings.loop && ytPlayer) {
+          if (settings.loopMode === "one" && ytPlayer) {
             ytPlayer.seekTo(0);
             ytPlayer.playVideo();
-          } else if (ytPlayer && typeof ytPlayer.nextVideo === "function") {
-            ytPlayer.nextVideo();
+          } else {
+            playNextTrack();
           }
         }
       },
@@ -266,10 +564,6 @@ function startYtProgressLoop() {
       document.getElementById("npBarFill").style.width = `${(cur / dur) * 100}%`;
       document.getElementById("npCurrentTime").textContent = formatTime(cur);
       document.getElementById("npDuration").textContent = formatTime(dur);
-    }
-    const data = ytPlayer.getVideoData ? ytPlayer.getVideoData() : null;
-    if (data && data.title) {
-      document.getElementById("npTitle").textContent = data.title;
     }
   }, 600);
 }
@@ -290,194 +584,6 @@ function stopAllPlayback() {
   document.getElementById("spotifyEmbedBox").innerHTML = "";
 }
 
-async function refreshLiveInstances() {
-  if (instancesRefreshed) return;
-  instancesRefreshed = true;
-  try {
-    const res = await fetch("https://api.invidious.io/instances.json?sort_by=health");
-    if (!res.ok) return;
-    const list = await res.json();
-    const healthy = list
-      .filter((entry) => Array.isArray(entry) && entry[1] && entry[1].api === true && entry[1].type === "https")
-      .map((entry) => entry[1].uri)
-      .slice(0, 6);
-    if (healthy.length) {
-      dynamicInstances = [...new Set([...healthy, ...dynamicInstances])];
-    }
-  } catch (e) {}
-}
-
-async function searchOnlineCatalog(query) {
-  await refreshLiveInstances();
-  const encoded = encodeURIComponent(query);
-  let results = [];
-
-  for (const base of dynamicInstances) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 3500);
-    try {
-      const isPiped = base.includes("piped");
-      const endpoint = isPiped
-        ? `${base}/search?q=${encoded}&filter=music_songs`
-        : `${base}/api/v1/search?q=${encoded}&type=video`;
-
-      const res = await fetch(endpoint, { signal: controller.signal });
-      clearTimeout(timer);
-      if (!res.ok) continue;
-
-      const data = await res.json();
-      const rawItems = isPiped ? (data.items || []) : (Array.isArray(data) ? data : []);
-      const normalized = rawItems
-        .map((it) => {
-          if (isPiped) {
-            const match = (it.url || "").match(/v=([a-zA-Z0-9_-]{11})/);
-            if (!match) return null;
-            return {
-              source: "yt",
-              videoId: match[1],
-              title: it.title || "Sin título",
-              author: it.uploaderName || "",
-              duration: it.duration || 0
-            };
-          }
-          if (!it.videoId) return null;
-          return {
-            source: "yt",
-            videoId: it.videoId,
-            title: it.title || "Sin título",
-            author: it.author || "",
-            duration: it.lengthSeconds || 0
-          };
-        })
-        .filter(Boolean)
-        .slice(0, 14);
-
-      if (normalized.length) {
-        results = normalized;
-        break;
-      }
-    } catch (e) {
-      clearTimeout(timer);
-    }
-  }
-
-  try {
-    const audRes = await fetch(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encoded}&limit=8`);
-    if (audRes.ok) {
-      const audData = await audRes.json();
-      const audTracks = (audData.data || []).map((t) => ({
-        source: "audius",
-        videoId: `aud-${t.id}`,
-        streamUrl: `https://discoveryprovider.audius.co/v1/tracks/${t.id}/stream`,
-        title: t.title || "Sin título",
-        author: (t.user && t.user.name) || "Audius",
-        duration: t.duration || 0
-      }));
-      results = [...results, ...audTracks];
-    }
-  } catch (e) {}
-
-  return results;
-}
-
-async function resolveDirectAudioStream(item) {
-  if (item.source === "audius" && item.streamUrl) return item.streamUrl;
-  for (const base of dynamicInstances) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 3500);
-    try {
-      const isPiped = base.includes("piped");
-      const endpoint = isPiped ? `${base}/streams/${item.videoId}` : `${base}/api/v1/videos/${item.videoId}`;
-      const res = await fetch(endpoint, { signal: controller.signal });
-      clearTimeout(timer);
-      if (!res.ok) continue;
-      const data = await res.json();
-      if (isPiped && Array.isArray(data.audioStreams) && data.audioStreams.length) {
-        const m4a = data.audioStreams.find((s) => (s.mimeType || "").includes("mp4"));
-        const chosen = m4a || data.audioStreams[0];
-        if (chosen && chosen.url) return chosen.url;
-      } else if (!isPiped && Array.isArray(data.adaptiveFormats) && data.adaptiveFormats.length) {
-        const audioOnly = data.adaptiveFormats.filter((f) => (f.type || "").startsWith("audio/"));
-        const m4a = audioOnly.find((f) => (f.type || "").includes("mp4"));
-        const chosen = m4a || audioOnly[0];
-        if (chosen && chosen.url) return chosen.url;
-      }
-    } catch (e) {
-      clearTimeout(timer);
-    }
-  }
-  return null;
-}
-
-function openOnlineSearchPrompt(prefill = "") {
-  if (!navigator.onLine) {
-    notify("Necesitas conexión a internet para buscar en línea");
-    return;
-  }
-  if (prefill) {
-    executeOnlineSearch(prefill);
-    return;
-  }
-  openInlinePrompt({
-    title: "BUSCADOR EN LÍNEA",
-    placeholder: "Canción, artista o álbum...",
-    confirmLabel: "Buscar",
-    onConfirm: (term) => executeOnlineSearch(term)
-  });
-}
-
-async function executeOnlineSearch(cleanTerm) {
-  pushScreen("online-loading", "BUSCANDO...", [
-    { label: `Buscando "${cleanTerm}"...`, meta: "RED", action: () => {} }
-  ]);
-
-  const results = await searchOnlineCatalog(cleanTerm);
-
-  if (!results.length) {
-    currentScreen = {
-      id: "online-empty",
-      title: "SIN RESULTADOS / RED",
-      cursor: 0,
-      items: [
-        {
-          label: "Reintentar búsqueda",
-          meta: "RED",
-          action: () => {
-            navStack.pop();
-            openOnlineSearchPrompt(cleanTerm);
-          }
-        },
-        {
-          label: `Abrir "${cleanTerm}" en YouTube`,
-          meta: "WEB",
-          action: () => window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(cleanTerm)}`, "_blank", "noopener")
-        },
-        {
-          label: `Abrir "${cleanTerm}" en Spotify`,
-          meta: "EXT",
-          action: () => openInSpotify(cleanTerm)
-        }
-      ]
-    };
-    renderScreen();
-    return;
-  }
-
-  onlineQueue = [...results];
-  currentScreen = {
-    id: "online-results",
-    title: `EN LÍNEA: ${cleanTerm.toUpperCase()}`,
-    cursor: 0,
-    items: results.map((r) => ({
-      label: r.title,
-      meta: r.duration > 0 ? formatTime(r.duration) : "ESCUCHAR",
-      isTrack: true,
-      action: () => playOnlineVideoResult(r)
-    }))
-  };
-  renderScreen();
-}
-
 async function playOnlineVideoResult(item) {
   if (!navigator.onLine) {
     notify("Sin conexión a internet");
@@ -488,7 +594,7 @@ async function playOnlineVideoResult(item) {
   currentOnlineMeta = item;
   activeMode = "online-audio";
   openNowPlaying();
-  notify("Conectando flujo de audio...");
+  notify("Conectando audio en segundo plano...");
 
   const streamUrl = await resolveDirectAudioStream(item);
   if (streamUrl) {
@@ -498,7 +604,7 @@ async function playOnlineVideoResult(item) {
     }
     audio.src = streamUrl;
     audio.playbackRate = settings.rate;
-    audio.loop = settings.loop;
+    audio.loop = settings.loopMode === "one";
     try {
       await audio.play();
       updateMediaSession(item.title, item.author || "Bento Music", "En línea");
@@ -568,7 +674,7 @@ function parseStreamUrl(rawUrl) {
 
 function addAndPlayStreamPrompt() {
   if (!navigator.onLine) {
-    notify("Necesitas conexión a internet para enlaces en línea");
+    notify("Necesitas conexión a internet para añadir enlaces.");
     return;
   }
   openInlinePrompt({
@@ -646,6 +752,9 @@ function playStreamItem(item) {
   launch();
 }
 
+// =========================================================================
+// INDEXEDDB CHUNKED + BIBLIOTECA
+// =========================================================================
 function openDb() {
   return BentoCore.idb.open(DB_NAME, 1, (db) => {
     if (!db.objectStoreNames.contains(STORE_NAME)) {
@@ -666,6 +775,23 @@ async function putTrackInDb(track) {
   if (track.isExternal) return;
   const db = await openDb();
   await BentoCore.idb.put(db, STORE_NAME, track);
+  db.close();
+}
+
+async function putTracksChunkedInDb(trackArray) {
+  const db = await openDb();
+  const CHUNK = 15;
+  for (let i = 0; i < trackArray.length; i += CHUNK) {
+    const slice = trackArray.slice(i, i + CHUNK);
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, "readwrite");
+      const store = tx.objectStore(STORE_NAME);
+      slice.forEach((t) => store.put(t));
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    await new Promise((r) => setTimeout(r, 0));
+  }
   db.close();
 }
 
@@ -697,44 +823,16 @@ function openInSpotify(query = "") {
   window.open(`https://open.spotify.com/search/${encodeURIComponent(cleanQuery)}`, "_blank", "noopener");
 }
 
-function searchLocalAndOnlinePrompt() {
-  openInlinePrompt({
-    title: "BUSCAR EN BIBLIOTECA",
-    placeholder: "Nombre de canción o carpeta...",
-    confirmLabel: "Buscar",
-    onConfirm: (term) => {
-      const q = term.toLowerCase();
-      const matches = tracks.filter(
-        (t) => t.title.toLowerCase().includes(q) || (t.folder && t.folder.toLowerCase().includes(q))
-      );
-
-      if (!matches.length && navigator.onLine) {
-        executeOnlineSearch(term);
-        return;
-      }
-
-      const items = [
-        ...matches.map((t) => ({
-          label: t.title,
-          meta: t.isExternal ? "USB" : (t.folder || "Local"),
-          isTrack: true,
-          action: () => playFromList(matches, t.id)
-        })),
-        { label: `Buscar "${term}" en línea aquí`, meta: "RED", action: () => openOnlineSearchPrompt(term) },
-        { label: `Buscar "${term}" en Spotify`, meta: "EXT", action: () => openInSpotify(term) }
-      ];
-      pushScreen("search-res", `BUSCAR: ${term.toUpperCase()}`, items);
-    }
-  });
-}
-
+// =========================================================================
+// JERARQUÍA CLÁSICA DE MENÚS IPOD (6 ENTRADAS LIMPIAS EN RAÍZ)
+// =========================================================================
 function openStreamsMenu() {
   const items = [
-    { label: "Buscar canción en línea aquí", meta: "LUPA", action: () => openOnlineSearchPrompt() },
+    { label: "Buscar en línea (motor rápido)", meta: "LUPA", action: () => openLcdSearch() },
     { label: "+ Pegar enlace YT o Spotify", meta: "ENLACE", action: () => addAndPlayStreamPrompt() },
     ...streamLinks.map((st) => ({
       label: st.name,
-      meta: st.type === "spotify" ? "SPOTIFY" : (st.source === "audius" ? "AUDIUS" : "YT"),
+      meta: st.type === "spotify" ? "SPOTIFY" : (st.source === "audius" ? "LIBRE" : "EN LÍNEA"),
       isTrack: true,
       action: () => playStreamItem(st)
     }))
@@ -742,32 +840,46 @@ function openStreamsMenu() {
   pushScreen("streams", "FAVORITOS EN LÍNEA", items);
 }
 
-function buildRootMenu() {
+function openLibraryMenu() {
   const folderSet = new Set(tracks.map((t) => t.folder || "General"));
-  return [
-    { label: "Reproduciendo ahora", meta: currentTrackId ? "VER" : "-", action: () => openNowPlaying() },
-    { label: "Buscador en línea (sin enlaces)", meta: "WEB", action: () => openOnlineSearchPrompt() },
-    { label: "Abrir pendrive (sin guardar)", meta: externalTracks.length ? `${externalTracks.length} USB` : "0 MB", action: () => usbPicker.click() },
+  const items = [
     { label: "Todas las canciones", meta: `${tracks.length}`, action: () => openAllTracksMenu() },
     { label: "Carpetas / Álbumes", meta: `${folderSet.size}`, action: () => openFoldersMenu() },
-    { label: "Favoritos en línea / Enlaces", meta: `${streamLinks.length}`, action: () => openStreamsMenu() },
-    { label: "Buscar en mi biblioteca", meta: "LUPA", action: () => searchLocalAndOnlinePrompt() },
-    { label: "Más escuchadas", meta: "DESTAC.", action: () => openMostPlayedMenu() },
-    { label: "Guardar carpeta sin conexión", meta: "+ DIR", action: () => document.getElementById("folderPicker").click() },
-    { label: "Opciones Bento Music", meta: ">", action: () => openOptionsMenu() }
+    { label: "Más escuchadas", meta: "TOP", action: () => openMostPlayedMenu() },
+    { label: "Favoritos en línea", meta: `${streamLinks.length}`, action: () => openStreamsMenu() }
+  ];
+  pushScreen("library", "MI BIBLIOTECA", items);
+}
+
+function openAddMusicMenu() {
+  const items = [
+    { label: "Guardar carpeta completa sin red", meta: "+ DIR", action: () => document.getElementById("folderPicker").click() },
+    { label: "Guardar archivos MP3 / M4A", meta: "+ MP3", action: () => document.getElementById("filePicker").click() }
+  ];
+  pushScreen("add-music", "AÑADIR MÚSICA", items);
+}
+
+function buildRootMenu() {
+  return [
+    { label: "Reproduciendo", meta: currentTrackId ? "VER" : "-", action: () => openNowPlaying() },
+    { label: "Buscar música en línea", meta: "LUPA", action: () => openLcdSearch() },
+    { label: "Mi Biblioteca", meta: `${tracks.length}`, action: () => openLibraryMenu() },
+    { label: "Modo Pendrive (USB · 0 MB)", meta: externalTracks.length ? `${externalTracks.length} USB` : "USB", action: () => usbPicker.click() },
+    { label: "Añadir música sin conexión", meta: "+ CARGAR", action: () => openAddMusicMenu() },
+    { label: "Ajustes", meta: ">", action: () => openOptionsMenu() }
   ];
 }
 
 function pushScreen(id, title, items) {
   navStack.push({ ...currentScreen });
-  isNowPlayingScreen = false;
+  activeScreenMode = "menu";
   currentScreen = { id, title, items, cursor: 0 };
   renderScreen();
 }
 
 function goRoot() {
   navStack = [];
-  isNowPlayingScreen = false;
+  activeScreenMode = "menu";
   currentScreen = {
     id: "root",
     title: "BENTO MUSIC",
@@ -825,9 +937,9 @@ function openFoldersMenu() {
 function openMostPlayedMenu() {
   const sorted = [...tracks].filter((t) => (t.plays || 0) > 0).sort((a, b) => (b.plays || 0) - (a.plays || 0));
   const items = sorted.length
-    ? sorted.slice(0, 30).map((t) => ({
+    ? sorted.slice(0, 40).map((t) => ({
         label: t.title,
-        meta: `${t.plays} rep`,
+        meta: `${t.plays}x`,
         isTrack: true,
         action: () => playFromList(sorted, t.id)
       }))
@@ -854,39 +966,6 @@ function setSleepTimer(minutes) {
     renderScreen();
   }, minutes * 60000);
   notify(`La música se apagará en ${minutes} minutos`);
-}
-
-function openManageDeleteMenu() {
-  const items = [
-    ...savedTracks.map((t) => ({
-      label: `Borrar pista: ${t.title}`,
-      meta: "✕",
-      action: async () => {
-        if (currentTrackId === t.id) {
-          stopAllPlayback();
-          currentTrackId = null;
-        }
-        await deleteTrackFromDb(t.id);
-        await loadTracksFromDb();
-        queue = [...tracks];
-        notify("Pista eliminada");
-        currentScreen.items = openManageDeleteMenuItems();
-        renderScreen();
-      }
-    })),
-    ...streamLinks.map((st) => ({
-      label: `Borrar fav.: ${st.name}`,
-      meta: "✕",
-      action: () => {
-        streamLinks = streamLinks.filter((x) => x.id !== st.id);
-        saveStreamLinks();
-        notify("Favorito eliminado");
-        currentScreen.items = openManageDeleteMenuItems();
-        renderScreen();
-      }
-    }))
-  ];
-  pushScreen("manage-del", "BORRAR ELEMENTOS", items.length ? items : [{ label: "No hay elementos guardados", meta: "", action: () => {} }]);
 }
 
 function openManageDeleteMenuItems() {
@@ -922,51 +1001,21 @@ function openManageDeleteMenuItems() {
   return items.length ? items : [{ label: "No hay elementos guardados", meta: "", action: () => {} }];
 }
 
+function loopModeLabel(mode) {
+  if (mode === "one") return "Pista";
+  if (mode === "all") return "Todo";
+  return "Apagado";
+}
+
 function openOptionsItems() {
   const rates = [0.75, 1, 1.25, 1.5];
+  const loops = ["none", "one", "all"];
   const sleepLeftMins = sleepTimerEndTs > Date.now() ? Math.ceil((sleepTimerEndTs - Date.now()) / 60000) : 0;
   return [
     {
       label: "Guardar pista en línea actual",
       meta: currentOnlineMeta ? "+ FAV" : "-",
       action: () => saveCurrentOnlineTrack()
-    },
-    {
-      label: "Guardar archivos MP3 sueltos",
-      meta: "+ MP3",
-      action: () => document.getElementById("filePicker").click()
-    },
-    {
-      label: `Tema: ${BentoCore.getTheme() === "dark" ? "Oscuro" : "Claro"}`,
-      meta: "CAMBIAR",
-      action: () => {
-        BentoCore.toggleTheme();
-        currentScreen.items = openOptionsItems();
-        renderScreen();
-      }
-    },
-    {
-      label: `Aleatorio: ${settings.shuffle ? "SÍ" : "NO"}`,
-      meta: "CAMBIAR",
-      action: () => {
-        settings.shuffle = !settings.shuffle;
-        saveSettings();
-        updateNowPlayingUi();
-        currentScreen.items = openOptionsItems();
-        renderScreen();
-      }
-    },
-    {
-      label: `Repetir pista: ${settings.loop ? "SÍ" : "NO"}`,
-      meta: "CAMBIAR",
-      action: () => {
-        settings.loop = !settings.loop;
-        audio.loop = settings.loop;
-        saveSettings();
-        updateNowPlayingUi();
-        currentScreen.items = openOptionsItems();
-        renderScreen();
-      }
     },
     {
       label: `Velocidad: ${settings.rate}x`,
@@ -985,10 +1034,33 @@ function openOptionsItems() {
       }
     },
     {
-      label: `Apagado auto: ${sleepLeftMins ? sleepLeftMins + " min" : "NO"}`,
+      label: `Repetir: ${loopModeLabel(settings.loopMode)}`,
+      meta: "CAMBIAR",
+      action: () => {
+        const idx = loops.indexOf(settings.loopMode);
+        settings.loopMode = loops[(idx + 1) % loops.length];
+        audio.loop = settings.loopMode === "one";
+        saveSettings();
+        updateNowPlayingUi();
+        currentScreen.items = openOptionsItems();
+        renderScreen();
+      }
+    },
+    {
+      label: `Aleatorio: ${settings.shuffle ? "SÍ" : "NO"}`,
+      meta: "CAMBIAR",
+      action: () => {
+        settings.shuffle = !settings.shuffle;
+        saveSettings();
+        updateNowPlayingUi();
+        currentScreen.items = openOptionsItems();
+        renderScreen();
+      }
+    },
+    {
+      label: `Temporizador: ${sleepLeftMins ? sleepLeftMins + " min" : "Apagado"}`,
       meta: "TEMP",
       action: () => {
-        const seq = [0, 15, 30, 60];
         const next = sleepLeftMins === 0 ? 15 : sleepLeftMins <= 15 ? 30 : sleepLeftMins <= 30 ? 60 : 0;
         setSleepTimer(next);
         currentScreen.items = openOptionsItems();
@@ -1001,37 +1073,17 @@ function openOptionsItems() {
       action: () => pushScreen("manage-del", "BORRAR ELEMENTOS", openManageDeleteMenuItems())
     },
     {
-      label: "Desconectar pendrive virtual",
-      meta: `${externalTracks.length}`,
-      action: () => {
-        externalTracks = [];
-        syncCombinedTracks();
-        queue = [...tracks];
-        notify("Lista USB liberada");
-        goRoot();
-      }
-    },
-    {
-      label: "Borrar favoritos en línea",
-      meta: `${streamLinks.length}`,
-      action: () => {
-        streamLinks = [];
-        saveStreamLinks();
-        notify("Favoritos en línea borrados");
-        goRoot();
-      }
-    },
-    {
-      label: "Vaciar biblioteca local",
+      label: "Limpiar caché USB / Local",
       meta: "VACIAR",
       action: async () => {
         stopAllPlayback();
         audio.removeAttribute("src");
         currentTrackId = null;
+        externalTracks = [];
         await clearDbTracks();
         await loadTracksFromDb();
         queue = [...tracks];
-        notify("Memoria local vaciada");
+        notify("Caché USB y biblioteca local vaciadas");
         goRoot();
       }
     }
@@ -1039,11 +1091,11 @@ function openOptionsItems() {
 }
 
 function openOptionsMenu() {
-  pushScreen("opts", "OPCIONES", openOptionsItems());
+  pushScreen("opts", "AJUSTES", openOptionsItems());
 }
 
 function openNowPlaying() {
-  isNowPlayingScreen = true;
+  activeScreenMode = "nowplaying";
   renderScreen();
 }
 
@@ -1055,6 +1107,9 @@ function isAnyPlaying() {
   return !audio.paused;
 }
 
+// =========================================================================
+// RENDERIZADO DE PANTALLA CON LISTAS VIRTUALIZADAS (> 120 PISTAS)
+// =========================================================================
 function renderScreen() {
   const playing = isAnyPlaying();
   if (activeMode === "online-audio" || activeMode === "yt-fallback") {
@@ -1065,57 +1120,82 @@ function renderScreen() {
     const activeTr = tracks.find((t) => t.id === currentTrackId);
     statusRightEl.textContent = activeTr && activeTr.isExternal ? "USB ACTIVO" : "SONANDO";
   } else {
-    statusRightEl.textContent = externalTracks.length ? "USB LISTO" : "SIN RED";
+    statusRightEl.textContent = externalTracks.length ? "USB LISTO" : (navigator.onLine ? "EN LÍNEA" : "SIN RED");
   }
 
-  if (isInlineInputOpen) {
+  menuViewEl.classList.toggle("hidden", activeScreenMode !== "menu");
+  nowPlayingViewEl.classList.toggle("hidden", activeScreenMode !== "nowplaying");
+  searchViewEl.classList.toggle("hidden", activeScreenMode !== "search");
+  inlineInputViewEl.classList.toggle("hidden", activeScreenMode !== "inline");
+
+  if (activeScreenMode === "inline") {
     headerTitleEl.textContent = "ENTRADA";
-    menuViewEl.classList.add("hidden");
-    nowPlayingViewEl.classList.add("hidden");
-    inlineInputViewEl.classList.remove("hidden");
-    ctxLeftEl.textContent = "ESC: CANCELAR";
-    ctxRightEl.textContent = "ENTER: ACEPTAR";
+    ctxLeftEl.textContent = "MENÚ: CANCELAR";
+    ctxRightEl.textContent = "OK: ACEPTAR";
     return;
   }
 
-  inlineInputViewEl.classList.add("hidden");
+  if (activeScreenMode === "search") {
+    headerTitleEl.textContent = "BUSCADOR PRO";
+    ctxLeftEl.textContent = "MENÚ: VOLVER";
+    ctxRightEl.textContent = "TOCA PARA REPRODUCIR";
+    return;
+  }
 
-  if (isNowPlayingScreen) {
+  if (activeScreenMode === "nowplaying") {
     headerTitleEl.textContent = "REPRODUCIENDO";
-    menuViewEl.classList.add("hidden");
-    nowPlayingViewEl.classList.remove("hidden");
-    ctxLeftEl.textContent = "◀▶ ANT/SIG · MENÚ: LISTA";
-    ctxRightEl.textContent = "OK: REPROD./PAUSA";
+    ctxLeftEl.textContent = "◀◀ ▶▶ PISTA · MENÚ: ATRÁS";
+    ctxRightEl.textContent = "▶❚❚ / OK: PAUSA";
     updateNowPlayingUi();
     return;
   }
 
   headerTitleEl.textContent = currentScreen.title;
-  nowPlayingViewEl.classList.add("hidden");
-  menuViewEl.classList.remove("hidden");
-
   if (currentScreen.id === "root") {
     currentScreen.items = buildRootMenu();
   }
 
-  const activeItem = currentScreen.items[currentScreen.cursor];
-  ctxLeftEl.textContent = navStack.length ? "◀ / MENÚ: VOLVER" : "▲▼: MOVER";
-  ctxRightEl.textContent = activeItem && activeItem.isTrack ? "OK: REPROD." : "OK / ▶: ENTRAR";
+  const allItems = currentScreen.items || [];
+  const activeItem = allItems[currentScreen.cursor];
+  ctxLeftEl.textContent = navStack.length ? "◀◀ / MENÚ: VOLVER" : "RUEDA: MOVER";
+  ctxRightEl.textContent = activeItem && activeItem.isTrack ? "OK: REPROD." : "OK / ▶▶: ENTRAR";
 
   menuListEl.innerHTML = "";
-  currentScreen.items.forEach((item, idx) => {
+  const frag = document.createDocumentFragment();
+  const VIRTUAL_THRESHOLD = 120;
+  let start = 0;
+  let end = allItems.length;
+
+  if (allItems.length > VIRTUAL_THRESHOLD) {
+    const half = 30;
+    start = Math.max(0, currentScreen.cursor - half);
+    end = Math.min(allItems.length, start + 60);
+    if (end - start < 60) start = Math.max(0, end - 60);
+
+    const rangeBanner = document.createElement("li");
+    rangeBanner.className = "menu-item";
+    rangeBanner.style.cssText = "font-size:0.58rem;opacity:0.75;padding:5px 11px;";
+    rangeBanner.innerHTML = `<span>Lista virtualizada (${start + 1}–${end} de ${allItems.length})</span><span>⚡</span>`;
+    frag.appendChild(rangeBanner);
+  }
+
+  for (let idx = start; idx < end; idx++) {
+    const item = allItems[idx];
     const li = document.createElement("li");
     li.className = "menu-item" + (idx === currentScreen.cursor ? " active" : "");
+    li.dataset.idx = String(idx);
     li.innerHTML = `<span class="menu-item-label">${escapeHtml(item.label)}</span><span class="menu-item-meta">${escapeHtml(item.meta || "")}</span>`;
     li.onclick = () => {
+      hapticTick();
       currentScreen.cursor = idx;
       renderScreen();
       item.action();
     };
-    menuListEl.appendChild(li);
-  });
+    frag.appendChild(li);
+  }
 
-  const activeEl = menuListEl.children[currentScreen.cursor];
+  menuListEl.appendChild(frag);
+  const activeEl = menuListEl.querySelector(".menu-item.active");
   if (activeEl) activeEl.scrollIntoView({ block: "nearest" });
 }
 
@@ -1153,27 +1233,26 @@ function updateNowPlayingUi() {
         ? currentOnlineMeta.author
         : "Pulsa + FAV para guardarla";
     quickSaveFav.classList.toggle("hidden", !currentOnlineMeta);
-    document.getElementById("npStateFlag").textContent = isAnyPlaying() ? "SONANDO" : "PAUSA";
-    document.getElementById("npShuffleFlag").textContent = `ALEAT: ${settings.shuffle ? "SÍ" : "NO"}`;
-    document.getElementById("npLoopFlag").textContent = `REP: ${settings.loop ? "SÍ" : "NO"}`;
-    document.getElementById("npRateFlag").textContent = `${settings.rate}X`;
-    return;
+  } else {
+    quickSaveFav.classList.add("hidden");
+    const tr = tracks.find((t) => t.id === currentTrackId);
+    const originPrefix = tr && tr.isExternal ? "USB · " : "CARPETA: ";
+    document.getElementById("npFolder").textContent = tr ? `${originPrefix}${(tr.folder || "General").toUpperCase()}` : "CARPETA: -";
+    document.getElementById("npTitle").textContent = tr ? tr.title : "Sin pista seleccionada";
+    document.getElementById("npArtist").textContent = tr
+      ? (tr.isExternal ? "Lectura directa (0 MB usados)" : `Reproducciones: ${tr.plays || 0}`)
+      : "Usa Buscar música en línea o Modo Pendrive";
   }
 
-  quickSaveFav.classList.add("hidden");
-  const tr = tracks.find((t) => t.id === currentTrackId);
-  const originPrefix = tr && tr.isExternal ? "USB · " : "CARPETA: ";
-  document.getElementById("npFolder").textContent = tr ? `${originPrefix}${(tr.folder || "General").toUpperCase()}` : "CARPETA: -";
-  document.getElementById("npTitle").textContent = tr ? tr.title : "Sin pista seleccionada";
-  document.getElementById("npArtist").textContent = tr
-    ? (tr.isExternal ? "Lectura directa (0 MB usados)" : `Reproducciones: ${tr.plays || 0}`)
-    : "Usa Buscador en línea o abre pendrive";
-  document.getElementById("npStateFlag").textContent = audio.paused ? "PAUSA" : "SONANDO";
+  document.getElementById("npStateFlag").textContent = isAnyPlaying() ? "SONANDO" : "PAUSA";
   document.getElementById("npShuffleFlag").textContent = `ALEAT: ${settings.shuffle ? "SÍ" : "NO"}`;
-  document.getElementById("npLoopFlag").textContent = `REP: ${settings.loop ? "SÍ" : "NO"}`;
+  document.getElementById("npLoopFlag").textContent = `REP: ${settings.loopMode === "one" ? "PISTA" : settings.loopMode === "all" ? "TODO" : "NO"}`;
   document.getElementById("npRateFlag").textContent = `${settings.rate}X`;
 }
 
+// =========================================================================
+// CONTROL DE REPRODUCCIÓN Y RUEDA CLÁSICA
+// =========================================================================
 async function playFromList(list, trackId) {
   stopAllPlayback();
   activeMode = "local";
@@ -1193,7 +1272,7 @@ async function playFromList(list, trackId) {
 
   audio.src = currentBlobUrl;
   audio.playbackRate = settings.rate;
-  audio.loop = settings.loop;
+  audio.loop = settings.loopMode === "one";
   audio.play()
     .then(() => {
       updateMediaSession(tr.title, tr.folder || "Bento Music", tr.isExternal ? "Pendrive USB" : "Sin conexión");
@@ -1206,7 +1285,7 @@ async function playFromList(list, trackId) {
 }
 
 function playNextTrack() {
-  if (activeMode === "online-audio" && onlineQueue.length && currentOnlineMeta) {
+  if ((activeMode === "online-audio" || activeMode === "yt-fallback") && onlineQueue.length && currentOnlineMeta) {
     const idx = onlineQueue.findIndex((t) => t.videoId === currentOnlineMeta.videoId);
     const nextIdx = settings.shuffle && onlineQueue.length > 1
       ? Math.floor(Math.random() * onlineQueue.length)
@@ -1215,17 +1294,21 @@ function playNextTrack() {
     if (next) playOnlineVideoResult(next);
     return;
   }
-  if (activeMode === "yt-fallback" && ytPlayer && ytReady && typeof ytPlayer.nextVideo === "function") {
-    ytPlayer.nextVideo();
-    return;
-  }
   if (!queue.length) queue = [...tracks];
   if (!queue.length) {
     notify("No hay canciones cargadas");
     return;
   }
   const idx = queue.findIndex((t) => t.id === currentTrackId);
-  let nextIdx = (idx + 1) % queue.length;
+  let nextIdx = idx + 1;
+  if (nextIdx >= queue.length) {
+    if (settings.loopMode === "all" || settings.shuffle) nextIdx = 0;
+    else {
+      stopAllPlayback();
+      renderScreen();
+      return;
+    }
+  }
   if (settings.shuffle && queue.length > 1) {
     do {
       nextIdx = Math.floor(Math.random() * queue.length);
@@ -1236,7 +1319,7 @@ function playNextTrack() {
 }
 
 function playPrevTrack() {
-  if (activeMode === "online-audio" && onlineQueue.length && currentOnlineMeta) {
+  if ((activeMode === "online-audio" || activeMode === "yt-fallback") && onlineQueue.length && currentOnlineMeta) {
     if (audio.currentTime > 4) {
       audio.currentTime = 0;
       return;
@@ -1244,10 +1327,6 @@ function playPrevTrack() {
     const idx = onlineQueue.findIndex((t) => t.videoId === currentOnlineMeta.videoId);
     const prev = onlineQueue[(idx - 1 + onlineQueue.length) % onlineQueue.length];
     if (prev) playOnlineVideoResult(prev);
-    return;
-  }
-  if (activeMode === "yt-fallback" && ytPlayer && ytReady && typeof ytPlayer.previousVideo === "function") {
-    ytPlayer.previousVideo();
     return;
   }
   if (!queue.length) queue = [...tracks];
@@ -1265,8 +1344,8 @@ function playPrevTrack() {
 }
 
 function moveCursor(step) {
-  if (isInlineInputOpen) return;
-  if (isNowPlayingScreen) {
+  if (activeScreenMode === "inline" || activeScreenMode === "search") return;
+  if (activeScreenMode === "nowplaying") {
     if (activeMode === "yt-fallback" && ytPlayer && ytReady && typeof ytPlayer.getCurrentTime === "function") {
       ytPlayer.seekTo(Math.max(0, ytPlayer.getCurrentTime() + step * 5), true);
       return;
@@ -1279,16 +1358,22 @@ function moveCursor(step) {
   const len = currentScreen.items.length;
   if (!len) return;
   currentScreen.cursor = (currentScreen.cursor + step + len) % len;
+  hapticTick();
   renderScreen();
 }
 
 function stepBackMenu() {
-  if (isInlineInputOpen) {
+  if (activeScreenMode === "inline") {
     closeInlinePrompt();
     return true;
   }
-  if (isNowPlayingScreen) {
-    isNowPlayingScreen = false;
+  if (activeScreenMode === "search") {
+    activeScreenMode = "menu";
+    renderScreen();
+    return true;
+  }
+  if (activeScreenMode === "nowplaying") {
+    activeScreenMode = "menu";
     renderScreen();
     return true;
   }
@@ -1300,11 +1385,9 @@ function stepBackMenu() {
   return false;
 }
 
-document.getElementById("btnUp").onclick = () => moveCursor(-1);
-document.getElementById("btnDown").onclick = () => moveCursor(1);
-
 document.getElementById("btnPrev").onclick = () => {
-  if (isNowPlayingScreen) {
+  hapticTick();
+  if (activeScreenMode === "nowplaying") {
     playPrevTrack();
     return;
   }
@@ -1312,28 +1395,38 @@ document.getElementById("btnPrev").onclick = () => {
 };
 
 document.getElementById("btnNext").onclick = () => {
-  if (isNowPlayingScreen) {
+  hapticTick();
+  if (activeScreenMode === "nowplaying") {
     playNextTrack();
     return;
   }
-  const item = currentScreen.items[currentScreen.cursor];
-  if (item && item.action) item.action();
+  if (activeScreenMode === "menu") {
+    const item = currentScreen.items[currentScreen.cursor];
+    if (item && item.action) item.action();
+  }
 };
 
 document.getElementById("btnMenu").onclick = () => {
+  hapticTick();
   if (!stepBackMenu()) goRoot();
 };
 
 document.getElementById("btnSelect").onclick = () => {
-  if (isNowPlayingScreen) {
+  hapticTick();
+  if (activeScreenMode === "nowplaying") {
     togglePlayPause();
     return;
   }
-  const item = currentScreen.items[currentScreen.cursor];
-  if (item && item.action) item.action();
+  if (activeScreenMode === "menu") {
+    const item = currentScreen.items[currentScreen.cursor];
+    if (item && item.action) item.action();
+  }
 };
 
-document.getElementById("btnPlayPause").onclick = togglePlayPause;
+document.getElementById("btnPlayPause").onclick = () => {
+  hapticTick();
+  togglePlayPause();
+};
 
 function togglePlayPause() {
   if (activeMode === "yt-fallback" && ytPlayer && ytReady) {
@@ -1345,7 +1438,7 @@ function togglePlayPause() {
   if (!audio.src) {
     if (tracks.length) playFromList(tracks, tracks[0].id);
     else if (streamLinks.length) playStreamItem(streamLinks[0]);
-    else openOnlineSearchPrompt();
+    else openLcdSearch();
     return;
   }
   if (audio.paused) audio.play().catch(() => {});
@@ -1378,10 +1471,10 @@ function togglePlayPause() {
     lastAngle = angle;
     deltaAcc += diff;
 
-    if (deltaAcc >= 24) {
+    if (deltaAcc >= 22) {
       moveCursor(1);
       deltaAcc = 0;
-    } else if (deltaAcc <= -24) {
+    } else if (deltaAcc <= -22) {
       moveCursor(-1);
       deltaAcc = 0;
     }
@@ -1421,7 +1514,7 @@ function mountExternalFiles(fileList) {
   syncCombinedTracks();
   queue = [...externalTracks];
   notify(`${externalTracks.length} pistas listas desde USB (0 MB)`);
-  goRoot();
+  openAllTracksMenu();
 }
 
 async function importAudioFiles(fileList) {
@@ -1433,26 +1526,24 @@ async function importAudioFiles(fileList) {
     return;
   }
 
-  notify(`Guardando ${audioFiles.length} pistas en local...`);
+  notify(`Guardando ${audioFiles.length} pistas en lotes...`);
   const now = Date.now();
-
-  for (let i = 0; i < audioFiles.length; i++) {
-    const file = audioFiles[i];
+  const payload = audioFiles.map((file, i) => {
     const relPath = file.webkitRelativePath || "";
     const parts = relPath.split("/").filter(Boolean);
     const folderName = parts.length >= 2 ? parts[parts.length - 2] : "General";
     const cleanTitle = file.name.replace(/\.[^/.]+$/, "");
-
-    await putTrackInDb({
+    return {
       id: `${now}-${i}-${Math.random().toString(36).slice(2, 7)}`,
       title: cleanTitle,
       folder: folderName,
       plays: 0,
       isExternal: false,
       blob: file
-    });
-  }
+    };
+  });
 
+  await putTracksChunkedInDb(payload);
   await loadTracksFromDb();
   queue = [...tracks];
   notify(`${audioFiles.length} canciones guardadas sin conexión`);
@@ -1492,7 +1583,7 @@ audio.onpause = () => {
   renderScreen();
 };
 audio.onended = () => {
-  if (!settings.loop) playNextTrack();
+  if (settings.loopMode !== "one") playNextTrack();
 };
 
 document.getElementById("npBarBg").onclick = (e) => {
@@ -1515,11 +1606,42 @@ BentoCore.mountAppBar({
   appName: "Bento Music",
   compact: true,
   container: document.getElementById("musicTopBar"),
-  onBack: () => stepBackMenu()
+  onBack: () => stepBackMenu(),
+  extraActions: [
+    {
+      label: "Buscar música en línea",
+      desc: "Buscador rápido multi-fuente sin enlaces",
+      badge: "Pro",
+      onClick: () => openLcdSearch()
+    },
+    {
+      label: "Abrir carpeta USB (0 MB)",
+      desc: "Reproduce audio directamente desde almacenamiento externo",
+      badge: "USB",
+      onClick: () => usbPicker.click()
+    },
+    {
+      label: "Vaciar biblioteca y caché local",
+      desc: "Borra pistas almacenadas en IndexedDB",
+      onClick: async () => {
+        stopAllPlayback();
+        audio.removeAttribute("src");
+        currentTrackId = null;
+        externalTracks = [];
+        await clearDbTracks();
+        await loadTracksFromDb();
+        notify("Biblioteca local vaciada.");
+        goRoot();
+      }
+    }
+  ]
 });
 
 loadTracksFromDb().then(() => {
   goRoot();
+  const act = BentoCore.getActionParam();
+  if (act === "search") openLcdSearch();
+  else if (act === "usb") notify("Pulsa OK en Modo Pendrive para montar tu carpeta USB.");
 });
 
 if ("serviceWorker" in navigator) {

@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "bento-pdf-";
-const CACHE_NAME = "bento-pdf-v10";
+const CACHE_NAME = "bento-pdf-v11";
 
 const LOCAL_ASSETS = [
   "./",

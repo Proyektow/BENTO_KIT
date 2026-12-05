@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "bento-nutri-";
-const CACHE_NAME = "bento-nutri-v10";
+const CACHE_NAME = "bento-nutri-v11";
 
 const LOCAL_ASSETS = [
   "./",

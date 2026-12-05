@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "bentokit-hub-";
-const CACHE_NAME = "bentokit-hub-v4";
+const CACHE_NAME = "bentokit-hub-v5";
 const MAP_TILE_CACHE = "bento-gps-tiles-v1";
 
 const HUB_ASSETS = [
@@ -83,7 +83,19 @@ const SUB_APPS = [
   "./music/icon-192.png",
   "./music/icon-512.png",
   "./music/style.css",
-  "./music/app.js"
+  "./music/app.js",
+  "./calc/",
+  "./calc/index.html",
+  "./calc/manifest.json",
+  "./calc/icon.svg",
+  "./calc/icon-192.png",
+  "./calc/icon-512.png",
+  "./split/",
+  "./split/index.html",
+  "./split/manifest.json",
+  "./split/icon.svg",
+  "./split/icon-192.png",
+  "./split/icon-512.png"
 ];
 
 const EXTERNAL_LIBS = [
@@ -99,8 +111,8 @@ const EXTERNAL_LIBS = [
   "https://docs.opencv.org/4.8.0/opencv.js",
   "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js",
   "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js",
-  "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.css",
-  "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.js",
+  "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
+  "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
   "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css",
   "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js",
   "https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js",

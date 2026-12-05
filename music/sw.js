@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "bento-music-";
-const CACHE_NAME = "bento-music-v10";
+const CACHE_NAME = "bento-music-v11";
 
 const LOCAL_ASSETS = [
   "./",

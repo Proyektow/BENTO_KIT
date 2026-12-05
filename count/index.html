@@ -866,16 +866,15 @@
       <div class="card">
         <span class="section-tag">Exportar y Copia de Seguridad Local</span>
         <p class="desc-text">
-          Tus datos nunca salen de este dispositivo. Descarga el mes en CSV, compártelo o guarda un respaldo completo JSON.
+          Tus datos nunca salen de este dispositivo. Descarga el mes en CSV o guarda un respaldo completo JSON desde <strong>⋮ Opciones</strong>.
         </p>
         <div class="row">
           <button type="button" class="btn btn-accent" id="btnExportCsv">Exportar Mes a CSV</button>
-          <button type="button" class="btn btn-ok" id="btnShareCsv">Compartir CSV</button>
-          <button type="button" class="btn" id="btnBackupJson">Descargar Respaldo JSON</button>
-          <label class="btn" style="cursor:pointer;">
-            Restaurar JSON
-            <input type="file" id="importJsonFile" accept="application/json" hidden />
-          </label>
+          <span hidden aria-hidden="true">
+            <button type="button" id="btnShareCsv">Compartir CSV</button>
+            <button type="button" id="btnBackupJson">Descargar Respaldo JSON</button>
+            <input type="file" id="importJsonFile" accept="application/json" />
+          </span>
         </div>
       </div>
     </section>
@@ -888,9 +887,9 @@
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <span class="section-tag">Contadores diarios y Rachas de Hábitos</span>
-          <div class="row">
-            <button type="button" class="btn" id="btnExportHabitsCsv">CSV Hábitos</button>
-          </div>
+          <span hidden aria-hidden="true">
+            <button type="button" id="btnExportHabitsCsv">CSV Hábitos</button>
+          </span>
         </div>
 
         <div class="form-grid" style="grid-template-columns: 1.8fr 0.8fr 0.8fr auto;">
@@ -921,7 +920,7 @@
       </div>
 
       <!-- Temporizador Pomodoro / Tabata / HIIT con Audio, Voz y WakeLock -->
-      <div class="card">
+      <div class="card" id="cardTimer">
         <span class="section-tag">Temporizador de Intervalos (Pomodoro / Tabata / HIIT)</span>
         <div class="row">
           <button type="button" class="bk-chip" data-timer-preset="pomodoro">Pomodoro 25m / 5m × 4</button>
@@ -1146,11 +1145,6 @@
 
     window.addEventListener("resize", () => {
       if (document.getElementById("tab-stats").classList.contains("active")) renderStats();
-    });
-
-    BentoCore.onThemeChange(() => {
-      if (document.getElementById("tab-stats").classList.contains("active")) renderStats();
-      if (document.getElementById("tab-habits").classList.contains("active")) renderHabitsHeatmap();
     });
 
     function populateCategorySelects() {
@@ -1497,13 +1491,12 @@
     }
 
     function getThemeColors() {
-      const st = getComputedStyle(document.documentElement);
       return {
-        ink: st.getPropertyValue("--ink").trim() || "#111111",
-        muted: st.getPropertyValue("--muted").trim() || "#565650",
-        track: st.getPropertyValue("--surface-2").trim() || "#eaeae4",
-        accent: st.getPropertyValue("--accent").trim() || "#d9461a",
-        ok: st.getPropertyValue("--ok").trim() || "#1b6b3a"
+        ink: "#111111",
+        muted: "#565650",
+        track: "#eaeae4",
+        accent: "#e85d1a",
+        ok: "#1b7a3d"
       };
     }
 
@@ -1952,37 +1945,39 @@
         habits.forEach((h) => {
           const valToday = (h.history && h.history[today]) || 0;
           const streaks = calcStreaks(h);
-          const pct = Math.min(100, Math.round((valToday / h.target) * 100));
+          const pct = h.target > 0 ? Math.min(100, Math.round((valToday / h.target) * 100)) : 0;
           const done = valToday >= h.target;
+          const stepNum = Math.max(1, Number(h.step) || 1);
+          const stepsSet = new Set([1, 5, 10, stepNum]);
+          const stepBtns = Array.from(stepsSet).sort((a, b) => a - b)
+            .map((s) => `<button type="button" class="btn btn-ok" data-delta="${s}" style="padding:5px 10px;">+${s}</button>`)
+            .join("");
 
           const div = document.createElement("div");
           div.className = "goal-card";
           div.innerHTML = `
             <div class="rule-head">
               <span>${escapeHtml(h.name)} ${done ? "✓" : ""}</span>
-              <span>Hoy: ${valToday} / ${h.target} · Racha: ${streaks.current}d (Máx ${streaks.best}d)</span>
+              <span>Hoy: ${valToday} / ${h.target} (${pct}%) · Racha: ${streaks.current}d (Máx ${streaks.best}d)</span>
             </div>
             <div class="bar-bg"><div class="bar-fill good" style="width:${pct}%"></div></div>
-            <div class="row" style="justify-content:space-between;">
+            <div class="row" style="justify-content:space-between; align-items:center;">
               <div class="row">
-                <button type="button" class="btn" data-dec="${h.id}" style="padding:4px 9px;">-${h.step}</button>
-                <button type="button" class="btn btn-ok" data-inc="${h.id}" style="padding:4px 9px;">+${h.step}</button>
+                <button type="button" class="btn" data-delta="-1" style="padding:5px 10px;">-1</button>
+                ${stepBtns}
               </div>
-              <button type="button" class="btn" data-del="${h.id}" style="padding:4px 8px;">✕</button>
+              <button type="button" class="btn" data-del="${h.id}" style="padding:5px 9px;">✕</button>
             </div>
           `;
-          div.querySelector("[data-dec]").onclick = () => {
-            if (!h.history) h.history = {};
-            h.history[today] = Math.max(0, (h.history[today] || 0) - h.step);
-            saveHabits();
-            renderHabits();
-          };
-          div.querySelector("[data-inc]").onclick = () => {
-            if (!h.history) h.history = {};
-            h.history[today] = (h.history[today] || 0) + h.step;
-            saveHabits();
-            renderHabits();
-          };
+          div.querySelectorAll("[data-delta]").forEach((btn) => {
+            btn.onclick = () => {
+              const delta = Number(btn.dataset.delta);
+              if (!h.history) h.history = {};
+              h.history[today] = Math.max(0, (h.history[today] || 0) + delta);
+              saveHabits();
+              renderHabits();
+            };
+          });
           div.querySelector("[data-del]").onclick = () => {
             habits = habits.filter((x) => x.id !== h.id);
             saveHabits();
@@ -2304,7 +2299,14 @@
     BentoCore.mountAppBar({
       appId: "count",
       appName: "Bento Count",
-      container: document.getElementById("countHeaderControls")
+      container: document.getElementById("countHeaderControls"),
+      extraActions: [
+        { label: "Exportar mes (CSV)", onClick: () => document.getElementById("btnExportCsv").click() },
+        { label: "Compartir mes (CSV)", onClick: () => document.getElementById("btnShareCsv").click() },
+        { label: "Exportar hábitos (CSV)", onClick: () => document.getElementById("btnExportHabitsCsv").click() },
+        { label: "Respaldo Count (JSON)", onClick: () => document.getElementById("btnBackupJson").click() },
+        { label: "Restaurar respaldo (JSON)", onClick: () => document.getElementById("importJsonFile").click() }
+      ]
     });
 
     populateCategorySelects();
@@ -2314,6 +2316,16 @@
     renderHabits();
     renderTimerUi();
     loadReceiptIndex();
+
+    const countAction = BentoCore.getActionParam();
+    if (countAction === "habits") {
+      document.querySelector('.tab-btn[data-tab="tab-habits"]')?.click();
+    } else if (countAction === "timer") {
+      document.querySelector('.tab-btn[data-tab="tab-habits"]')?.click();
+      setTimeout(() => document.getElementById("cardTimer")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
+    } else if (countAction === "goals") {
+      document.querySelector('.tab-btn[data-tab="tab-goals"]')?.click();
+    }
 
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
